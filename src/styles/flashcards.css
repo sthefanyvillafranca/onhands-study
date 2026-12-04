@@ -1,0 +1,644 @@
+/* Flashcards: sesión de repaso y gestión de tarjetas. */
+
+/* Flashcards: tema, pestañas, calendario de repaso y gestión de tarjetas. */
+.study-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 2px 18px;
+  border-bottom: 1px solid var(--line);
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+
+.deck-name {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 14px;
+}
+
+.deck-name>.icon {
+  color: var(--mint);
+}
+
+.study-area {
+  width: min(720px, 100%);
+  margin: 28px auto 0;
+  text-align: center;
+}
+
+.study-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 2px 9px;
+}
+
+.progress-track {
+  height: 3px;
+  background: #e3f7e918;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.progress-track i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--mint);
+  transition: width .3s;
+}
+
+.card-stack {
+  position: relative;
+  margin: 28px 18px 34px;
+  min-height: 365px;
+  isolation: isolate;
+  touch-action: pan-y;
+}
+
+.stack-sheet {
+  position: absolute;
+  inset: 0;
+  border: 1px solid #e7ffe92b;
+  border-radius: 23px;
+  background: #a0c0b71a;
+}
+
+.sheet-one {
+  transform: translateY(13px) scale(.96);
+  z-index: -1;
+}
+
+.sheet-two {
+  transform: translateY(25px) scale(.92);
+  z-index: -2;
+  opacity: .5;
+}
+
+.flash-card {
+  min-height: 365px;
+  text-align: left;
+  border-radius: 23px;
+  background: linear-gradient(135deg, #bcdad32b, #7e9d9b22 55%, #dce4c91a);
+  border: 1px solid #f2fff148;
+  padding: 25px 32px 22px;
+  display: flex;
+  flex-direction: column;
+  backdrop-filter: blur(25px);
+  transition: transform .25s, opacity .25s;
+  transform-origin: 50% 90%;
+  border-color: var(--edge);
+  box-shadow: inset 0 1px 0 #ffffff47, inset 0 0 22px -12px #ffffff38, 0 0 34px -16px var(--glow), 0 14px 30px -20px #12081c99;
+}
+
+.flash-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+}
+
+.flash-card-top>.tiny {
+  font-size: 12px;
+  letter-spacing: 1.6px;
+  flex-shrink: 0;
+}
+
+.topic {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mint);
+}
+
+.topic .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.flash-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 30px 0 20px;
+}
+
+.flash-content h2 {
+  font-size: clamp(23px, 2.3vw, 31px);
+  line-height: 1.3;
+  font-weight: 400;
+  letter-spacing: -.7px;
+  max-width: 560px;
+  overflow-wrap: anywhere;
+}
+
+.flash-content pre {
+  max-width: 100%;
+  overflow: auto;
+  margin: 21px 0 5px;
+  background: #16343c2e;
+  border: 1px solid #dff9e81c;
+  border-radius: 10px;
+  padding: 15px 18px;
+  font-size: 16px;
+  color: var(--peach);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.thinking-mark {
+  display: flex;
+  gap: 6px;
+  margin-top: 31px;
+}
+
+.thinking-mark i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--mint);
+  opacity: .5;
+}
+
+.thinking-mark i:nth-child(2) {
+  opacity: .3;
+}
+
+.thinking-mark i:nth-child(3) {
+  opacity: .15;
+}
+
+.flash-card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.flash-card-bottom>span:first-child {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.flash-card-bottom .icon {
+  width: 13px;
+  height: 13px;
+  color: var(--mint);
+}
+
+.answer {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+  animation: reveal .35s ease both;
+}
+
+.answer-label {
+  font-size: 12px;
+  letter-spacing: 1.8px;
+  color: var(--mint);
+}
+
+.answer p {
+  font-size: 16px;
+  line-height: 1.8;
+  color: var(--ink);
+  margin-top: 10px;
+  overflow-wrap: anywhere;
+}
+
+.is-revealed .flash-content h2 {
+  font-size: 20px;
+  color: var(--muted);
+}
+
+.is-revealed .flash-content {
+  padding-top: 20px;
+}
+
+.is-revealed .flash-content pre {
+  font-size: 14px;
+  padding: 10px 14px;
+}
+
+.study-actions {
+  display: flex;
+  justify-content: center;
+  gap: 15px;
+}
+
+.study-actions .button {
+  min-height: 48px;
+}
+
+.study-actions kbd {
+  margin-left: 9px;
+  font-size: 12px;
+}
+
+.reveal-button {
+  min-width: 250px;
+}
+
+.review-button {
+  background: #edcfb818;
+  border-color: #e6c8ae36;
+  color: #f2dfd0;
+}
+
+.study-hint {
+  margin: 19px auto 0;
+  line-height: 1.8;
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  align-items: center;
+  max-width: 600px;
+  font-size: 14px;
+}
+
+.study-hint .icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.leave-right {
+  transform: translateX(80px) rotate(8deg);
+  opacity: 0;
+}
+
+.leave-left {
+  transform: translateX(-80px) rotate(-8deg);
+  opacity: 0;
+}
+
+.complete-card {
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+}
+
+.complete-card h2 {
+  font-size: 31px;
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.complete-card p {
+  font-size: 14px;
+}
+
+.complete-card .eyebrow {
+  font-size: 12px;
+}
+
+.complete-card .button {
+  margin-top: 10px;
+}
+
+.complete-icon {
+  display: grid;
+  place-items: center;
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  background: #bff5d418;
+  color: var(--mint);
+  border: 1px solid #d0ffe82e;
+}
+
+.complete-icon .icon {
+  width: 27px;
+  height: 27px;
+}
+
+.focus-mode .study-area {
+  margin-top: 32px;
+}
+
+html[data-contrast=true] .flash-card {
+  background: #344f57;
+  box-shadow: 0 14px 30px -20px #12081c99;
+}
+
+html[data-atmosphere=dawn] .flash-card {
+  background: linear-gradient(140deg, #ffe2e830, #c98aa01f 55%, #ffd0b41c);
+}
+
+html[data-atmosphere=dawn] .stack-sheet {
+  border-color: #ffe6ec36;
+  background: #f3bfd01a;
+}
+
+html[data-atmosphere=dawn][data-contrast=true] .flash-card {
+  background: #584058;
+}
+
+.topic-select {
+  flex: 1 1 220px;
+  min-width: 0;
+  max-width: 380px;
+}
+
+.topic-select select {
+  width: 100%;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+
+.study-tabs button {
+  font-size: 14px;
+  padding: 6px 16px;
+}
+
+.study-tools {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+
+.study-progress-side {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.undo-button {
+  font-size: 12px;
+  padding: 2px 0;
+}
+
+.undo-button kbd {
+  font-size: 11px;
+}
+
+.grade-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+}
+
+.grade-label small {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: .78;
+}
+
+.complete-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.complete-card .complete-actions .button {
+  margin-top: 0;
+}
+
+.cards-panel {
+  width: min(860px, 100%);
+  margin: 26px auto 0;
+}
+
+.cards-filter {
+  margin-bottom: 20px;
+}
+
+.card-group {
+  padding: 20px 22px 10px;
+  margin-bottom: 18px;
+}
+
+.card-group-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.card-group-head h2 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.card-group-head .text-button {
+  flex-shrink: 0;
+}
+
+.card-rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.card-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 0;
+}
+
+.card-row+.card-row {
+  border-top: 1px solid var(--line);
+}
+
+.card-row-text {
+  min-width: 0;
+}
+
+.card-row-text strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.card-row-text small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+
+.card-row-due {
+  margin-right: 6px;
+}
+
+.cards-empty {
+  text-align: center;
+  padding: 40px 10px;
+  font-size: 15px;
+}
+
+@media (max-width: 760px) {
+  .study-toolbar {
+    gap: 8px;
+    row-gap: 12px;
+  }
+
+  .deck-name {
+    font-size: 12px;
+    gap: 8px;
+  }
+
+  .deck-name .tag {
+    font-size: 12px;
+    padding: 3px 7px;
+  }
+
+  .study-toolbar .icon-button {
+    min-width: 32px;
+    min-height: 34px;
+    padding: 6px;
+  }
+
+  .study-toolbar .icon-button .icon {
+    width: 17px;
+    height: 17px;
+  }
+
+  .study-area {
+    margin-top: 24px;
+  }
+
+  .card-stack {
+    margin: 24px 5px 32px;
+  }
+
+  .flash-card {
+    padding: 21px 22px;
+    min-height: 350px;
+  }
+
+  .flash-content {
+    padding: 26px 0 20px;
+  }
+
+  .flash-content h2 {
+    font-size: 26px;
+    line-height: 1.3;
+  }
+
+  .flash-card-top {
+    gap: 10px;
+  }
+
+  .flash-card-top>.tiny {
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  .topic {
+    font-size: 12px;
+    gap: 6px;
+  }
+
+  .flash-card-bottom {
+    font-size: 12px;
+  }
+
+  .flash-content pre {
+    font-size: 13px;
+    padding: 13px;
+  }
+
+  .answer p {
+    font-size: 15px;
+    line-height: 1.75;
+  }
+
+  .study-actions {
+    gap: 9px;
+    flex-wrap: wrap;
+  }
+
+  .study-actions .button {
+    padding: 12px 14px;
+    font-size: 14px;
+  }
+
+  .study-actions kbd {
+    display: none;
+  }
+
+  .study-hint {
+    align-items: flex-start;
+    padding: 0 10px;
+    font-size: 13px;
+  }
+
+  .study-hint .icon {
+    margin-top: 3px;
+  }
+
+  .study-tools {
+    margin-left: 0;
+  }
+
+  .card-group {
+    padding: 16px 16px 6px;
+  }
+
+  .card-group-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .card-row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .card-row-due {
+    grid-column: 1;
+    grid-row: 2;
+    justify-self: start;
+  }
+}
+
+@media (max-width: 430px) {
+  .study-toolbar>div {
+    margin-left: auto;
+  }
+
+  .topic {
+    font-size: 12px;
+  }
+
+  .flash-content h2 {
+    font-size: 24px;
+  }
+}
+
+@supports not (backdrop-filter: blur(10px)) {
+  .flash-card {
+    background: #526e70;
+  }
+}

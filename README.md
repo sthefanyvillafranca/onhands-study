@@ -80,6 +80,7 @@ La compilación genera `dist/` para alojamiento estático y `Onhands.html` como 
 - `src/views/`: pantallas y formularios.
 - `src/motor/`: cámara e interpretación gestual.
 - `src/data/`: contenido de ejemplo.
+- `src/styles/`: un archivo por zona (`tokens`, `base`, `atmosphere`, `shell`, `home`, `diagrams`, `flashcards`, `pages`, `dialogs`). Se enlazan en ese orden desde `index.html`; dentro de cada uno van primero las reglas generales y al final las adaptaciones por anchura.
 - `scripts/`: servidor local, comprobaciones y compilación.
 - `tests/`: reglas de estudio y repetición espaciada, edición de mapas, importación, copias, migración y conflictos de guardado.
 

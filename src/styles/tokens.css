@@ -1,0 +1,65 @@
+/* Valores de diseño: colores, luz y medidas de cada ambiente. */
+
+:root {
+  --ink: #f2f7f5;
+  --muted: #c3d0d3;
+  --soft: #aebfc4;
+  --mint: #c5efdc;
+  --peach: #f3d0b6;
+  --blue: #c8dfef;
+  --line: rgba(235, 249, 246, .15);
+  --panel: rgba(210, 234, 231, .075);
+  --panel-strong: rgba(39, 61, 69, .94);
+  --shadow: 0 18px 50px #122b3220;
+  --sky: #36576e;
+  --horizon: #ae8d7c;
+  --ridge: #264c55;
+  --glass-blur: 24px;
+  --edge: rgba(232, 255, 245, .3);
+  --glow: rgba(176, 236, 214, .34);
+  --glint: #d6fff0;
+}
+
+html[data-atmosphere=night] {
+  --sky: #182740;
+  --horizon: #6b5e72;
+  --ridge: #182e43;
+}
+
+html[data-atmosphere=forest] {
+  --sky: #214d49;
+  --horizon: #a69c76;
+  --ridge: #1d433c;
+}
+
+html[data-contrast=true] {
+  --muted: #e1ebe8;
+  --soft: #d0e4df;
+  --line: #d7ffe94a;
+  --panel-strong: #243e48;
+}
+
+/* Atardecer: cielo ciruela arriba, luz ámbar en el horizonte. */
+html[data-atmosphere=dawn] {
+  --ink: #fff6f4;
+  --muted: #f1dfe4;
+  --soft: #e3cbd4;
+  --mint: #ffdacf;
+  --peach: #ffc9a3;
+  --blue: #e3d3ee;
+  --line: rgba(255, 228, 232, .2);
+  --panel: rgba(255, 220, 226, .09);
+  --panel-strong: #4d2f4c;
+  --sky: #2c1d44;
+  --horizon: #f39a6c;
+  --ridge: #3a1f44;
+  --edge: rgba(255, 236, 240, .42);
+  --glow: rgba(255, 168, 150, .5);
+  --glint: #c9f5e2;
+}
+
+html[data-atmosphere=dawn][data-contrast=true] {
+  --muted: #f6edf2;
+  --soft: #eee0e9;
+  --line: #f6d5e961;
+}

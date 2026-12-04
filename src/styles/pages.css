@@ -1,0 +1,308 @@
+/* Tu copia y Hope. */
+
+.top-left {
+  top: 20px;
+  left: 20px;
+  border-width: 1px 0 0 1px;
+  border-radius: 5px 0 0 0;
+}
+
+.bottom-right {
+  right: 20px;
+  bottom: 20px;
+  border-width: 0 1px 1px 0;
+  border-radius: 0 0 5px 0;
+}
+
+.record-countdown {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 8px;
+  background: #223b3fd9;
+  padding: 5px 16px;
+  color: var(--peach);
+  font-size: 18px;
+}
+
+.record-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.gesture-count {
+  margin-bottom: 12px;
+}
+
+.gesture-count>div:first-child {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+
+.gesture-count strong {
+  font-weight: 400;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.mini-track {
+  height: 3px;
+  border-radius: 5px;
+  background: #dcf5e312;
+  overflow: hidden;
+}
+
+.mini-track i {
+  display: block;
+  height: 100%;
+  background: var(--mint);
+}
+
+.danger {
+  color: #f2c4b7;
+}
+
+.hope-page {
+  text-align: center;
+  padding: 40px 20px 65px;
+  max-width: 720px;
+  margin: auto;
+}
+
+.hope-page>.tag {
+  display: inline-block;
+  font-size: 12px;
+  letter-spacing: 1.6px;
+}
+
+.hope-page h1 {
+  font-family: "Segoe UI Light", "Helvetica Neue", Arial, sans-serif;
+  font-size: 64px;
+  line-height: 1.1;
+  font-weight: 300;
+  margin: 15px 0 21px;
+  letter-spacing: -2px;
+}
+
+.hope-page>p:not(.eyebrow) {
+  font-size: 16px;
+  line-height: 1.9;
+  max-width: 550px;
+  margin: auto;
+}
+
+.hope-page>.button {
+  margin-top: 30px;
+}
+
+.hope-workshop {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  display: grid;
+  place-items: center;
+  margin: 35px auto 40px;
+  border-radius: 48px;
+  border: 1px solid #fff4;
+  background: linear-gradient(140deg, #ffffff24, #ffffff05 52%, #251e3118);
+  box-shadow: inset 1px 1px 0 #ffffff3b, inset -1px -1px 0 #fff1, 0 22px 65px #24172726;
+  backdrop-filter: blur(30px);
+  -webkit-backdrop-filter: blur(30px);
+  transform: rotate(-5deg);
+}
+
+.hope-maker {
+  transform: rotate(5deg);
+  color: var(--mint);
+}
+
+.hope-maker>.icon {
+  width: 102px;
+  height: 102px;
+  stroke-width: 1.1;
+}
+
+.hope-work-light {
+  position: absolute;
+  top: 24px;
+  right: 25px;
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: #ffe5ce;
+  box-shadow: 0 0 18px #ffddc6a0;
+}
+
+.hope-work-dots {
+  display: flex;
+  gap: 7px;
+  justify-content: center;
+  position: absolute;
+  bottom: 24px;
+  left: 0;
+  right: 0;
+  transform: rotate(5deg);
+}
+
+.hope-work-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .5;
+  animation: working 2s ease-in-out infinite;
+}
+
+.hope-work-dots i:nth-child(2) {
+  animation-delay: .2s;
+}
+
+.hope-work-dots i:nth-child(3) {
+  animation-delay: .4s;
+}
+
+.backup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 22px;
+}
+
+.backup-card {
+  padding: 30px;
+}
+
+.backup-symbol {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  color: var(--mint);
+  background: #ffffff10;
+  margin-bottom: 22px;
+}
+
+.backup-symbol .icon {
+  width: 26px;
+  height: 26px;
+}
+
+.backup-card h2 {
+  font-size: 24px;
+  font-weight: 400;
+  margin-bottom: 14px;
+}
+
+.backup-card p {
+  line-height: 1.8;
+  margin-bottom: 22px;
+}
+
+.backup-card .button {
+  margin: 0 7px 12px 0;
+  white-space: normal;
+}
+
+.backup-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin: 22px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.backup-counts strong {
+  display: block;
+  font-size: 28px;
+  font-weight: 300;
+  color: var(--ink);
+}
+
+.backup-note {
+  padding: 23px 28px;
+  margin-top: 23px;
+}
+
+.backup-note h3 {
+  margin-bottom: 9px;
+  font-size: 17px;
+}
+
+.backup-note p {
+  line-height: 1.8;
+  font-size: 14px;
+}
+
+@keyframes working {
+  0%,
+  60%,
+  100% {
+    opacity: .3;
+    transform: translateY(0)
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px)
+  }
+}
+
+@media (max-width: 1050px) {
+  .backup-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .hope-page {
+    padding: 25px 0 45px;
+  }
+
+  .hope-page h1 {
+    font-size: 54px;
+  }
+
+  .hope-page>p:not(.eyebrow) {
+    font-size: 14px;
+  }
+
+  .hope-workshop {
+    width: 175px;
+    height: 175px;
+    border-radius: 37px;
+  }
+
+  .hope-maker>.icon {
+    width: 84px;
+    height: 84px;
+  }
+
+  .hope-page .eyebrow {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+  }
+
+  .backup-card {
+    padding: 24px;
+  }
+
+  .backup-note {
+    padding: 22px;
+  }
+}
+
+@media (forced-colors: active) {
+  .hope-workshop {
+    border: 1px solid CanvasText;
+  }
+
+  .hope-work-light {
+    background: CanvasText;
+  }
+}

@@ -39,14 +39,22 @@ for (const file of files) {
   );
   imports[`onhands/${name}`] = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 }
+// Edición portátil: cada hoja de estilos enlazada se incrusta en el HTML, en el mismo orden,
+// y la imagen del banner viaja dentro del propio archivo.
 const banner = await readFile(path.join(root, 'assets/atardecer.webp'));
-const css = (await readFile(path.join(root, 'src/styles.css'), 'utf8')).replaceAll(
-  'url("../assets/atardecer.webp")',
-  `url("data:image/webp;base64,${banner.toString('base64')}")`
-);
 const mark = await readFile(path.join(root, 'assets/mark.svg'));
 let html = await readFile(path.join(root, 'index.html'), 'utf8');
-html = html.replace(/<link rel="stylesheet" href="\.\/src\/styles\.css"\s*\/?>/, () => `<style>${css}</style>`)
+const sheets = [...html.matchAll(/<link rel="stylesheet" href="\.\/(src\/styles\/[\w-]+\.css)"\s*\/?>\s*/g)];
+if (!sheets.length) throw new Error('index.html no enlaza ninguna hoja de estilos.');
+const css = (await Promise.all(sheets.map(sheet => readFile(path.join(root, sheet[1]), 'utf8')))).join('\n').replaceAll(
+  'url("../../assets/atardecer.webp")',
+  `url("data:image/webp;base64,${banner.toString('base64')}")`
+);
+if (css.includes('url("../')) throw new Error('Queda una ruta relativa sin incrustar en los estilos.');
+sheets.forEach((sheet, index) => {
+  html = html.replace(sheet[0], () => index === 0 ? `<style>${css}</style>\n  ` : '');
+});
+html = html
   .replace('href="./assets/mark.svg"', `href="data:image/svg+xml;base64,${mark.toString('base64')}"`)
   .replace('<script type="module" src="./src/app.js"></script>', () =>
     `<script type="importmap">${JSON.stringify({ imports })}</script><script type="module">import 'onhands/src/app.js';</script>`

@@ -35,4 +35,10 @@ for (const folder of ['src', 'scripts', 'tests']) {
 const html = await readFile(path.join(root, 'index.html'), 'utf8');
 if (!html.includes('lang="es"')) throw new Error('Missing document language.');
 if (!html.includes('src="./src/app.js"')) throw new Error('Missing application entry point.');
-console.log(`${count} archivos JavaScript e importaciones verificados.`);
+// Cada hoja de estilos enlazada existe, y ninguna de la carpeta se queda sin enlazar.
+const linked = [...html.matchAll(/<link rel="stylesheet" href="\.\/src\/styles\/([\w-]+\.css)"/g)].map(match => match[1]);
+const present = (await readdir(path.join(root, 'src/styles'))).filter(name => name.endsWith('.css'));
+for (const name of linked) await access(path.join(root, 'src/styles', name));
+const orphan = present.filter(name => !linked.includes(name));
+if (!linked.length || orphan.length) throw new Error(`Stylesheets not linked from index.html: ${orphan.join(', ') || 'none found'}`);
+console.log(`${count} archivos JavaScript e importaciones verificados. ${linked.length} hojas de estilo enlazadas.`);
