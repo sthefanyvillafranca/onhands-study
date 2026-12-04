@@ -189,8 +189,9 @@ function render() {
     persist,
     help: dialogs.help
   });
-  else if (route === 'hope') mountHope(main, {
-    navigate
+  else if (route === 'hope') dispose = mountHope(main, {
+    state,
+    persist
   });
   else if (route === 'diagrams') dispose = mountDiagrams(main, {
     bus,

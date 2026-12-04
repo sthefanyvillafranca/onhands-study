@@ -26,7 +26,7 @@ export function renderShell(container) {
           `).join('')}
           <div class="nav-divider"></div>
           <a href="#/hope" data-route="hope">
-            ${icon('maker')}<span>Hope</span><span class="soon-mark">Pronto</span>
+            ${icon('maker')}<span>Hope</span>
           </a>
         </nav>
         <div class="sidebar-bottom">

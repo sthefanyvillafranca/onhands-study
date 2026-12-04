@@ -1,11 +1,224 @@
 import {
-  icon
+  icon,
+  escapeHTML as esc,
+  openDialog,
+  toast
 } from '../ui.js';
+import {
+  localDay
+} from '../core/study.js';
+import {
+  MAX_GOALS,
+  MAX_STEPS,
+  GOAL_COLORS,
+  createGoal,
+  updateGoal,
+  toggleStep,
+  setAchieved,
+  goalProgress,
+  sortGoals,
+  countdown,
+  formatDay
+} from '../core/goals.js';
 
+const KIND_NAMES = {
+  estudio: 'Estudios',
+  proyecto: 'Proyecto'
+};
+const COLOR_NAMES = {
+  peach: 'Melocotón',
+  mint: 'Verde',
+  blue: 'Azul',
+  lavender: 'Lavanda'
+};
+
+// Hope: metas escritas como postales que te envías desde el futuro.
 export function mountHope(main, {
-  navigate
+  state,
+  persist
 }) {
-  main.innerHTML =
-    `<section class="hope-page"><span class="tag">PRÓXIMAMENTE</span><div class="hope-workshop" aria-hidden="true"><div class="hope-maker">${icon('maker')}</div><span class="hope-work-light"></span><span class="hope-work-dots"><i></i><i></i><i></i></span></div><p class="eyebrow">ALGO NUEVO ESTÁ TOMANDO FORMA</p><h1>Hope.</h1><p>Estamos preparando algo especial.<br>Lo descubrirás a su tiempo.</p><button class="button subtle" id="hope-back">Volver a mi espacio</button></section>`;
-  main.querySelector('#hope-back').onclick = () => navigate('home');
+  let tab = 'pending',
+    dialog;
+  const abort = new AbortController();
+
+  main.innerHTML = `
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">POSTALES DESDE TU FUTURO</p>
+        <h1>Hope.</h1>
+        <p>Escribe a dónde quieres llegar, como si ya te escribieras desde allí.</p>
+      </div>
+      <div class="heading-actions">
+        <button class="button subtle" id="new-goal">${icon('plus')} Nueva postal</button>
+      </div>
+    </div>
+    <div class="goal-toolbar">
+      <div class="segmented" role="tablist" aria-label="Postales">
+        <button role="tab" data-tab="pending" id="tab-pending"></button>
+        <button role="tab" data-tab="achieved" id="tab-achieved"></button>
+      </div>
+    </div>
+    <div class="postcards" id="postcards" role="tabpanel"></div>`;
+  const list = main.querySelector('#postcards');
+
+  function postcard(goal, day) {
+    const progress = goalProgress(goal);
+    const dueDay = goal.due ? Number(goal.due.slice(8)) : '∞';
+    return `
+      <article class="postcard ${goal.color}${goal.achieved ? ' is-achieved' : ''}" data-goal="${esc(goal.id)}">
+        <div class="postcard-side postcard-front">
+          <header class="postcard-head">
+            <span class="postcard-brand">Onhands</span>
+            <span class="postcard-kind">${KIND_NAMES[goal.kind]}<small>escrita el ${formatDay(goal.created)}</small></span>
+          </header>
+          <h2 class="postcard-title">${esc(goal.title)}</h2>
+          <div class="postcard-chips">
+            <div class="postcard-chip">
+              <span class="chip-label">Cuándo</span>
+              <strong>${goal.due ? formatDay(goal.due) : 'Cuando llegue'}</strong>
+              <small>${goal.achieved ? `cumplida el ${formatDay(goal.achieved)}` : countdown(goal, day)}</small>
+              <span class="chip-date" aria-hidden="true">${dueDay}</span>
+            </div>
+            <div class="postcard-chip">
+              <span class="chip-label">Dónde</span>
+              <strong>${esc(goal.area || KIND_NAMES[goal.kind])}</strong>
+              <small>${progress.total ? `${progress.done} de ${progress.total} paradas` : 'sin paradas'}</small>
+              <span class="chip-pin" aria-hidden="true">${icon(goal.kind === 'estudio' ? 'cards' : 'nodes')}</span>
+            </div>
+          </div>
+        </div>
+        <div class="postcard-side postcard-back">
+          <span class="postcard-stamp" aria-hidden="true">${icon(goal.achieved ? 'check' : 'leaf')}<small>${goal.achieved ? 'llegó' : 'en camino'}</small></span>
+          <p class="postcard-message">${esc(goal.message || 'Todavía no te has escrito nada.')}</p>
+          ${goal.steps.length ? `<ul class="postcard-steps">${goal.steps.map((step, index) => `
+            <li><button class="postcard-step" role="checkbox" aria-checked="${step.done}" data-step="${index}"><span class="step-box" aria-hidden="true">${step.done ? icon('check') : ''}</span>${esc(step.text)}</button></li>`).join('')}</ul>` : ''}
+          <p class="postcard-sign">— tú, desde el futuro</p>
+        </div>
+        ${goal.achieved ? `<span class="postcard-seal" aria-hidden="true">Cumplida<small>${formatDay(goal.achieved)}</small></span>` : ''}
+        <div class="postcard-actions">
+          <button class="icon-button" data-edit aria-label="Editar postal" title="Editar">${icon('edit')}</button>
+          <button class="button ${goal.achieved ? 'subtle' : 'primary'}" data-achieve>${goal.achieved ? `${icon('repeat')} Volver al camino` : `${icon('check')} La cumplí`}</button>
+        </div>
+      </article>`;
+  }
+
+  function render() {
+    const day = localDay();
+    const sorted = sortGoals(state.goals);
+    main.querySelector('#tab-pending').textContent = `En camino · ${sorted.pending.length}`;
+    main.querySelector('#tab-achieved').textContent = `Cumplidas · ${sorted.achieved.length}`;
+    main.querySelectorAll('[data-tab]').forEach(button => button.setAttribute('aria-selected', String(button.dataset
+      .tab === tab)));
+    const shown = sorted[tab];
+    list.setAttribute('aria-labelledby', `tab-${tab}`);
+    list.innerHTML = shown.length ? shown.map(goal => postcard(goal, day)).join('') : `
+      <div class="postcard-empty glass">
+        <span class="note-icon">${icon(tab === 'pending' ? 'spark' : 'check')}</span>
+        <h2>${tab === 'pending' ? (state.goals.length ? 'No hay postales en camino.' : 'Tu primera postal está por escribir.') : 'Aquí llegarán las que cumplas.'}</h2>
+        <p>${tab === 'pending' ? 'Una meta de estudio o de un proyecto: a dónde quieres llegar, para cuándo y unas líneas que te apetezca leer ese día.' : 'Cuando marques una meta como cumplida, su postal quedará sellada con la fecha.'}</p>
+        ${tab === 'pending' ? `<button class="button primary" data-new>${icon('plus')} Escribir una postal</button>` : ''}
+      </div>`;
+  }
+
+  function replace(next) {
+    state.goals = state.goals.map(goal => goal.id === next.id ? next : goal);
+    void persist();
+    render();
+  }
+
+  // Un mismo formulario escribe una postal nueva o corrige una existente.
+  function form(goal) {
+    if (!goal && state.goals.length >= MAX_GOALS) {
+      toast(`Tu espacio admite hasta ${MAX_GOALS} postales.`);
+      return;
+    }
+    const value = key => esc(goal?.[key] ?? '');
+    const kind = goal?.kind ?? 'estudio';
+    const color = goal?.color ?? GOAL_COLORS[state.goals.length % GOAL_COLORS.length];
+    dialog = openDialog(goal ? 'Corrige tu postal.' : 'Una postal para tu yo de mañana.', `
+      <form id="goal-form">
+        <label class="form-field">¿A dónde quieres llegar?<input name="title" maxlength="120" placeholder="Por ejemplo, aprobar Bases de datos" value="${value('title')}" required></label>
+        <div class="goal-form-row">
+          <fieldset class="choice-field"><legend>Es de</legend>
+            <label class="choice-pill"><input type="radio" name="kind" value="estudio" ${kind === 'estudio' ? 'checked' : ''}> Estudios</label>
+            <label class="choice-pill"><input type="radio" name="kind" value="proyecto" ${kind === 'proyecto' ? 'checked' : ''}> Proyecto</label>
+          </fieldset>
+          <label class="form-field">Para cuándo <span class="tiny">Opcional</span><input type="date" name="due" value="${value('due')}"></label>
+        </div>
+        <label class="form-field">Dónde <span class="tiny">Opcional</span><input name="area" maxlength="80" placeholder="La universidad, tu trabajo, un proyecto personal…" value="${value('area')}"></label>
+        <label class="form-field">Escríbete unas líneas <span class="tiny">Como si ya hubieras llegado</span><textarea name="message" rows="3" maxlength="400" placeholder="Lo conseguiste. ¿Te acuerdas de cuando parecía tan lejos?">${value('message')}</textarea></label>
+        <label class="form-field">Paradas del camino <span class="tiny">Una por línea, hasta ${MAX_STEPS}</span><textarea name="steps" rows="3" maxlength="800" placeholder="Hacer el esquema del tema 1&#10;Resolver los exámenes de otros años">${esc((goal?.steps ?? []).map(step => step.text).join('\n'))}</textarea></label>
+        <fieldset class="choice-field"><legend>Color del papel</legend>${GOAL_COLORS.map(name => `<label class="swatch-option"><input type="radio" name="color" value="${name}" ${name === color ? 'checked' : ''}><span class="swatch ${name}" title="${COLOR_NAMES[name]}"></span><span class="sr-only">${COLOR_NAMES[name]}</span></label>`).join('')}</fieldset>
+        <div class="modal-actions">
+          ${goal ? `<button class="text-button danger" id="delete-goal" type="button">${icon('trash')} Romper la postal</button>` : ''}
+          <button class="button primary" type="submit">${icon(goal ? 'check' : 'plus')} ${goal ? 'Guardar cambios' : 'Enviar al futuro'}</button>
+        </div>
+      </form>`);
+    const current = dialog;
+    current.querySelector('form').onsubmit = event => {
+      event.preventDefault();
+      const fields = Object.fromEntries(new FormData(event.target));
+      try {
+        if (goal) state.goals = state.goals.map(item => item.id === goal.id ? updateGoal(item, fields) : item);
+        else {
+          state.goals = [...state.goals, createGoal(fields, crypto.randomUUID(), localDay())];
+          tab = 'pending';
+        }
+      } catch (error) {
+        toast(error.message);
+        return;
+      }
+      void persist();
+      current.close();
+      render();
+      toast(goal ? 'Postal actualizada.' : 'Tu postal ya va de camino.');
+    };
+    const remove = current.querySelector('#delete-goal');
+    if (remove) remove.onclick = () => {
+      if (remove.dataset.armed !== 'true') {
+        remove.dataset.armed = 'true';
+        remove.innerHTML = `${icon('trash')} Sí, romperla para siempre`;
+        return;
+      }
+      state.goals = state.goals.filter(item => item.id !== goal.id);
+      void persist();
+      current.close();
+      render();
+      toast('Postal eliminada.');
+    };
+  }
+
+  main.querySelector('#new-goal').addEventListener('click', () => form(), {
+    signal: abort.signal
+  });
+  main.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => {
+    tab = button.dataset.tab;
+    render();
+  }, {
+    signal: abort.signal
+  }));
+  list.addEventListener('click', event => {
+    if (event.target.closest('[data-new]')) {
+      form();
+      return;
+    }
+    const card = event.target.closest('[data-goal]');
+    if (!card) return;
+    const goal = state.goals.find(item => item.id === card.dataset.goal);
+    const step = event.target.closest('[data-step]');
+    if (step) replace(toggleStep(goal, Number(step.dataset.step)));
+    else if (event.target.closest('[data-edit]')) form(goal);
+    else if (event.target.closest('[data-achieve]')) {
+      const done = !goal.achieved;
+      replace(setAchieved(goal, done ? localDay() : null));
+      toast(done ? 'Sellada. Lo que te escribiste ya es verdad.' : 'La postal vuelve al camino.');
+    }
+  }, {
+    signal: abort.signal
+  });
+  render();
+  return () => {
+    abort.abort();
+    if (dialog?.open) dialog.close();
+  };
 }

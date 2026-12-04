@@ -67,105 +67,6 @@
   color: #f2c4b7;
 }
 
-.hope-page {
-  text-align: center;
-  padding: 40px 20px 65px;
-  max-width: 720px;
-  margin: auto;
-}
-
-.hope-page>.tag {
-  display: inline-block;
-  font-size: 12px;
-  letter-spacing: 1.6px;
-}
-
-.hope-page h1 {
-  font-family: "Segoe UI Light", "Helvetica Neue", Arial, sans-serif;
-  font-size: 64px;
-  line-height: 1.1;
-  font-weight: 300;
-  margin: 15px 0 21px;
-  letter-spacing: -2px;
-}
-
-.hope-page>p:not(.eyebrow) {
-  font-size: 16px;
-  line-height: 1.9;
-  max-width: 550px;
-  margin: auto;
-}
-
-.hope-page>.button {
-  margin-top: 30px;
-}
-
-.hope-workshop {
-  position: relative;
-  width: 210px;
-  height: 210px;
-  display: grid;
-  place-items: center;
-  margin: 35px auto 40px;
-  border-radius: 48px;
-  border: 1px solid #fff4;
-  background: linear-gradient(140deg, #ffffff24, #ffffff05 52%, #251e3118);
-  box-shadow: inset 1px 1px 0 #ffffff3b, inset -1px -1px 0 #fff1, 0 22px 65px #24172726;
-  backdrop-filter: blur(30px);
-  -webkit-backdrop-filter: blur(30px);
-  transform: rotate(-5deg);
-}
-
-.hope-maker {
-  transform: rotate(5deg);
-  color: var(--mint);
-}
-
-.hope-maker>.icon {
-  width: 102px;
-  height: 102px;
-  stroke-width: 1.1;
-}
-
-.hope-work-light {
-  position: absolute;
-  top: 24px;
-  right: 25px;
-  height: 6px;
-  width: 6px;
-  border-radius: 50%;
-  background: #ffe5ce;
-  box-shadow: 0 0 18px #ffddc6a0;
-}
-
-.hope-work-dots {
-  display: flex;
-  gap: 7px;
-  justify-content: center;
-  position: absolute;
-  bottom: 24px;
-  left: 0;
-  right: 0;
-  transform: rotate(5deg);
-}
-
-.hope-work-dots i {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: .5;
-  animation: working 2s ease-in-out infinite;
-}
-
-.hope-work-dots i:nth-child(2) {
-  animation-delay: .2s;
-}
-
-.hope-work-dots i:nth-child(3) {
-  animation-delay: .4s;
-}
-
 .backup-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -240,6 +141,414 @@
   font-size: 14px;
 }
 
+/* Hope: metas como postales. El papel es el mismo en todos los ambientes. */
+.goal-toolbar {
+  margin-bottom: 28px;
+}
+
+.postcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 640px));
+  justify-content: center;
+  gap: 36px 30px;
+  padding: 6px 6px 24px;
+}
+
+.postcard {
+  --ink-paper: #332a3a;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  min-height: 310px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #ffffff8c, #ffffff00 42%), var(--paper);
+  color: var(--ink-paper);
+  box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px #ffffff80, 0 22px 44px -20px #12081cb3;
+  transform: rotate(-.8deg);
+  transition: transform .35s, box-shadow .35s;
+}
+
+.postcard:nth-child(even) {
+  transform: rotate(.7deg);
+}
+
+.postcard:hover,
+.postcard:focus-within {
+  transform: rotate(0) translateY(-4px);
+  box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px #ffffffb3, 0 0 40px -12px var(--glow), 0 30px 50px -22px #12081ccc;
+}
+
+.postcard :focus-visible {
+  outline-color: #4a2840;
+}
+
+.postcard-side {
+  min-width: 0;
+  padding: 22px 22px 62px;
+}
+
+.postcard-back {
+  border-left: 1px solid #332a3a26;
+}
+
+.postcard-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.postcard-brand {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -.3px;
+  color: color-mix(in srgb, var(--accent) 45%, #8a3f5c);
+}
+
+.postcard-kind {
+  text-align: right;
+  font-weight: 600;
+}
+
+.postcard-kind small {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  opacity: .7;
+}
+
+.postcard-title {
+  margin: 24px 0 20px;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -.5px;
+  overflow-wrap: anywhere;
+}
+
+.postcard-chips {
+  display: grid;
+  gap: 10px;
+}
+
+.postcard-chip {
+  position: relative;
+  padding: 10px 56px 10px 12px;
+  border-radius: 11px;
+  background: #ffffffbf;
+  box-shadow: inset 0 0 0 1px #ffffffd9, 0 8px 18px -12px #2a143099;
+}
+
+.chip-label {
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--accent) 40%, #8a3f5c);
+}
+
+.postcard-chip strong,
+.postcard-chip small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.postcard-chip strong {
+  font-size: 14px;
+}
+
+.postcard-chip small {
+  font-size: 12px;
+  opacity: .72;
+}
+
+.chip-date,
+.chip-pin {
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  transform: translateY(-50%);
+}
+
+.chip-date {
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: inset 0 4px 0 color-mix(in srgb, var(--accent) 55%, #c0607c), 0 0 0 1px #332a3a1f;
+  font-size: 14px;
+  font-weight: 700;
+  padding-top: 3px;
+}
+
+.chip-pin {
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent) 60%, #8a6fb0);
+  color: #fff;
+}
+
+.chip-pin .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.postcard-stamp {
+  float: right;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  width: 62px;
+  height: 74px;
+  margin: 0 0 8px 12px;
+  border: 1.5px dashed #332a3a59;
+  border-radius: 4px;
+  color: #332a3a99;
+  font-size: 9px;
+  letter-spacing: .8px;
+  text-transform: uppercase;
+}
+
+.postcard-stamp .icon {
+  width: 22px;
+  height: 22px;
+}
+
+.postcard-message,
+.postcard-sign {
+  font-family: "Segoe Print", "Bradley Hand", "Ink Free", "Snell Roundhand", cursive;
+  color: var(--ink-paper);
+}
+
+.postcard-message {
+  min-height: 90px;
+  font-size: 15px;
+  line-height: 30px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  background: repeating-linear-gradient(transparent 0 29px, #332a3a24 29px 30px);
+}
+
+.postcard-steps {
+  clear: both;
+  display: grid;
+  gap: 2px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.postcard-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 3px;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.postcard-step:hover {
+  background: #332a3a12;
+}
+
+.postcard-step[aria-checked=true] {
+  text-decoration: line-through;
+  opacity: .6;
+}
+
+.step-box {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  border: 1.5px solid #332a3a80;
+  border-radius: 4px;
+}
+
+.postcard-step[aria-checked=true] .step-box {
+  border-color: transparent;
+  background: #4a2840;
+  color: #fff;
+}
+
+.step-box .icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.4;
+}
+
+.postcard-sign {
+  margin-top: 14px;
+  font-size: 14px;
+  opacity: .8;
+}
+
+/* El sello de tinta de una meta cumplida. */
+.postcard-seal {
+  position: absolute;
+  top: 84px;
+  right: 26px;
+  padding: 6px 13px;
+  border: 2.5px solid #b0456a;
+  border-radius: 8px;
+  color: #b0456a;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-align: center;
+  text-transform: uppercase;
+  opacity: .82;
+  transform: rotate(-12deg);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.postcard-seal small {
+  display: block;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.postcard-actions {
+  position: absolute;
+  right: 16px;
+  bottom: 13px;
+  left: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.postcard-actions .icon-button {
+  color: var(--ink-paper);
+}
+
+.postcard-actions .icon-button:hover {
+  background: #332a3a17;
+  color: var(--ink-paper);
+}
+
+.postcard .postcard-actions .button {
+  min-height: 36px;
+  padding: 7px 14px;
+  border-color: transparent;
+  background: #4a2840;
+  box-shadow: none;
+  color: #fff6f4;
+  font-size: 13px;
+}
+
+.postcard .postcard-actions .button.subtle {
+  border-color: #332a3a59;
+  background: none;
+  color: var(--ink-paper);
+}
+
+.postcard .postcard-actions .button:hover:not(:disabled) {
+  background: #5d3350;
+  box-shadow: 0 6px 16px -8px #2a1430b3;
+}
+
+.postcard .postcard-actions .button.subtle:hover:not(:disabled) {
+  background: #332a3a14;
+  box-shadow: none;
+}
+
+.postcard-empty {
+  grid-column: 1 / -1;
+  max-width: 560px;
+  margin: 10px auto;
+  padding: 34px 30px;
+  text-align: center;
+}
+
+.postcard-empty .note-icon {
+  margin: 0 auto 16px;
+}
+
+.postcard-empty h2 {
+  margin-bottom: 10px;
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.postcard-empty p {
+  line-height: 1.8;
+}
+
+.postcard-empty .button {
+  margin-top: 20px;
+}
+
+/* Formulario de la postal. */
+.goal-form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 20px;
+  align-items: start;
+}
+
+.choice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 6px 6px 0;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.choice-pill:has(input:checked) {
+  border-color: var(--edge);
+  background: #ffffff24;
+}
+
+.choice-pill input {
+  accent-color: var(--mint);
+}
+
+.swatch-option {
+  display: inline-block;
+  cursor: pointer;
+}
+
+.swatch-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.swatch-option .swatch {
+  display: block;
+  background: var(--paper);
+}
+
+.swatch-option input:checked + .swatch {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px #ffffff33;
+}
+
+.swatch-option input:focus-visible + .swatch {
+  outline: 2px solid var(--mint);
+  outline-offset: 4px;
+}
+
 @keyframes working {
   0%,
   60%,
@@ -260,32 +569,32 @@
 }
 
 @media (max-width: 760px) {
-  .hope-page {
-    padding: 25px 0 45px;
+  .postcards {
+    gap: 26px;
+    padding: 4px 0 20px;
   }
 
-  .hope-page h1 {
-    font-size: 54px;
+  .postcard,
+  .postcard:nth-child(even) {
+    grid-template-columns: 1fr;
+    transform: none;
   }
 
-  .hope-page>p:not(.eyebrow) {
-    font-size: 14px;
+  .postcard-front {
+    padding-bottom: 20px;
   }
 
-  .hope-workshop {
-    width: 175px;
-    height: 175px;
-    border-radius: 37px;
+  .postcard-back {
+    border-top: 1px solid #332a3a26;
+    border-left: 0;
   }
 
-  .hope-maker>.icon {
-    width: 84px;
-    height: 84px;
+  .postcard-seal {
+    top: 70px;
   }
 
-  .hope-page .eyebrow {
-    font-size: 10px;
-    letter-spacing: 1.5px;
+  .goal-form-row {
+    grid-template-columns: 1fr;
   }
 
   .backup-card {
@@ -297,12 +606,3 @@
   }
 }
 
-@media (forced-colors: active) {
-  .hope-workshop {
-    border: 1px solid CanvasText;
-  }
-
-  .hope-work-light {
-    background: CanvasText;
-  }
-}

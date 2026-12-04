@@ -9,6 +9,10 @@ import {
   normalizeDiagram,
   validDiagramCollection
 } from './diagrams.js';
+import {
+  validGoals,
+  normalizeGoal
+} from './goals.js';
 
 export const BACKUP_FORMAT = 'onhands-study';
 export const BACKUP_VERSION = 2;
@@ -29,6 +33,7 @@ export function createWorkspace() {
       topic: null
     },
     diagrams: [],
+    goals: [],
     preferences: {
       ...DEFAULT_PREFERENCES
     }
@@ -67,6 +72,9 @@ export function normalizeWorkspace(value) {
   const progress = readProgress(value);
   const study = readStudy(value);
   if (!validDiagramCollection(value.diagrams)) throw new Error('Revisa los diagramas de la copia.');
+  // Los espacios guardados antes de existir las postales simplemente no tienen ninguna.
+  const goals = value.goals ?? [];
+  if (!validGoals(goals)) throw new Error('Revisa las postales de metas de la copia.');
   const preferences = value.preferences;
   if (!preferences || !['dawn', 'dusk', 'forest', 'night'].includes(preferences.atmosphere) ||
     typeof preferences.contrast !== 'boolean' || typeof preferences.motion !== 'boolean') throw new Error(
@@ -90,6 +98,7 @@ export function normalizeWorkspace(value) {
     progress,
     study,
     diagrams: value.diagrams.map(normalizeDiagram),
+    goals: goals.map(normalizeGoal),
     preferences: {
       atmosphere: preferences.atmosphere === 'dusk' ? 'dawn' : preferences.atmosphere,
       contrast: preferences.contrast,

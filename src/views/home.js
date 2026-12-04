@@ -70,6 +70,7 @@ export function mountHome(main, {
     day: 'numeric',
     month: 'long'
   }).format(now).toUpperCase();
+  const goalsOnTheWay = state.goals.filter(goal => !goal.achieved).length;
   const modules = [{
       id: 'diagrams',
       kind: 'explore',
@@ -110,13 +111,13 @@ export function mountHome(main, {
       id: 'hope',
       kind: 'explore',
       icon: 'maker',
-      title: 'Algo está tomando forma',
+      title: 'Escríbele a tu futuro',
       category: 'HOPE',
-      meta: 'Próximamente',
+      meta: goalsOnTheWay ? plural(goalsOnTheWay, 'postal en camino', 'postales en camino') : 'Tus metas, como postales',
       color: 'lavender',
       art: 'hope',
-      paper: 'En<br>preparación.',
-      sub: 'Cada cosa, a su tiempo.'
+      paper: 'Para mí,<br>dentro de un tiempo.',
+      sub: 'A dónde quiero llegar.'
     }
   ];
   main.innerHTML = `
@@ -149,7 +150,7 @@ export function mountHome(main, {
       </div>
       <div class="module-grid">${modules.map(m => `
         <button class="module-card ${m.color}" data-go="${m.id}" data-kind="${m.kind}">
-          <span class="module-top"><span>${icon(m.icon)} ${m.category}</span>${m.id === 'hope' ? '<span class="soon-badge">Pronto</span>' : icon('open')}</span>
+          <span class="module-top"><span>${icon(m.icon)} ${m.category}</span>${icon('open')}</span>
           <span class="paper-scene ${m.art}" aria-hidden="true">
             <span class="paper paper-back"><span class="paper-lines"></span></span>
             <span class="paper paper-front"><span class="paper-mark">${icon(m.icon)}</span><strong>${m.paper}</strong><small>${m.sub}</small>${m.art === 'map' ? '<span class="mini-map"><i></i><i></i><i></i></span>' : m.art === 'flash' ? '<span class="paper-formula">w = w − α∇J</span>' : '<span class="paper-dots"><i></i><i></i><i></i></span>'}</span>

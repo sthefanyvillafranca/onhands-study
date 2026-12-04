@@ -32,10 +32,11 @@ export function mountBackup(container, {
       <section class="glass backup-card">
         <span class="backup-symbol">${icon('lock')}</span>
         <h2>Se queda en tu navegador</h2>
-        <p>Las tarjetas, los diagramas y el progreso se guardan automáticamente en este dispositivo. Volver a abrir esta misma dirección y navegador recupera tu espacio.</p>
+        <p>Las tarjetas, los diagramas, las postales y el progreso se guardan automáticamente en este dispositivo. Volver a abrir esta misma dirección y navegador recupera tu espacio.</p>
         <div class="backup-counts">
           <span><strong>${state.cards.length}</strong> tarjetas</span>
           <span><strong>${state.diagrams.length}</strong> diagramas propios</span>
+          <span><strong>${state.goals.length}</strong> postales</span>
           <span><strong>${summarize(state.cards, state.progress, localDay()).started}</strong> en tu calendario de repaso</span>
         </div>
         <p class="tiny">El contenido no se sube a GitHub ni se comparte con otras personas.</p>
@@ -62,7 +63,7 @@ export function mountBackup(container, {
         <label class="form-field">Archivo de copia<input id="backup-file" type="file" accept=".json,application/json" required></label>
         <p id="backup-preview" role="status"></p>
         <button class="text-button" id="download-current" type="button">${icon('download')} Descargar mi espacio actual primero</button>
-        <label class="restore-consent"><input id="replace-consent" type="checkbox" required> Sustituir mis tarjetas, diagramas, progreso y preferencias actuales por esta copia.</label>
+        <label class="restore-consent"><input id="replace-consent" type="checkbox" required> Sustituir mis tarjetas, diagramas, postales, progreso y preferencias actuales por esta copia.</label>
         <div class="modal-actions"><button class="button primary" id="confirm-restore" type="submit" disabled>Restaurar mi espacio</button></div>
       </form>`);
     const fileInput = dialog.querySelector('#backup-file');
@@ -91,7 +92,7 @@ export function mountBackup(container, {
         if (version !== currentVersion || !dialog.open) return;
         pending = parsed;
         message.textContent =
-          `${parsed.cards.length} tarjetas · ${parsed.diagrams.length} diagramas · ${Object.keys(parsed.progress).length} con calendario de repaso.`;
+          `${parsed.cards.length} tarjetas · ${parsed.diagrams.length} diagramas · ${parsed.goals.length} postales · ${Object.keys(parsed.progress).length} con calendario de repaso.`;
         confirm.disabled = false;
       } catch (error) {
         if (version !== currentVersion || !dialog.open) return;

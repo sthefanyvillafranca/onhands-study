@@ -13,13 +13,13 @@ Lo que falta, en el orden previsto. Cada punto se hace y se prueba por separado.
 - CSS ordenado: un archivo por zona en `src/styles/`, una regla por selector y sin declaraciones anuladas.
 - Actualizaciones al instante: los archivos publicados llevan versión y la app avisa cuando hay una nueva.
 - Portada para tu día: el banner dice lo que toca hoy y un panel abre el repaso de cada tema.
+- Hope: metas de estudio y de proyectos como postales, con paradas, sello de cumplida y copia de seguridad.
 - Ambiente de atardecer, banner con imagen y vidrio con bordes de luz.
 
 ## Pendiente
 
-1. **Postales de metas (Hope).** Una sección de postales, como las de un viaje, que guarden metas de estudio y de proyectos.
-2. **Colores como variables.** Muchas reglas repiten colores escritos a mano; llevarlos a `tokens.css` permitiría cambiar un ambiente tocando un solo sitio.
-3. **Tu material.** Sustituir las tarjetas de ejemplo por un punto de partida propio.
+1. **Colores como variables.** Muchas reglas repiten colores escritos a mano; llevarlos a `tokens.css` permitiría cambiar un ambiente tocando un solo sitio.
+2. **Tu material.** Sustituir las tarjetas de ejemplo por un punto de partida propio.
 
 ## Decisiones
 

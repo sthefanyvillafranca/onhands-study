@@ -57,7 +57,7 @@ export function createDialogs({
       const q = normalize(input.value.trim());
       const items = Object.entries(routes).map(([id, name]) => ({
         name,
-        subtitle: id === 'hope' ? 'En desarrollo' : 'Herramienta',
+        subtitle: 'Herramienta',
         route: id
       }));
       state.cards.forEach(card => items.push({

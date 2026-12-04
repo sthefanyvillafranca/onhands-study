@@ -21,7 +21,8 @@ La interfaz utiliza cristal esmerilado, un ambiente de atardecer y movimiento su
 | Editor de mapas | Crear mapas propios: añadir ideas, arrastrarlas, conectarlas y escribir su explicación. Se guarda solo. |
 | Contenido propio | Importar PNG, JPG, WebP o mapas JSON; crear, editar, eliminar e importar flashcards, organizadas por temas. |
 | Repaso | Repetición espaciada: cada día aparecen los repasos pendientes y hasta 10 tarjetas nuevas. |
-| Tu copia | Descargar y restaurar materiales, progreso y preferencias. |
+| Hope | Metas de estudio y de proyectos escritas como postales: destino, fecha, unas líneas para tu yo futuro y paradas del camino. Al cumplirlas quedan selladas. |
+| Tu copia | Descargar y restaurar materiales, progreso, postales y preferencias. |
 | Gestos opcionales | Mover con un pinch, ampliar con dos manos y revelar con la palma. |
 
 El ratón y el teclado permiten usar las herramientas sin activar la cámara. Las imágenes se pueden mover y ampliar; los nodos interactivos pertenecen a los mapas JSON.
@@ -48,7 +49,7 @@ El espacio se guarda en **IndexedDB, dentro del navegador**. La aplicación no t
 - La interfaz avisa si un guardado falla. Una pestaña desactualizada no sobrescribe los cambios guardados desde otra pestaña.
 - Restaurar sustituye el espacio actual después de validar la copia y confirmar la operación.
 
-Se admiten hasta 500 tarjetas y 20 diagramas personales. Cada imagen admite hasta 2 MB; los mapas JSON, hasta 3 MB. El espacio disponible depende del navegador.
+Se admiten hasta 500 tarjetas, 20 diagramas personales y 60 postales. Cada imagen admite hasta 2 MB; los mapas JSON, hasta 3 MB. El espacio disponible depende del navegador.
 
 ## Cámara
 
