@@ -1,0 +1,80 @@
+# Onhands
+
+Un espacio personal de estudio: conectar ideas con diagramas, practicar con flashcards y explorar con las manos.
+
+[Abrir Onhands](https://sthefanyvillafranca.github.io/onhands-study/)
+
+## Una forma de estudiar
+
+1. Organiza un tema en un diagrama o importa un mapa que ya tengas.
+2. Convierte sus ideas en preguntas y responde antes de revelar cada tarjeta.
+3. Marca lo que recuerdas y devuelve a la cola lo que necesitas repasar.
+4. Descarga una copia para conservar tus materiales y tu progreso.
+
+La interfaz utiliza cristal esmerilado, un ambiente de amanecer y movimiento suave. También ofrece más contraste, movimiento reducido y navegación con teclado.
+
+## Herramientas
+
+| Herramienta | Uso |
+| --- | --- |
+| Diagramas | Mover, ampliar y explorar mapas con detalle progresivo. |
+| Contenido propio | Importar PNG, JPG, WebP o mapas JSON; crear e importar flashcards. |
+| Repaso | Revelar antes de clasificar y recuperar las tarjetas pendientes. |
+| Tu copia | Descargar y restaurar materiales, progreso y preferencias. |
+| Gestos opcionales | Mover con un pinch, ampliar con dos manos y revelar con la palma. |
+
+El ratón y el teclado permiten usar las herramientas sin activar la cámara. Las imágenes se pueden mover y ampliar; los nodos interactivos pertenecen a los mapas JSON.
+
+## Dónde se guardan mis datos
+
+El espacio se guarda en **IndexedDB, dentro del navegador**. La aplicación no tiene cuentas ni un servidor que almacene los materiales de estudio.
+
+- Al volver a la misma dirección desde el mismo navegador y perfil, se recupera el espacio guardado.
+- Los materiales personales no se incorporan al repositorio ni se publican en GitHub Pages.
+- No hay sincronización automática entre dispositivos. Usa **Tu copia → Descargar copia** y **Restaurar copia** para trasladarlos.
+- Borrar los datos del navegador, usar una sesión privada o perder el dispositivo puede borrar el guardado. Conserva una copia descargada.
+- La interfaz avisa si un guardado falla. Una pestaña desactualizada no sobrescribe los cambios guardados desde otra pestaña.
+- Restaurar sustituye el espacio actual después de validar la copia y confirmar la operación.
+
+Se admiten hasta 500 tarjetas y 20 diagramas personales. Cada imagen admite hasta 2 MB; los mapas JSON, hasta 3 MB. El espacio disponible depende del navegador.
+
+## Cámara
+
+La cámara se activa únicamente al pulsar **Activar cámara** y conceder permiso. El vídeo se procesa en el dispositivo y no se graba ni se envía para reconocimiento remoto.
+
+Al activarla, la aplicación descarga MediaPipe Tasks Vision 0.10.14 desde jsDelivr y el modelo Hand Landmarker desde Google. Estas descargas requieren conexión; la cámara requiere HTTPS o localhost. Apagarla libera el dispositivo.
+
+## Desarrollo local
+
+Requiere Node.js 22 o posterior. No hay dependencias de instalación.
+
+```sh
+npm start
+```
+
+Abre http://127.0.0.1:4173.
+
+```sh
+npm run check
+npm test
+npm run build
+```
+
+La compilación genera `dist/` para alojamiento estático y `Onhands.html` como edición portátil. Para usar un guardado estable y la cámara, se recomienda la versión HTTPS o el servidor local; el comportamiento de almacenamiento de los archivos abiertos directamente depende del navegador.
+
+## Organización
+
+- `src/core/`: estudio, validación, copias, persistencia, geometría y eventos.
+- `src/views/`: pantallas y formularios.
+- `src/motor/`: cámara e interpretación gestual.
+- `src/data/`: contenido de ejemplo.
+- `scripts/`: servidor local, comprobaciones y compilación.
+- `tests/`: reglas de estudio, importación, copias y conflictos de guardado.
+
+Las vistas reciben sus dependencias y escuchan acciones mediante un bus. La persistencia guarda una instantánea validada en una transacción. Los archivos importados tienen límites y su contenido textual se representa escapado.
+
+## Publicación
+
+GitHub Actions comprueba el código, ejecuta las pruebas y compila antes de publicar `dist/` en GitHub Pages. Las propuestas de cambios ejecutan las comprobaciones sin desplegar. Las acciones están fijadas a revisiones concretas y el permiso de publicación se limita al trabajo de despliegue.
+
+En **Settings → Pages**, la fuente debe ser **GitHub Actions**. Los archivos de entorno, las copias personales y los resultados de compilación quedan fuera del control de versiones.
