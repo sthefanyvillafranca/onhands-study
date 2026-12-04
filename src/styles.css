@@ -16,7 +16,10 @@
   --sky: #36576e;
   --horizon: #ae8d7c;
   --ridge: #264c55;
-  --glass-blur: 24px
+  --glass-blur: 24px;
+  --edge: rgba(232, 255, 245, .3);
+  --glow: rgba(176, 236, 214, .34);
+  --glint: #d6fff0
 }
 
 * {
@@ -3783,7 +3786,10 @@ dialog>p {
 }
 
 .sidebar {
-  min-height: 850px
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff33 transparent
 }
 
 .sidebar-bottom {
@@ -3950,99 +3956,127 @@ dialog>p {
   }
 }
 
+/* Atardecer: cielo ciruela arriba, luz ámbar en el horizonte. */
 html[data-atmosphere=dawn] {
-  --ink: #fff7f9;
-  --muted: #ede0e8;
-  --soft: #e1ceda;
-  --mint: #f2d5e0;
-  --peach: #f1d0c4;
-  --blue: #ded5ec;
-  --line: rgba(255, 235, 245, .22);
-  --panel: rgba(240, 219, 236, .09);
-  --panel-strong: #594557;
-  --sky: #98889e;
-  --horizon: #dfada8;
-  --ridge: #986f83;
+  --ink: #fff6f4;
+  --muted: #f1dfe4;
+  --soft: #e3cbd4;
+  --mint: #ffdacf;
+  --peach: #ffc9a3;
+  --blue: #e3d3ee;
+  --line: rgba(255, 228, 232, .2);
+  --panel: rgba(255, 220, 226, .09);
+  --panel-strong: #4d2f4c;
+  --sky: #2c1d44;
+  --horizon: #f39a6c;
+  --ridge: #3a1f44;
+  --edge: rgba(255, 236, 240, .42);
+  --glow: rgba(255, 168, 150, .5);
+  --glint: #c9f5e2;
 }
 
 html[data-atmosphere=dawn] body {
-  background: #a18b9b
+  background: #2c1d44
 }
 
 html[data-atmosphere=dawn] .atmosphere {
-  background: radial-gradient(ellipse at 75% 90%, #f2c6bda8, transparent 58%), radial-gradient(ellipse at 8% 28%, #c9b8d064, transparent 65%), linear-gradient(170deg, #94879f 5%, #b895ac 44%, #cea0ad 70%, #dfb5ac);
+  background:
+    radial-gradient(ellipse 75% 46% at 70% 96%, #ffcf96 0%, #ff9d7a8c 40%, transparent 74%),
+    linear-gradient(180deg, #2c1d44 0%, #4c2a5a 24%, #8c4370 48%, #d0696f 68%, #f39a6c 87%, #ffc58c 100%);
 }
 
 html[data-atmosphere=dawn] .sun-glow {
-  top: 50%;
-  right: -2%;
-  width: 80vw;
-  height: 60vw;
-  background: radial-gradient(ellipse, #f7d8c577, #ebc0c14d 28%, transparent 65%);
-  filter: blur(65px)
+  top: auto;
+  right: 12%;
+  bottom: -16vw;
+  width: 42vw;
+  height: 42vw;
+  background: radial-gradient(circle, #fff3d6 0 12%, #ffd49a 24%, #ff9e7a70 46%, transparent 70%);
+  filter: blur(22px)
 }
 
 html[data-atmosphere=dawn] .ridge {
-  opacity: .28;
-  filter: blur(32px)
+  opacity: .5;
+  filter: blur(16px)
 }
 
 html[data-atmosphere=dawn] .ridge-front {
-  background: #805f80;
-  opacity: .19
+  background: #2a1636;
+  opacity: .42
 }
 
 html[data-atmosphere=dawn] .app-shell {
-  border-color: #ffedf342;
-  background: linear-gradient(130deg, #4c394baf, #614358a3 60%, #694957a8);
-  box-shadow: 0 30px 90px #47293d26, inset 0 1px #ffeff338
+  border-color: #ffe6ec4d;
+  background:
+    radial-gradient(ellipse 70% 42% at 76% 104%, #ffab7857, transparent 72%),
+    linear-gradient(168deg, #2a193ca6 0%, #45264c9c 42%, #66355296 76%, #7c424c91 100%);
+  backdrop-filter: blur(36px) saturate(1.15);
+  -webkit-backdrop-filter: blur(36px) saturate(1.15)
 }
 
 html[data-atmosphere=dawn] .sidebar {
-  background: linear-gradient(165deg, #f9dfef09, #3924360b)
+  background: linear-gradient(170deg, #ffe0ea0a, #1e0f2a1f)
 }
 
 html[data-atmosphere=dawn] .main-nav a[aria-current=page] {
-  color: #fff0f3;
-  background: linear-gradient(110deg, #f9d5e02b, #edc9e00b);
-  border-color: #fce0eb47
+  color: #fff3ee;
+  background: linear-gradient(110deg, #ffd9cf30, #ffd9cf0a);
+  border-color: #ffe1dc57;
+  box-shadow: inset 0 1px #ffffff38, 0 0 22px -8px var(--glow)
 }
 
 html[data-atmosphere=dawn] .primary {
-  color: #513b4b;
-  background: linear-gradient(130deg, #f9e3e5, #dfbecf);
-  border-color: #ffe8ec99;
-  box-shadow: inset 0 1px #fff9, 0 5px 18px #3a233519
+  color: #4a283a;
+  background: linear-gradient(135deg, #fff1e4, #ffd3bb 58%, #f9b9aa);
+  border-color: #fff3e6c7;
+  box-shadow: inset 0 1px #fffc, 0 8px 26px -8px #ffb096b3
 }
 
 html[data-atmosphere=dawn] .primary:hover:not(:disabled) {
-  background: #fbe8eb;
-  box-shadow: 0 6px 22px #efc7db30
+  background: linear-gradient(135deg, #fff7ee, #ffdcc8 58%, #fcc4b6);
+  box-shadow: inset 0 1px #fffc, 0 10px 32px -6px #ffb096d9
 }
 
 html[data-atmosphere=dawn] .primary kbd {
-  color: #57404c;
+  color: #57344a;
   border-color: #80536c4a
 }
 
 html[data-atmosphere=dawn] .module-card {
-  background: linear-gradient(140deg, #f6e2ed24, #edcdd916 55%, #7e526c0d);
-  border-color: #fff0f049
+  background: linear-gradient(150deg, #ffe3ea38, #ffc9cf1f 52%, #f3a9bb26)
 }
 
 html[data-atmosphere=dawn] .frosted-pocket {
-  background: linear-gradient(120deg, #e9d5e22e, #f8e1de20);
-  border-top-color: #fff1f44a;
-  backdrop-filter: blur(27px);
-  -webkit-backdrop-filter: blur(27px)
+  background: linear-gradient(180deg, #e9d2f24d 0%, #f6c8d5a6 44%, #f4b6c4d6 100%);
+  border-top-color: #fff5f7b3;
+  color: #43203a;
+  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25)
+}
+
+html[data-atmosphere=dawn] .frosted-pocket>span:not(.pocket-glint) {
+  color: #5a2f4c
 }
 
 html[data-atmosphere=dawn] .glass {
-  background: linear-gradient(125deg, #f7dfec15, #e8d1e608)
+  background: linear-gradient(135deg, #ffe4ea1f, #ffd6c40d 58%, #2a143024)
+}
+
+html[data-atmosphere=dawn] .flash-card {
+  background: linear-gradient(140deg, #ffe2e830, #c98aa01f 55%, #ffd0b41c)
+}
+
+html[data-atmosphere=dawn] .stack-sheet {
+  border-color: #ffe6ec36;
+  background: #f3bfd01a
+}
+
+html[data-atmosphere=dawn] .progress-orbit:before {
+  background: #5a3352
 }
 
 html[data-atmosphere=dawn] .graph-node {
-  background: linear-gradient(125deg, #91738df0, #614e67f5);
+  background: linear-gradient(125deg, #84507af0, #513059f5);
   border-color: #f7dce665
 }
 
@@ -4052,72 +4086,102 @@ html[data-atmosphere=dawn] .node-detail {
 }
 
 html[data-atmosphere=dawn] .connections {
-  stroke: #f2d7e3a8;
-  fill: #f4dce6b8
+  stroke: #f7d6dea8;
+  fill: #f9dde2b8
 }
 
 html[data-atmosphere=dawn] dialog {
-  background: linear-gradient(140deg, #6e5268f5, #453848fa);
+  background: linear-gradient(145deg, #62395cf5, #3a2342fa);
   border-color: #f8e0ec66;
-  box-shadow: 0 30px 120px #301c3780
+  box-shadow: 0 30px 120px #1c0d2a99, 0 0 60px -20px var(--glow), inset 0 1px #ffffff38
 }
 
 html[data-atmosphere=dawn] dialog::backdrop {
-  background: #38243970
+  background: #25142e80
 }
 
 html[data-atmosphere=dawn] .form-field input,
 html[data-atmosphere=dawn] .form-field textarea,
 html[data-atmosphere=dawn] .command-input {
-  background: #32233440;
+  background: #2a173240;
   border-color: #f7daea40
 }
 
 html[data-atmosphere=dawn] input::placeholder,
 html[data-atmosphere=dawn] textarea::placeholder {
-  color: #d5becc
+  color: #d8bfca
 }
 
 html[data-atmosphere=dawn] .toast {
-  background: #594357f5;
+  background: #54304ff5;
   border-color: #f7d8e56b
 }
 
 html[data-atmosphere=dawn] select option,
 html[data-atmosphere=dawn] select optgroup {
-  background: #584657;
+  background: #4f304d;
   color: #fff4f7
 }
 
 .theme-swatch.dawn>span {
-  background: linear-gradient(145deg, #9687a0, #c59aac 55%, #e0b2aa)
+  background: linear-gradient(180deg, #3a2450, #8c4370 48%, #f39a6c 88%, #ffc58c)
 }
 
+/* Banner: una lámina de vidrio sobre la imagen, para que el esmerilado tenga algo que desenfocar. */
 .home-intro {
   position: relative;
   isolation: isolate;
   overflow: hidden;
   min-height: 350px;
-  padding: 34px 32px;
+  padding: 35px 33px;
   margin: 2px 0 32px;
   gap: 20px;
-  border: 1px solid #fff7;
+  border: 0;
   border-radius: 25px;
-  background: radial-gradient(ellipse at 75% 12%, #f4f3ff26, transparent 55%), linear-gradient(155deg, #ffffff21, #ffffff08 48%, #171c2c2e);
-  box-shadow: inset 1px 1px 0 #ffffff45, inset -1px -1px 0 #ffffff14, 0 18px 40px #1821311f;
-  backdrop-filter: blur(42px) saturate(.85);
-  -webkit-backdrop-filter: blur(42px) saturate(.85);
+  background: #5b3550;
+  box-shadow: 0 26px 60px -22px #16081f99, 0 0 54px -14px var(--glow);
 }
 
 .home-intro:before {
   content: "";
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   pointer-events: none;
   border-radius: inherit;
-  background: linear-gradient(122deg, #fff1, transparent 28%, transparent 78%, #fff1);
-  box-shadow: inset 0 0 24px #ffffff08
+  background:
+    linear-gradient(90deg, #4a2840d9 0%, #4a284099 34%, #4a284000 62%),
+    url("../assets/atardecer.webp") right center / cover no-repeat;
+}
+
+/* El borde: una línea de luz fija y un destello que lo recorre despacio. */
+@property --ring-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.home-intro:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  border-radius: inherit;
+  padding: 1.5px;
+  background:
+    conic-gradient(from var(--ring-angle), transparent 0 60%, var(--glint) 72%, #fff 79%, #ffd3c2 86%, transparent 97%),
+    linear-gradient(135deg, #ffffffc7 0%, #ffffff3d 26%, #ffffff1f 62%, #ffc9d699 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: ring-travel 16s linear infinite;
+}
+
+@keyframes ring-travel {
+  to {
+    --ring-angle: 360deg
+  }
 }
 
 .home-intro>div:first-child {
@@ -4130,7 +4194,8 @@ html[data-atmosphere=dawn] select optgroup {
   font-size: clamp(38px, 3.3vw, 56px);
   line-height: 1.1;
   letter-spacing: -2.1px;
-  color: #fff9fc
+  color: #fff9fc;
+  text-shadow: 0 2px 24px #2a102a66
 }
 
 .home-intro h1>span {
@@ -4161,13 +4226,19 @@ html[data-atmosphere=dawn] select optgroup {
   height: 265px
 }
 
+.home-intro .hero-halo {
+  display: none
+}
+
 .home-intro .hand-glass {
   width: 190px;
   height: 220px;
   border-radius: 35px;
-  background: linear-gradient(140deg, #fff3, #ffffff05 60%, #ffffff10);
-  border-color: #fff6;
-  box-shadow: inset 1px 1px #fff4, inset -1px -1px #fff1, 12px 24px 40px #30203529
+  background: linear-gradient(140deg, #ffffff47, #4b234552 58%, #ffd0dc26);
+  border-color: #ffffff94;
+  box-shadow: inset 1px 1px 0 #ffffff8c, inset -1px -1px 0 #ffd6e63d, 0 0 40px -8px var(--glow), 14px 28px 44px -12px #2a0f2a8c;
+  backdrop-filter: blur(13px) saturate(1.25);
+  -webkit-backdrop-filter: blur(13px) saturate(1.25)
 }
 
 .home-intro .hand-glass .hand-art {
@@ -4176,10 +4247,11 @@ html[data-atmosphere=dawn] select optgroup {
 }
 
 .home-intro .floating-label {
-  background: linear-gradient(120deg, #fff2, #fff1);
-  border-color: #fff5;
-  backdrop-filter: blur(25px);
-  -webkit-backdrop-filter: blur(25px);
+  background: linear-gradient(120deg, #ffffff3d, #ffffff17);
+  border-color: #ffffff85;
+  box-shadow: inset 0 1px 0 #ffffff73, 0 0 26px -8px var(--glow), 0 10px 24px -10px #2a0f2a80;
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
   font-size: 11px;
   padding: 9px 11px
 }
@@ -4194,22 +4266,62 @@ html[data-atmosphere=dawn] select optgroup {
   bottom: 10px
 }
 
-html[data-atmosphere=dawn] .home-intro {
-  background: radial-gradient(ellipse at 88% 4%, #fce4dd38, transparent 58%), linear-gradient(160deg, #f5e7f330, #ffffff0b 42%, #39233540);
-  border-color: #fff1f47d;
-  box-shadow: inset 1px 1px 0 #fff5, inset -1px -1px 0 #ffd7eb26, 0 20px 48px #3b233726
-}
-
 html[data-atmosphere=dawn] .home-intro h1>span {
-  color: #fbe6eb
+  color: #ffe4dc
 }
 
 html[data-atmosphere=dawn] .home-intro .intro-copy {
-  color: #f7e9ef
+  color: #f9e9ee
 }
 
-html[data-atmosphere=dawn] .hero-halo {
-  background: radial-gradient(ellipse, #f6bdcf42, #edd7dd12 42%, transparent 68%)
+/* La imagen es ciruela: en los otros ambientes se tiñe para acompañarlos. */
+html[data-atmosphere=forest] .home-intro {
+  background: #2c4a44
+}
+
+html[data-atmosphere=forest] .home-intro:before {
+  filter: hue-rotate(195deg) saturate(.7) brightness(.92)
+}
+
+html[data-atmosphere=night] .home-intro {
+  background: #27304f
+}
+
+html[data-atmosphere=night] .home-intro:before {
+  filter: hue-rotate(-95deg) saturate(.75) brightness(.8)
+}
+
+html[data-contrast=true] .home-intro:before {
+  display: none
+}
+
+/* Vidrio: borde con luz arriba y un halo suave alrededor. */
+.app-shell {
+  box-shadow: 0 30px 90px -20px #0d081c80, 0 0 80px -26px var(--glow), inset 0 1px 0 #ffffff3d, inset 0 0 0 1px #ffffff0a
+}
+
+.glass,
+.module-card,
+.flash-card {
+  border-color: var(--edge);
+  box-shadow: inset 0 1px 0 #ffffff47, inset 0 0 22px -12px #ffffff38, 0 0 34px -16px var(--glow), 0 14px 30px -20px #12081c99
+}
+
+.module-card:hover {
+  border-color: #fff7f4c2;
+  box-shadow: inset 0 1px 0 #ffffff8c, inset 0 0 26px -10px #ffffff4d, 0 0 42px -10px var(--glow), 0 22px 40px -20px #12081cb3
+}
+
+.pocket-glint {
+  background: linear-gradient(90deg, transparent, #fff 30%, var(--glint) 62%, transparent);
+  opacity: .8
+}
+
+html[data-contrast=true] .glass,
+html[data-contrast=true] .module-card,
+html[data-contrast=true] .flash-card,
+html[data-contrast=true] .app-shell {
+  box-shadow: 0 14px 30px -20px #12081c99
 }
 
 .heading-actions {
@@ -4312,7 +4424,12 @@ html[data-atmosphere=dawn][data-contrast=true] .home-intro {
 }
 
 html[data-atmosphere=dawn][data-contrast=true] .frosted-pocket {
-  background: #654961
+  background: #654961;
+  color: var(--ink)
+}
+
+html[data-atmosphere=dawn][data-contrast=true] .frosted-pocket>span:not(.pocket-glint) {
+  color: #f6e3e8
 }
 
 @media(max-width:1250px) {
@@ -4396,6 +4513,12 @@ html[data-atmosphere=dawn][data-contrast=true] .frosted-pocket {
     min-height: 0;
     margin: 0 0 28px;
     border-radius: 20px
+  }
+
+  .home-intro:before {
+    background:
+      linear-gradient(100deg, #4a2840e6 0%, #4a2840a8 55%, #4a284066 100%),
+      url("../assets/atardecer.webp") 78% center / cover no-repeat
   }
 
   .home-intro h1 {

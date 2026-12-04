@@ -39,7 +39,11 @@ for (const file of files) {
   );
   imports[`onhands/${name}`] = `data:text/javascript;base64,${Buffer.from(source).toString('base64')}`;
 }
-const css = await readFile(path.join(root, 'src/styles.css'), 'utf8');
+const banner = await readFile(path.join(root, 'assets/atardecer.webp'));
+const css = (await readFile(path.join(root, 'src/styles.css'), 'utf8')).replaceAll(
+  'url("../assets/atardecer.webp")',
+  `url("data:image/webp;base64,${banner.toString('base64')}")`
+);
 const mark = await readFile(path.join(root, 'assets/mark.svg'));
 let html = await readFile(path.join(root, 'index.html'), 'utf8');
 html = html.replace(/<link rel="stylesheet" href="\.\/src\/styles\.css"\s*\/?>/, () => `<style>${css}</style>`)

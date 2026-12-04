@@ -12,6 +12,7 @@ const paths = {
   "camera": "<rect x=\"3\" y=\"6\" width=\"13\" height=\"13\" rx=\"3\"/><path d=\"m16 10 5-3v11l-5-3\"/>",
   "off": "<path d=\"m3 3 18 18M10 6h3a3 3 0 0 1 3 3v2l5-3v10l-3-2M6 6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3\"/>",
   "play": "<path d=\"m8 5 11 7-11 7Z\"/>",
+  "open": "<path d=\"M7 17 17 7M9 7h8v8\"/>",
   "plus": "<path d=\"M12 5v14M5 12h14\"/>",
   "minus": "<path d=\"M5 12h14\"/>",
   "close": "<path d=\"m6 6 12 12M6 18 18 6\"/>",

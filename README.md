@@ -11,7 +11,7 @@ Un espacio personal de estudio: conectar ideas con diagramas, practicar con flas
 3. Marca lo que recuerdas y devuelve a la cola lo que necesitas repasar.
 4. Descarga una copia para conservar tus materiales y tu progreso.
 
-La interfaz utiliza cristal esmerilado, un ambiente de amanecer y movimiento suave. También ofrece más contraste, movimiento reducido y navegación con teclado.
+La interfaz utiliza cristal esmerilado, un ambiente de atardecer y movimiento suave. También ofrece más contraste, movimiento reducido y navegación con teclado.
 
 ## Herramientas
 
