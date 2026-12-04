@@ -12,8 +12,13 @@ import {
   toggleEdge,
   connectionsOf,
   renameDiagram,
-  frame
+  frame,
+  edgeView,
+  setEdge
 } from '../src/core/diagram-edit.js';
+import {
+  createHistory
+} from '../src/core/history.js';
 import {
   normalizeDiagram,
   validDiagramCollection
@@ -89,7 +94,9 @@ test('Conectar dos ideas dos veces las desconecta, en cualquier sentido', () => 
   }, 'n2');
   const linked = toggleEdge(map, 'n1', 'n2');
   assert.deepEqual(linked.edges, [
-    ['n1', 'n2']
+    ['n1', 'n2', {
+      arrow: 'end'
+    }]
   ]);
   assert.deepEqual(connectionsOf(linked, 'n2').map(node => node.id), ['n1']);
   assert.deepEqual(toggleEdge(linked, 'n2', 'n1').edges, []);
@@ -153,4 +160,155 @@ test('Renombrar el mapa conserva el nombre si el nuevo está vacío', () => {
   assert.equal(renameDiagram(map, {
     title: 'Redes'
   }).title, 'Redes');
+});
+
+test('Una conexión nueva apunta de la idea elegida a la otra', () => {
+  const map = toggleEdge(addNode(base(), {
+    x: 600,
+    y: 200
+  }, 'n2'), 'n1', 'n2');
+  assert.deepEqual(edgeView(map, 'n1', 'n2'), {
+    label: '',
+    direction: 'to'
+  });
+  assert.deepEqual(edgeView(map, 'n2', 'n1'), {
+    label: '',
+    direction: 'from'
+  });
+  assert.equal(edgeView(map, 'n1', 'otra'), null);
+});
+
+test('Una conexión cambia de sentido y de texto sin duplicarse', () => {
+  let map = toggleEdge(addNode(base(), {
+    x: 600,
+    y: 200
+  }, 'n2'), 'n1', 'n2');
+  map = setEdge(map, 'n1', 'n2', {
+    label: 'comparar con y'
+  });
+  assert.deepEqual(map.edges, [
+    ['n1', 'n2', {
+      label: 'comparar con y',
+      arrow: 'end'
+    }]
+  ]);
+  map = setEdge(map, 'n1', 'n2', {
+    direction: 'from'
+  });
+  assert.deepEqual(map.edges, [
+    ['n2', 'n1', {
+      label: 'comparar con y',
+      arrow: 'end'
+    }]
+  ]);
+  assert.deepEqual(setEdge(map, 'n2', 'n1', {
+    direction: 'both',
+    label: ''
+  }).edges, [
+    ['n2', 'n1', {
+      arrow: 'both'
+    }]
+  ]);
+  assert.deepEqual(setEdge(map, 'n1', 'n2', {
+    direction: 'none',
+    label: ''
+  }).edges, [
+    ['n1', 'n2']
+  ]);
+  assert.equal(setEdge(map, 'n1', 'n2', {
+    direction: 'diagonal'
+  }), map);
+  assert.equal(setEdge(map, 'n1', 'nadie', {
+    label: 'x'
+  }), map);
+  // Lo editado se puede guardar y vuelve a cargarse limpio.
+  const typed = setEdge(map, 'n1', 'n2', {
+    label: 'nuevos w, b '
+  });
+  assert.equal(validDiagramCollection([typed]), true);
+  assert.equal(normalizeDiagram(typed).edges[0][2].label, 'nuevos w, b');
+});
+
+test('Las conexiones guardadas validan su texto y sus flechas', () => {
+  const map = addNode(base(), {
+    x: 600,
+    y: 200
+  }, 'n2');
+  const withEdge = edge => ({
+    ...map,
+    edges: [edge]
+  });
+  assert.deepEqual(normalizeDiagram(withEdge(['n1', 'n2', {
+    label: '  sí  ',
+    arrow: 'both'
+  }])).edges, [
+    ['n1', 'n2', {
+      label: 'sí',
+      arrow: 'both'
+    }]
+  ]);
+  assert.deepEqual(normalizeDiagram(withEdge(['n1', 'n2', {}])).edges, [
+    ['n1', 'n2']
+  ]);
+  assert.throws(() => normalizeDiagram(withEdge(['n1', 'n2', {
+    arrow: 'izquierda'
+  }])));
+  assert.throws(() => normalizeDiagram(withEdge(['n1', 'n2', {
+    label: 'x'.repeat(81)
+  }])));
+  assert.throws(() => normalizeDiagram(withEdge(['n1', 'n2', 'texto'])));
+  assert.throws(() => normalizeDiagram(withEdge(['n1', 'n2', {}, 'extra'])));
+});
+
+test('Quitar una idea también quita sus conexiones con texto', () => {
+  let map = addNode(addNode(base(), {
+    x: 600,
+    y: 200
+  }, 'n2'), {
+    x: 900,
+    y: 200
+  }, 'n3');
+  map = setEdge(toggleEdge(map, 'n1', 'n2'), 'n1', 'n2', {
+    label: 'x'
+  });
+  map = toggleEdge(map, 'n2', 'n3');
+  assert.deepEqual(removeNode(map, 'n2').edges, []);
+  assert.deepEqual(connectionsOf(map, 'n2').map(node => node.id), ['n1', 'n3']);
+});
+
+test('Deshacer y rehacer recorren los cambios y agrupan lo escrito seguido', () => {
+  let clock = 0;
+  const history = createHistory({
+    window: 1000,
+    now: () => clock
+  });
+  history.record('a');
+  history.record('b', 'texto:n1');
+  clock = 300;
+  history.record('b+', 'texto:n1');
+  clock = 2000;
+  history.record('c', 'texto:n1');
+  assert.equal(history.undo('d'), 'c');
+  assert.equal(history.undo('c'), 'b');
+  assert.equal(history.canRedo(), true);
+  assert.equal(history.redo('b'), 'c');
+  assert.equal(history.undo('c'), 'b');
+  assert.equal(history.undo('b'), 'a');
+  assert.equal(history.undo('a'), null);
+  assert.equal(history.canUndo(), false);
+  history.record('nuevo');
+  assert.equal(history.canRedo(), false);
+});
+
+test('El historial tiene un límite y se puede vaciar', () => {
+  const history = createHistory({
+    limit: 3
+  });
+  for (const state of ['a', 'b', 'c', 'd']) history.record(state);
+  assert.equal(history.undo('e'), 'd');
+  assert.equal(history.undo('d'), 'c');
+  assert.equal(history.undo('c'), 'b');
+  assert.equal(history.undo('b'), null);
+  history.clear();
+  assert.equal(history.canUndo() || history.canRedo(), false);
 });

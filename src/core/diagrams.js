@@ -1,4 +1,20 @@
 export const MAX_CUSTOM_DIAGRAMS = 20;
+export const EDGE_ARROWS = ['none', 'end', 'both'];
+export const MAX_EDGE_LABEL = 80;
+
+// Escribe una conexión en su forma más corta: sin opciones si no tiene texto ni flechas.
+export function edgeOf(from, to, label = '', arrow = 'none') {
+  const text = String(label ?? '').trim().slice(0, MAX_EDGE_LABEL);
+  const options = {
+    ...(text ? {
+      label: text
+    } : {}),
+    ...(arrow && arrow !== 'none' ? {
+      arrow
+    } : {})
+  };
+  return Object.keys(options).length ? [from, to, options] : [from, to];
+}
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 export const MAX_IMPORT_BYTES = 3 * 1024 * 1024;
 const MAX_DIMENSION = 12000;
@@ -68,10 +84,17 @@ export function normalizeDiagram(input) {
       icon: icons.has(node.icon) ? node.icon : 'nodes'
     };
   });
+  // Una conexión es [desde, hasta] o [desde, hasta, {label, arrow}]: arrow 'end' dibuja una flecha
+  // hacia «hasta», 'both' una en cada extremo y 'none' (o nada) una línea sin flechas.
   result.edges = input.edges.map(edge => {
-    if (!Array.isArray(edge) || edge.length !== 2 || !ids.has(edge[0]) || !ids.has(edge[1]) || edge[0] === edge[1])
-      throw new Error('Una conexión apunta a un nodo que no existe o al mismo nodo.');
-    return [edge[0], edge[1]];
+    if (!Array.isArray(edge) || edge.length < 2 || edge.length > 3 || !ids.has(edge[0]) || !ids.has(edge[1]) || edge[0] ===
+      edge[1]) throw new Error('Una conexión apunta a un nodo que no existe o al mismo nodo.');
+    const options = edge[2];
+    if (options !== undefined && (!options || typeof options !== 'object' || Array.isArray(options) || options.arrow !==
+        undefined && !EDGE_ARROWS.includes(options.arrow) || options.label !== undefined && (typeof options.label !==
+          'string' || options.label.length > MAX_EDGE_LABEL))) throw new Error(
+      'Revisa las flechas y los textos de las conexiones.');
+    return edgeOf(edge[0], edge[1], options?.label, options?.arrow);
   });
   return result;
 }

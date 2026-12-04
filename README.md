@@ -18,7 +18,7 @@ La interfaz utiliza cristal esmerilado, un ambiente de atardecer y movimiento su
 | Herramienta | Uso |
 | --- | --- |
 | Diagramas | Mover, ampliar y explorar mapas con detalle progresivo; pantalla grande con la tecla `F`. |
-| Editor de mapas | Crear mapas propios: añadir ideas, arrastrarlas, conectarlas y escribir su explicación. Se guarda solo. |
+| Editor de mapas | Crear mapas propios: añadir ideas, arrastrarlas, conectarlas con flechas y texto, y escribir su explicación. Deshacer y rehacer con Ctrl+Z y Ctrl+Mayús+Z. Se guarda solo. |
 | Contenido propio | Importar PNG, JPG, WebP o mapas JSON; crear, editar, eliminar e importar flashcards, organizadas por temas. |
 | Repaso | Repetición espaciada: cada día aparecen los repasos pendientes y hasta 10 tarjetas nuevas. |
 | Hope | Metas de estudio y de proyectos escritas como postales: destino, fecha, unas líneas para tu yo futuro y paradas del camino. Al cumplirlas quedan selladas. |
@@ -56,7 +56,7 @@ El formulario muestra una vista previa de las dos caras mientras escribes.
 Además de una lista de tarjetas (`topic`, `question`, `answer`, `code`; también se aceptan las claves cortas `tema`, `p`, `r`, `c`), **Importar** admite un temario completo: un JSON con `modulos[]`, cada uno con `lecciones[]` (que traen `flashcards` y `ejercicios`), un `diagrama` opcional y un `glosario` general. De él salen:
 
 - una tarjeta por flashcard, por ejercicio de tipo `predice` o `explica` y por término del glosario, agrupadas por módulo;
-- un mapa por módulo, con sus ideas ya colocadas.
+- un mapa por módulo, con sus ideas ya colocadas y sus conexiones con flecha y texto.
 
 Volver a importar el mismo temario solo añade lo que falte. El contenido se queda en tu navegador: no forma parte de este repositorio.
 

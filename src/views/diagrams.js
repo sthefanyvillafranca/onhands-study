@@ -36,8 +36,13 @@ import {
   toggleEdge,
   connectionsOf,
   renameDiagram,
-  frame
+  frame,
+  edgeView,
+  setEdge
 } from '../core/diagram-edit.js';
+import {
+  createHistory
+} from '../core/history.js';
 
 const COLOR_NAMES = {
   mint: 'Verde',
@@ -81,7 +86,7 @@ export function mountDiagrams(container, {
     fittedSize = '';
   const abort = new AbortController();
   container.innerHTML =
-    `<div class="page-heading"><div><p class="eyebrow">EXPLORA LAS CONEXIONES</p><h1>Un mapa para tus ideas.</h1><p>Al acercarte, descubres un poco más.</p></div><div class="heading-actions"><button class="button subtle" id="new-map">${icon('plus')} Nuevo mapa</button><button class="button subtle" id="add-diagram">${icon('upload')} Importar</button><button class="icon-button" id="diagram-help" aria-label="Guía de gestos" title="Guía de gestos">${icon('help')}</button></div></div><div class="diagram-shell glass"><div class="diagram-toolbar"><label class="select-wrap">${icon('nodes')}<select id="diagram-select" aria-label="Elegir diagrama"></select></label><span class="tiny" id="diagram-count"></span><div class="diagram-file-actions"><button class="icon-button" id="edit-diagram" aria-label="Editar mapa" aria-pressed="false" title="Editar mapa">${icon('edit')}</button><button class="icon-button" id="export-diagram" aria-label="Exportar diagrama" title="Exportar diagrama JSON">${icon('download')}</button><button class="icon-button" id="delete-diagram" aria-label="Eliminar mi diagrama" title="Eliminar mi diagrama" hidden>${icon('trash')}</button><button class="icon-button" id="reset-view" aria-label="Centrar diagrama" title="Centrar · R">${icon('focus')}</button><button class="icon-button" id="expand-diagram" aria-label="Ver en pantalla grande" aria-pressed="false" title="Pantalla grande · F">${icon('expand')}</button></div></div><div class="diagram-viewport" id="diagram-viewport" tabindex="0" aria-label="Lienzo de ideas. Arrastra para mover, usa la rueda para acercar, R para centrar."><div class="diagram-world" id="diagram-world"></div><div class="map-edit-bar" id="map-edit-bar" hidden><button class="button primary" id="add-node">${icon('plus')} Añadir idea</button><button class="button subtle" id="done-editing">${icon('check')} Listo</button></div><div class="map-instruction">${icon('pinch')} Arrastra para explorar <span>·</span> Acércate para descubrir</div></div><div class="map-footer"><span id="semantic-level">Visión general</span><div class="zoom-controls"><button class="icon-button" id="zoom-out" aria-label="Alejar">${icon('minus')}</button><output id="zoom-value">100%</output><button class="icon-button" id="zoom-in" aria-label="Acercar">${icon('plus')}</button></div></div></div><div class="diagram-note" id="diagram-note"></div>`;
+    `<div class="page-heading"><div><p class="eyebrow">EXPLORA LAS CONEXIONES</p><h1>Un mapa para tus ideas.</h1><p>Al acercarte, descubres un poco más.</p></div><div class="heading-actions"><button class="button subtle" id="new-map">${icon('plus')} Nuevo mapa</button><button class="button subtle" id="add-diagram">${icon('upload')} Importar</button><button class="icon-button" id="diagram-help" aria-label="Guía de gestos" title="Guía de gestos">${icon('help')}</button></div></div><div class="diagram-shell glass"><div class="diagram-toolbar"><label class="select-wrap">${icon('nodes')}<select id="diagram-select" aria-label="Elegir diagrama"></select></label><span class="tiny" id="diagram-count"></span><div class="diagram-file-actions"><button class="icon-button" id="edit-diagram" aria-label="Editar mapa" aria-pressed="false" title="Editar mapa">${icon('edit')}</button><button class="icon-button" id="export-diagram" aria-label="Exportar diagrama" title="Exportar diagrama JSON">${icon('download')}</button><button class="icon-button" id="delete-diagram" aria-label="Eliminar mi diagrama" title="Eliminar mi diagrama" hidden>${icon('trash')}</button><button class="icon-button" id="reset-view" aria-label="Centrar diagrama" title="Centrar · R">${icon('focus')}</button><button class="icon-button" id="expand-diagram" aria-label="Ver en pantalla grande" aria-pressed="false" title="Pantalla grande · F">${icon('expand')}</button></div></div><div class="diagram-viewport" id="diagram-viewport" tabindex="0" aria-label="Lienzo de ideas. Arrastra para mover, usa la rueda para acercar, R para centrar."><div class="diagram-world" id="diagram-world"></div><div class="map-edit-bar" id="map-edit-bar" hidden><button class="button primary" id="add-node">${icon('plus')} Añadir idea</button><button class="icon-button" id="undo-map" aria-label="Deshacer" title="Deshacer · Ctrl+Z" disabled>${icon('undo')}</button><button class="icon-button" id="redo-map" aria-label="Rehacer" title="Rehacer · Ctrl+Mayús+Z" disabled>${icon('redo')}</button><button class="button subtle" id="done-editing">${icon('check')} Listo</button></div><div class="map-instruction">${icon('pinch')} Arrastra para explorar <span>·</span> Acércate para descubrir</div></div><div class="map-footer"><span id="semantic-level">Visión general</span><div class="zoom-controls"><button class="icon-button" id="zoom-out" aria-label="Alejar">${icon('minus')}</button><output id="zoom-value">100%</output><button class="icon-button" id="zoom-in" aria-label="Acercar">${icon('plus')}</button></div></div></div><div class="diagram-note" id="diagram-note"></div>`;
   const viewport = container.querySelector('#diagram-viewport'),
     world = container.querySelector('#diagram-world');
   const select = container.querySelector('#diagram-select');
@@ -92,12 +97,18 @@ export function mountDiagrams(container, {
 
   const nodeMarkup = n =>
     `<button class="graph-node ${n.color}${n.id === selected ? ' selected' : ''}" data-node="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px;width:${n.w}px;min-height:${n.h}px"><span class="node-icon">${icon(n.icon)}</span><strong>${esc(n.title)}</strong><span class="node-subtitle">${esc(n.subtitle)}</span><span class="node-detail">${esc(n.detail)}</span>${counts.get(n.id) ? `<span class="node-cards" title="${counts.get(n.id)} ${counts.get(n.id) === 1 ? 'tarjeta sale' : 'tarjetas salen'} de esta idea">${icon('cards')}${counts.get(n.id)}</span>` : ''}</button>`;
-  const edgesMarkup = () => `${diagram.edges.map(([from,to]) => {
+  // Cada conexión es una curva entre dos ideas. Las flechas usan un marcador SVG; el texto va en el
+  // punto medio de la curva. Un extremo sin flecha lleva un punto.
+  const edgesMarkup = () => `<defs><marker id="edge-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1 9 5 0 9z"/></marker></defs>${diagram.edges.map(([from,to,options]) => {
         const a = diagram.nodes.find(n => n.id === from), b = diagram.nodes.find(n => n.id === to), down = Math.abs(b.y-a.y) > 160;
         const x1 = down ? a.x+a.w/2 : a.x+(b.x>a.x ? a.w:0), y1 = down ? a.y+(b.y>a.y ? a.h:0) : a.y+a.h/2;
         const x2 = down ? b.x+b.w/2 : b.x+(b.x>a.x ? 0:b.w), y2 = down ? b.y+(b.y>a.y ? 0:b.h) : b.y+b.h/2;
         const path = down ? `M${x1} ${y1} C${x1} ${(y1+y2)/2},${x2} ${(y1+y2)/2},${x2} ${y2}` : `M${x1} ${y1} C${(x1+x2)/2} ${y1},${(x1+x2)/2} ${y2},${x2} ${y2}`;
-        return `<path d="${path}"/><circle cx="${x1}" cy="${y1}" r="3"/><circle cx="${x2}" cy="${y2}" r="3"/>`;
+        const arrow = options?.arrow ?? 'none', label = options?.label ?? '';
+        const [cx1, cy1, cx2, cy2] = down ? [x1, (y1+y2)/2, x2, (y1+y2)/2] : [(x1+x2)/2, y1, (x1+x2)/2, y2];
+        const mx = (x1 + 3*cx1 + 3*cx2 + x2) / 8, my = (y1 + 3*cy1 + 3*cy2 + y2) / 8;
+        const markers = `${arrow !== 'none' ? ' marker-end="url(#edge-arrow)"' : ''}${arrow === 'both' ? ' marker-start="url(#edge-arrow)"' : ''}`;
+        return `<path d="${path}"${markers}/>${arrow === 'both' ? '' : `<circle cx="${x1}" cy="${y1}" r="3"/>`}${arrow === 'none' ? `<circle cx="${x2}" cy="${y2}" r="3"/>` : ''}${label.trim() ? `<text class="edge-label" x="${mx}" y="${my}">${esc(label.trim())}</text>` : ''}`;
       }).join('')}`;
   const graphMarkup = () =>
     `<svg class="connections" viewBox="0 0 ${diagram.width} ${diagram.height}" aria-hidden="true">${edgesMarkup()}</svg>${diagram.nodes.map(nodeMarkup).join('')}`;
@@ -246,6 +257,15 @@ export function mountDiagrams(container, {
   }
   on(expandButton, 'click', () => expand(!document.body.classList.contains('diagram-expanded')));
   on(window, 'keydown', event => {
+    // Ctrl+Z deshace y Ctrl+Mayús+Z o Ctrl+Y rehace. Dentro de un campo de texto mandan los del navegador.
+    const key = event.key.toLowerCase();
+    if (editing && (event.ctrlKey || event.metaKey) && !event.altKey && (key === 'z' || key === 'y') && !document
+      .querySelector('dialog[open]') && !event.target.closest?.('input,textarea,select,[contenteditable="true"]')) {
+      event.preventDefault();
+      if (key === 'y' || event.shiftKey) redo();
+      else undo();
+      return;
+    }
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]') ||
       event.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
     const open = document.body.classList.contains('diagram-expanded');
@@ -261,7 +281,9 @@ export function mountDiagrams(container, {
       event.preventDefault();
       const node = diagram.nodes.find(item => item.id === focused.dataset.node);
       selected = node.id;
-      commitLayout(moveNode(diagram, node.id, node.x + arrows[event.key][0], node.y + arrows[event.key][1]), node.id);
+      commitLayout(moveNode(diagram, node.id, node.x + arrows[event.key][0], node.y + arrows[event.key][1]), node.id, {
+        key: `move:${node.id}`
+      });
     } else if (event.key === 'Escape' && editing && connecting) {
       connecting = false;
       renderInspector();
@@ -290,7 +312,46 @@ export function mountDiagrams(container, {
     }
   }
 
-  function replaceDiagram(next) {
+  // Deshacer y rehacer: cada cambio guarda el mapa de antes. Lo escrito seguido (un título, el texto
+  // de una flecha) y los movimientos seguidos con el teclado cuentan como un solo paso.
+  const changes = createHistory();
+  const undoButton = container.querySelector('#undo-map');
+  const redoButton = container.querySelector('#redo-map');
+
+  function updateHistoryButtons() {
+    undoButton.disabled = !changes.canUndo();
+    redoButton.disabled = !changes.canRedo();
+  }
+
+  function restore(state) {
+    replaceDiagram(state, {
+      record: false
+    });
+    if (selected && !diagram.nodes.some(node => node.id === selected)) selected = null;
+    connecting = false;
+    draw(true);
+    updateHistoryButtons();
+  }
+
+  function undo() {
+    const previous = editing ? changes.undo(diagram) : null;
+    if (previous) restore(previous);
+  }
+
+  function redo() {
+    const next = editing ? changes.redo(diagram) : null;
+    if (next) restore(next);
+  }
+
+  function replaceDiagram(next, {
+    before = diagram,
+    key = null,
+    record = true
+  } = {}) {
+    if (record && editing && before !== next) {
+      changes.record(before, key);
+      updateHistoryButtons();
+    }
     own = own.map(item => item.id === next.id ? next : item);
     collection = [...diagrams, ...own];
     diagram = next;
@@ -307,6 +368,29 @@ export function mountDiagrams(container, {
     shell.classList.toggle('connecting', connecting);
   }
 
+  const DIRECTIONS = [
+    ['to', '→ hacia ella'],
+    ['from', '← desde ella'],
+    ['both', '↔ en los dos sentidos'],
+    ['none', '— sin flecha']
+  ];
+
+  // Cada conexión de la idea elegida: hacia dónde apunta y qué dice.
+  function connectionRows(node) {
+    const others = connectionsOf(diagram, node.id);
+    if (!others.length) return '';
+    return `<ul class="link-rows">${others.map(other => {
+      const edge = edgeView(diagram, node.id, other.id);
+      return `<li class="link-row">
+        <div class="link-row-head"><span class="link-name">${esc(other.title)}</span><button type="button" class="icon-button" data-unlink="${esc(other.id)}" aria-label="Quitar la conexión con ${esc(other.title)}" title="Quitar la conexión">${icon('close')}</button></div>
+        <div class="link-row-fields">
+          <select data-edge-direction="${esc(other.id)}" aria-label="Sentido de la conexión con ${esc(other.title)}">${DIRECTIONS.map(([value, name]) => `<option value="${value}" ${edge.direction === value ? 'selected' : ''}>${name}</option>`).join('')}</select>
+          <input data-edge-label="${esc(other.id)}" maxlength="80" placeholder="Texto de la conexión" value="${esc(edge.label)}" aria-label="Texto de la conexión con ${esc(other.title)}">
+        </div>
+      </li>`;
+    }).join('')}</ul>`;
+  }
+
   function renderInspector() {
     const node = diagram.nodes.find(item => item.id === selected);
     note.classList.add('inspector');
@@ -319,7 +403,7 @@ export function mountDiagrams(container, {
         <fieldset class="choice-field"><legend>Icono</legend>${NODE_ICONS.map(name => `<button type="button" class="icon-button" data-icon="${name}" aria-pressed="${node.icon === name}" aria-label="${ICON_NAMES[name]}" title="${ICON_NAMES[name]}">${icon(name)}</button>`).join('')}</fieldset>
         <div class="inspector-links wide">
           <button type="button" class="button subtle" id="connect-node" aria-pressed="${connecting}">${icon('nodes')} ${connecting ? 'Ahora elige la otra idea…' : 'Conectar con otra idea'}</button>
-          ${connectionsOf(diagram, node.id).map(other => `<span class="tag link-tag">${esc(other.title)}<button type="button" data-unlink="${esc(other.id)}" aria-label="Quitar la conexión con ${esc(other.title)}">${icon('close')}</button></span>`).join('')}
+          ${connectionRows(node)}
         </div>
         <button type="button" class="text-button danger wide" id="remove-node" ${diagram.nodes.length <= 1 ? 'disabled' : ''}>${icon('trash')} Eliminar esta idea</button>
       </form>` : `
@@ -333,6 +417,8 @@ export function mountDiagrams(container, {
 
   function setEditing(next) {
     editing = next;
+    changes.clear();
+    updateHistoryButtons();
     selected = null;
     connecting = false;
     shell.classList.toggle('editing', next);
@@ -391,16 +477,18 @@ export function mountDiagrams(container, {
   }
 
   // Tras mover o añadir, el lienzo se ajusta al contenido y la vista compensa el desplazamiento.
-  function commitLayout(next, focusId) {
+  function commitLayout(next, focusId, options = {}) {
     const framed = frame(next);
     view.x -= framed.dx * view.scale;
     view.y -= framed.dy * view.scale;
-    replaceDiagram(framed.diagram);
+    replaceDiagram(framed.diagram, options);
     draw(true);
     if (focusId) nodeElement(focusId)?.focus();
   }
 
   on(editButton, 'click', () => editing ? setEditing(false) : void startEditing());
+  on(undoButton, 'click', undo);
+  on(redoButton, 'click', redo);
   on(container.querySelector('#done-editing'), 'click', () => setEditing(false));
   // Una idea nueva nace a la derecha de la elegida, ya conectada con ella; si no hay ninguna
   // elegida, a la derecha de todo el mapa. Si el hueco está ocupado, baja hasta encontrar sitio.
@@ -470,18 +558,37 @@ export function mountDiagrams(container, {
   });
   on(note, 'submit', event => event.preventDefault());
   on(note, 'input', event => {
+    if (!editing) return;
+    const edgeLabel = event.target.dataset?.edgeLabel;
+    const edgeDirection = event.target.dataset?.edgeDirection;
+    if (selected && (edgeLabel || edgeDirection)) {
+      const other = edgeLabel || edgeDirection;
+      replaceDiagram(setEdge(diagram, selected, other, edgeLabel ? {
+        label: event.target.value
+      } : {
+        direction: event.target.value
+      }), {
+        key: edgeLabel ? `edge:${selected}:${other}` : null
+      });
+      world.querySelector('.connections').innerHTML = edgesMarkup();
+      return;
+    }
     const field = event.target.name;
-    if (!editing || !field) return;
+    if (!field) return;
     if (selected) {
       replaceDiagram(updateNode(diagram, selected, {
         [field]: event.target.value
-      }));
+      }), {
+        key: `node:${selected}:${field}`
+      });
       const element = nodeElement(selected);
       if (element) element.outerHTML = nodeMarkup(diagram.nodes.find(node => node.id === selected));
     } else {
       replaceDiagram(renameDiagram(diagram, {
         [field]: event.target.value
-      }));
+      }), {
+        key: `map:${field}`
+      });
       refreshSelect();
     }
   });
@@ -530,6 +637,7 @@ export function mountDiagrams(container, {
     if (grabbed) {
       const node = diagram.nodes.find(item => item.id === grabbed.dataset.node);
       nodeDrag = {
+        before: diagram,
         id: node.id,
         startX: e.clientX,
         startY: e.clientY,
@@ -583,7 +691,9 @@ export function mountDiagrams(container, {
       }
       else if (drag.moved) {
         selected = drag.id;
-        commitLayout(diagram, drag.id);
+        commitLayout(diagram, drag.id, {
+          before: drag.before
+        });
       } else pickNode(drag.id);
       return;
     }

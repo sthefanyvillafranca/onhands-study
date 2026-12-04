@@ -17,6 +17,7 @@ Lo que falta, en el orden previsto. Cada punto se hace y se prueba por separado.
 - Ambientes como variables: lo que cambia entre atardecer, bosque, noche y contraste está en `src/styles/tokens.css`.
 - Importar un temario completo: sus flashcards, ejercicios y glosario como tarjetas, y un mapa por módulo.
 - Progreso: racha, respuestas por día, acierto, repasos que vienen y resumen por tema.
+- Editor de mapas completo: deshacer y rehacer (Ctrl+Z, Ctrl+Mayús+Z), flechas con sentido y texto en las conexiones; los temarios importados conservan las suyas.
 - Herramientas conectadas: crear una tarjeta desde una idea de un mapa (y volver a la idea desde la tarjeta) y postales que siguen el avance de un tema.
 - Tarjetas ricas: fórmulas (TeX dibujado con MathML, sin bibliotecas), tarjetas de rellenar el hueco e imágenes elegidas o pegadas, con vista previa al escribir.
 - Ambiente de atardecer, banner con imagen y vidrio con bordes de luz.
@@ -25,7 +26,7 @@ Lo que falta, en el orden previsto. Cada punto se hace y se prueba por separado.
 
 Para estudiar mejor:
 
-1. **Editor de mapas más completo.** Deshacer, flechas con dirección y texto en las conexiones (los diagramas de un temario traen esas etiquetas y hoy se pierden al importar).
+1. **Hope como constelación.** Las postales relacionadas (por tema, por fecha o por sus paradas) se ven como nodos de una red, al estilo de un mapa de estrellas, y se recorre saltando de una a otra con gestos: un pinch para moverse, la palma para abrir una postal y deslizar para pasar a la vecina. Referencias guardadas: árbol de partículas con paneles de datos y el catálogo de formas de red (radial, rizoma, ramificación).
 
 Para usarlo a diario:
 

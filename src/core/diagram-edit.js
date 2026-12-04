@@ -1,4 +1,8 @@
 // Edición de mapas: operaciones puras sobre un diagrama de nodos. Ninguna modifica el original.
+import {
+  MAX_EDGE_LABEL,
+  edgeOf
+} from './diagrams.js';
 
 export const NODE_SIZE = {
   w: 240,
@@ -104,7 +108,7 @@ export function removeNode(diagram, id) {
   return {
     ...diagram,
     nodes: diagram.nodes.filter(node => node.id !== id),
-    edges: diagram.edges.filter(edge => !edge.includes(id))
+    edges: diagram.edges.filter(edge => edge[0] !== id && edge[1] !== id)
   };
 }
 
@@ -119,14 +123,52 @@ export function toggleEdge(diagram, from, to) {
     edges: diagram.edges.filter(edge => !sameEdge(edge, from, to))
   };
   if (diagram.edges.length >= MAX_EDGES) throw new Error(`Un mapa admite hasta ${MAX_EDGES} conexiones.`);
+  // Una conexión nueva va de la idea elegida a la otra, con flecha.
   return {
     ...diagram,
-    edges: [...diagram.edges, [from, to]]
+    edges: [...diagram.edges, edgeOf(from, to, '', 'end')]
+  };
+}
+
+// Cómo se ve una conexión desde la idea a: hacia la otra ('to'), desde la otra ('from'),
+// en ambos sentidos ('both') o sin flechas ('none'), y su texto.
+export function edgeView(diagram, a, b) {
+  const edge = diagram.edges.find(item => sameEdge(item, a, b));
+  if (!edge) return null;
+  const arrow = edge[2]?.arrow ?? 'none';
+  return {
+    label: edge[2]?.label ?? '',
+    direction: arrow === 'end' ? (edge[0] === a ? 'to' : 'from') : arrow
+  };
+}
+
+// Cambia el texto o la dirección de una conexión existente. La dirección se da vista desde a.
+export function setEdge(diagram, a, b, changes) {
+  const current = edgeView(diagram, a, b);
+  if (!current) return diagram;
+  const label = changes.label ?? current.label;
+  const direction = changes.direction ?? current.direction;
+  if (!['to', 'from', 'both', 'none'].includes(direction)) return diagram;
+  const raw = direction === 'from' ? [b, a] : [a, b];
+  const arrow = direction === 'to' || direction === 'from' ? 'end' : direction;
+  // Mientras se escribe se conserva el texto tal cual (con su espacio final); al cargar se limpia.
+  const text = String(label).slice(0, MAX_EDGE_LABEL);
+  const next = [...raw, {
+    ...(text.trim() ? {
+      label: text
+    } : {}),
+    ...(arrow !== 'none' ? {
+      arrow
+    } : {})
+  }];
+  return {
+    ...diagram,
+    edges: diagram.edges.map(edge => sameEdge(edge, a, b) ? (Object.keys(next[2]).length ? next : raw) : edge)
   };
 }
 
 export function connectionsOf(diagram, id) {
-  return diagram.edges.filter(edge => edge.includes(id)).map(edge => diagram.nodes.find(node =>
+  return diagram.edges.filter(edge => edge[0] === id || edge[1] === id).map(edge => diagram.nodes.find(node =>
     node.id === (edge[0] === id ? edge[1] : edge[0])));
 }
 

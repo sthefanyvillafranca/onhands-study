@@ -5,6 +5,9 @@ import {
   NODE_COLORS,
   frame
 } from './diagram-edit.js';
+import {
+  edgeOf
+} from './diagrams.js';
 
 const clip = (value, max) => String(value ?? '').trim().slice(0, max);
 const slug = text => String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g,
@@ -125,11 +128,17 @@ export function diagramsFromSyllabus(data, makeId) {
       color: NODE_COLORS[index % NODE_COLORS.length],
       icon: 'spark'
     }));
-    const seen = new Set();
-    const edges = (source.aristas ?? []).map(edge => [ids.get(edge.de), ids.get(edge.a)]).filter(([from, to]) => {
-      const key = [from, to].sort().join('\u0000');
-      return from && to && from !== to && !seen.has(key) && seen.add(key);
-    });
+    // Las aristas del temario tienen sentido (de → a) y a veces texto. Si dos ideas se conectan
+    // en los dos sentidos, queda una sola conexión con flecha en cada extremo.
+    const edges = [];
+    for (const item of source.aristas ?? []) {
+      const from = ids.get(item.de),
+        to = ids.get(item.a);
+      if (!from || !to || from === to) continue;
+      const index = edges.findIndex(edge => edge[0] === to && edge[1] === from || edge[0] === from && edge[1] === to);
+      if (index < 0) edges.push(edgeOf(from, to, item.etiqueta, 'end'));
+      else if (edges[index][0] === to) edges[index] = edgeOf(to, from, edges[index][2]?.label || item.etiqueta, 'both');
+    }
     diagrams.push(frame({
       id: `custom-${makeId()}`,
       title: clip(`${module.id} · ${module.titulo}`, 120),

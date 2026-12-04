@@ -135,8 +135,15 @@ test('Los diagramas del temario se convierten en mapas válidos y ya colocados',
   assert.equal(map.title, 'M1 · Regresión lineal: de la recta al coste');
   assert.deepEqual(map.nodes.map(node => node.title), ['x', 'f(x) = w·x + b', 'J(w, b)']);
   assert.equal(map.nodes[0].detail, 'renta · edad');
-  // La conexión de vuelta (J → f) no se duplica y la que apunta a un nodo inexistente se descarta.
+  // La conexión de vuelta (J → f) se une a la de ida con flecha doble, conserva su texto, y la que
+  // apunta a un nodo inexistente se descarta.
   assert.equal(map.edges.length, 2);
+  assert.deepEqual(map.edges.map(edge => edge[2]), [{
+    arrow: 'end'
+  }, {
+    label: 'comparar con y',
+    arrow: 'both'
+  }]);
   // Cada idea queda a la derecha de la que llega a ella, sin solaparse.
   assert.ok(map.nodes[0].x < map.nodes[1].x && map.nodes[1].x < map.nodes[2].x);
 });

@@ -84,6 +84,24 @@
   fill: none;
 }
 
+/* Puntas de flecha: rellenas con el color de la línea, sin trazo propio. */
+.connections marker path {
+  fill: var(--connections-stroke);
+  stroke: none;
+}
+
+/* El texto de una conexión lleva un halo del color del panel para leerse sobre la línea. */
+.connections .edge-label {
+  fill: var(--ink);
+  stroke: var(--panel-strong);
+  stroke-width: 6px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 13px;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
 .graph-node {
   position: absolute;
   display: flex;
@@ -418,6 +436,72 @@
   min-height: 38px;
   padding: 8px 14px;
   font-size: 13px;
+}
+
+.link-rows {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link-row {
+  padding: 8px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff08;
+}
+
+.link-row-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.link-name {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-row-head .icon-button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 4px;
+}
+
+.link-row-head .icon-button .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.link-row-fields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.link-row-fields select,
+.link-row-fields input {
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--form-field-input-border-color);
+  border-radius: 8px;
+  background: var(--form-field-input-background);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.diagram-expanded .link-row-fields {
+  grid-template-columns: 1fr;
 }
 
 .link-tag {

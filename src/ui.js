@@ -14,6 +14,8 @@ const paths = {
   "play": "<path d=\"m8 5 11 7-11 7Z\"/>",
   "open": "<path d=\"M7 17 17 7M9 7h8v8\"/>",
   "edit": "<path d=\"M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4\"/>",
+  "undo": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 0 11H11\"/>",
+  "redo": "<path d=\"m15 14 5-5-5-5\"/><path d=\"M20 9H9.5a5.5 5.5 0 0 0 0 11H13\"/>",
   "plus": "<path d=\"M12 5v14M5 12h14\"/>",
   "minus": "<path d=\"M5 12h14\"/>",
   "close": "<path d=\"m6 6 12 12M6 18 18 6\"/>",
