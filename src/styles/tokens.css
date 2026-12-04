@@ -1,5 +1,4 @@
 /* Valores de diseño: colores, luz y medidas de cada ambiente. */
-
 :root {
   --ink: #f2f7f5;
   --muted: #c3d0d3;
@@ -62,4 +61,197 @@ html[data-atmosphere=dawn][data-contrast=true] {
   --muted: #f6edf2;
   --soft: #eee0e9;
   --line: #f6d5e961;
+}
+
+/* Valores por componente. Cada regla usa su variable; aquí se decide qué vale en cada ambiente.
+   Las que terminan en «hasta-760» y similares son el valor dentro de esa anchura de pantalla.
+   El orden importa: contraste, después atardecer, y al final atardecer con contraste. */
+
+:root {
+  --app-shell-backdrop-filter: blur(36px);
+  --app-shell-background: linear-gradient(115deg, #213e4a8c, #3e535e57 65%, #4c595e52);
+  --app-shell-background-hasta-760: linear-gradient(140deg, #26455499, #4d626254);
+  --app-shell-border-color: #e7fff026;
+  --app-shell-box-shadow: 0 30px 90px -20px #0d081c80, 0 0 80px -26px var(--glow), inset 0 1px 0 #ffffff3d, inset 0 0 0 1px #ffffff0a;
+  --app-shell-webkit-backdrop-filter: blur(36px);
+  --atmosphere-background: radial-gradient(ellipse at 18% 0%, #89abc840, transparent 60%), linear-gradient(170deg, var(--sky) 15%, #64757c 66%, var(--horizon));
+  --body-background: #304d5e;
+  --command-input-background: #132e3b20;
+  --command-input-border-color: var(--line);
+  --connections-fill: #c7e6dc70;
+  --connections-stroke: #cce9de65;
+  --dialog-backdrop-background: #12273178;
+  --dialog-background: linear-gradient(140deg, #38575cee, #263f4af5);
+  --dialog-border-color: #d7efe54a;
+  --dialog-box-shadow: 0 30px 120px #0d222a80;
+  --flash-card-background: linear-gradient(135deg, #bcdad32b, #7e9d9b22 55%, #dce4c91a);
+  --flash-card-box-shadow: inset 0 1px 0 #ffffff47, inset 0 0 22px -12px #ffffff38, 0 0 34px -16px var(--glow), 0 14px 30px -20px #12081c99;
+  --form-field-input-background: #17353e38;
+  --form-field-input-border-color: #d8f6e729;
+  --form-field-textarea-background: #17353e38;
+  --form-field-textarea-border-color: #d8f6e729;
+  --frosted-pocket-backdrop-filter: blur(15px);
+  --frosted-pocket-background: linear-gradient(165deg, #e3f8ed3b, #c0ddd82b 50%, #d4e1db1e);
+  --frosted-pocket-border-top-color: #f4fff752;
+  --frosted-pocket-color: var(--ink);
+  --frosted-pocket-span-color: #e0e8e5c9;
+  --frosted-pocket-webkit-backdrop-filter: blur(15px);
+  --glass-background: linear-gradient(120deg, #e2fff20d, #e4f4ff05);
+  --glass-box-shadow: inset 0 1px 0 #ffffff47, inset 0 0 22px -12px #ffffff38, 0 0 34px -16px var(--glow), 0 14px 30px -20px #12081c99;
+  --graph-node-background: linear-gradient(130deg, #758d9099, #405f6ae6);
+  --graph-node-border-color: #e9ffed4a;
+  --home-intro-background: #5b3550;
+  --home-intro-before-display: block;
+  --home-intro-before-filter: none;
+  --home-intro-h1-span-color: var(--mint);
+  --home-intro-intro-copy-color: var(--muted);
+  --input-placeholder-color: #b2c5c4bb;
+  --main-nav-a-current-page-background: linear-gradient(100deg, #b4ead21f, #bdecd507);
+  --main-nav-a-current-page-border-color: #d4f4de24;
+  --main-nav-a-current-page-box-shadow: inset 0 1px #e6fff20a;
+  --main-nav-a-current-page-color: var(--mint);
+  --module-card-background: linear-gradient(145deg, #e3f6f619, #d1e6e50a 55%);
+  --module-card-box-shadow: inset 0 1px 0 #ffffff47, inset 0 0 22px -12px #ffffff38, 0 0 34px -16px var(--glow), 0 14px 30px -20px #12081c99;
+  --node-detail-color: #e1efe7;
+  --node-subtitle-color: #e2eee9c2;
+  --primary-background: linear-gradient(135deg, #d6f5e6, #b8ddca);
+  --primary-border-color: #e2ffef70;
+  --primary-box-shadow: 0 5px 16px #0c2f2b12, inset 0 1px #fff9;
+  --primary-color: #253f39;
+  --primary-hover-background: #d9f7e9;
+  --primary-hover-box-shadow: 0 6px 22px #ccffe324;
+  --primary-kbd-border-color: #244a382e;
+  --primary-kbd-color: #315445;
+  --progress-orbit-before-background: #536768;
+  --ridge-filter: blur(20px);
+  --ridge-front-background: var(--ridge);
+  --ridge-front-opacity: .25;
+  --ridge-opacity: .45;
+  --select-option-background: #2b4953;
+  --select-option-color: #fff;
+  --sidebar-background: linear-gradient(170deg, #ecf9ff07, #b8e1d002);
+  --sidebar-background-hasta-760: #294b53f5;
+  --stack-sheet-background: #a0c0b71a;
+  --stack-sheet-border-color: #e7ffe92b;
+  --sun-glow-background: radial-gradient(circle, #f4d4ac60, #f2bd9540 22%, transparent 63%);
+  --sun-glow-bottom: auto;
+  --sun-glow-filter: blur(55px);
+  --sun-glow-height: 60vw;
+  --sun-glow-right: -7%;
+  --sun-glow-top: 47%;
+  --sun-glow-width: 60vw;
+  --textarea-placeholder-color: #b2c5c4bb;
+  --toast-background: #294952f5;
+  --toast-border-color: #d9f6e34d;
+}
+
+html[data-atmosphere=night] {
+  --home-intro-background: #27304f;
+  --home-intro-before-filter: hue-rotate(-95deg) saturate(.75) brightness(.8);
+}
+
+html[data-atmosphere=forest] {
+  --home-intro-background: #2c4a44;
+  --home-intro-before-filter: hue-rotate(195deg) saturate(.7) brightness(.92);
+}
+
+html[data-contrast=true] {
+  --app-shell-background: #233e4aee;
+  --app-shell-background-hasta-760: #233e4aee;
+  --app-shell-box-shadow: 0 14px 30px -20px #12081c99;
+  --flash-card-background: #344f57;
+  --flash-card-box-shadow: 0 14px 30px -20px #12081c99;
+  --frosted-pocket-background: #506b6ceb;
+  --glass-background: #344f57;
+  --glass-box-shadow: 0 14px 30px -20px #12081c99;
+  --home-intro-before-display: none;
+  --module-card-background: #344f57;
+  --module-card-box-shadow: 0 14px 30px -20px #12081c99;
+  --sidebar-background: #233c45;
+  --sidebar-background-hasta-760: #233c45;
+}
+
+html[data-atmosphere=dawn] {
+  --app-shell-backdrop-filter: blur(36px) saturate(1.15);
+  --app-shell-background: radial-gradient(ellipse 70% 42% at 76% 104%, #ffab7857, transparent 72%), linear-gradient(168deg, #2a193ca6 0%, #45264c9c 42%, #66355296 76%, #7c424c91 100%);
+  --app-shell-background-hasta-760: radial-gradient(ellipse 70% 42% at 76% 104%, #ffab7857, transparent 72%), linear-gradient(168deg, #2a193ca6 0%, #45264c9c 42%, #66355296 76%, #7c424c91 100%);
+  --app-shell-border-color: #ffe6ec4d;
+  --app-shell-webkit-backdrop-filter: blur(36px) saturate(1.15);
+  --atmosphere-background: radial-gradient(ellipse 75% 46% at 70% 96%, #ffcf96 0%, #ff9d7a8c 40%, transparent 74%), linear-gradient(180deg, #2c1d44 0%, #4c2a5a 24%, #8c4370 48%, #d0696f 68%, #f39a6c 87%, #ffc58c 100%);
+  --body-background: #2c1d44;
+  --command-input-background: #2a173240;
+  --command-input-border-color: #f7daea40;
+  --connections-fill: #f9dde2b8;
+  --connections-stroke: #f7d6dea8;
+  --dialog-backdrop-background: #25142e80;
+  --dialog-background: linear-gradient(145deg, #62395cf5, #3a2342fa);
+  --dialog-border-color: #f8e0ec66;
+  --dialog-box-shadow: 0 30px 120px #1c0d2a99, 0 0 60px -20px var(--glow), inset 0 1px #ffffff38;
+  --flash-card-background: linear-gradient(140deg, #ffe2e830, #c98aa01f 55%, #ffd0b41c);
+  --form-field-input-background: #2a173240;
+  --form-field-input-border-color: #f7daea40;
+  --form-field-textarea-background: #2a173240;
+  --form-field-textarea-border-color: #f7daea40;
+  --frosted-pocket-backdrop-filter: blur(16px) saturate(1.25);
+  --frosted-pocket-background: linear-gradient(180deg, #e9d2f24d 0%, #f6c8d5a6 44%, #f4b6c4d6 100%);
+  --frosted-pocket-border-top-color: #fff5f7b3;
+  --frosted-pocket-color: #43203a;
+  --frosted-pocket-span-color: #5a2f4c;
+  --frosted-pocket-webkit-backdrop-filter: blur(16px) saturate(1.25);
+  --glass-background: linear-gradient(135deg, #ffe4ea1f, #ffd6c40d 58%, #2a143024);
+  --graph-node-background: linear-gradient(125deg, #84507af0, #513059f5);
+  --graph-node-border-color: #f7dce665;
+  --home-intro-h1-span-color: #ffe4dc;
+  --home-intro-intro-copy-color: #f9e9ee;
+  --input-placeholder-color: #d8bfca;
+  --main-nav-a-current-page-background: linear-gradient(110deg, #ffd9cf30, #ffd9cf0a);
+  --main-nav-a-current-page-border-color: #ffe1dc57;
+  --main-nav-a-current-page-box-shadow: inset 0 1px #ffffff38, 0 0 22px -8px var(--glow);
+  --main-nav-a-current-page-color: #fff3ee;
+  --module-card-background: linear-gradient(150deg, #ffe3ea38, #ffc9cf1f 52%, #f3a9bb26);
+  --node-detail-color: #f5e9f0;
+  --node-subtitle-color: #f5e9f0;
+  --primary-background: linear-gradient(135deg, #fff1e4, #ffd3bb 58%, #f9b9aa);
+  --primary-border-color: #fff3e6c7;
+  --primary-box-shadow: inset 0 1px #fffc, 0 8px 26px -8px #ffb096b3;
+  --primary-color: #4a283a;
+  --primary-hover-background: linear-gradient(135deg, #fff7ee, #ffdcc8 58%, #fcc4b6);
+  --primary-hover-box-shadow: inset 0 1px #fffc, 0 10px 32px -6px #ffb096d9;
+  --primary-kbd-border-color: #80536c4a;
+  --primary-kbd-color: #57344a;
+  --progress-orbit-before-background: #5a3352;
+  --ridge-filter: blur(16px);
+  --ridge-front-background: #2a1636;
+  --ridge-front-opacity: .42;
+  --ridge-opacity: .5;
+  --select-option-background: #4f304d;
+  --select-option-color: #fff4f7;
+  --sidebar-background: linear-gradient(170deg, #ffe0ea0a, #1e0f2a1f);
+  --sidebar-background-hasta-760: #574057f7;
+  --stack-sheet-background: #f3bfd01a;
+  --stack-sheet-border-color: #ffe6ec36;
+  --sun-glow-background: radial-gradient(circle, #fff3d6 0 12%, #ffd49a 24%, #ff9e7a70 46%, transparent 70%);
+  --sun-glow-bottom: -16vw;
+  --sun-glow-filter: blur(22px);
+  --sun-glow-height: 42vw;
+  --sun-glow-right: 12%;
+  --sun-glow-top: auto;
+  --sun-glow-width: 42vw;
+  --textarea-placeholder-color: #d8bfca;
+  --toast-background: #54304ff5;
+  --toast-border-color: #f7d8e56b;
+}
+
+html[data-atmosphere=dawn][data-contrast=true] {
+  --app-shell-background: #463348;
+  --app-shell-background-hasta-760: #463348;
+  --flash-card-background: #584058;
+  --frosted-pocket-background: #654961;
+  --frosted-pocket-color: var(--ink);
+  --frosted-pocket-span-color: #f6e3e8;
+  --glass-background: #584058;
+  --home-intro-background: #584058;
+  --module-card-background: #584058;
+  --sidebar-background: #463348;
+  --sidebar-background-hasta-760: #463348;
 }

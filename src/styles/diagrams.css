@@ -1,5 +1,4 @@
 /* Diagramas: lienzo, ideas, pantalla grande y editor de mapas. */
-
 .diagram-shell {
   overflow: hidden;
   border-radius: 19px;
@@ -76,8 +75,8 @@
   width: 100%;
   height: 100%;
   overflow: visible;
-  fill: #c7e6dc70;
-  stroke: #cce9de65;
+  fill: var(--connections-fill);
+  stroke: var(--connections-stroke);
   stroke-width: 1.5;
 }
 
@@ -93,8 +92,9 @@
   text-align: left;
   border-radius: 15px;
   padding: 20px 22px;
-  background: linear-gradient(130deg, #758d9099, #405f6ae6);
+  background: var(--graph-node-background);
   border: 1px solid #e9ffed4a;
+  border-color: var(--graph-node-border-color);
   box-shadow: 0 12px 25px #122d3521;
   cursor: pointer;
   transition: border-color .2s, box-shadow .2s;
@@ -124,7 +124,7 @@
 
 .node-subtitle {
   font-size: 12px;
-  color: #e2eee9c2;
+  color: var(--node-subtitle-color);
   margin-top: 8px;
 }
 
@@ -132,7 +132,7 @@
   display: none;
   font-size: 12px;
   line-height: 1.6;
-  color: #e1efe7;
+  color: var(--node-detail-color);
   margin-top: 12px;
 }
 
@@ -233,21 +233,6 @@
 .graph-node .node-detail,
 .graph-node .node-subtitle {
   font-size: 12px;
-}
-
-html[data-atmosphere=dawn] .graph-node {
-  background: linear-gradient(125deg, #84507af0, #513059f5);
-  border-color: #f7dce665;
-}
-
-html[data-atmosphere=dawn] .node-subtitle,
-html[data-atmosphere=dawn] .node-detail {
-  color: #f5e9f0;
-}
-
-html[data-atmosphere=dawn] .connections {
-  stroke: #f7d6dea8;
-  fill: #f9dde2b8;
 }
 
 .diagram-toolbar .select-wrap {

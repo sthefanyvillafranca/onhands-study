@@ -14,12 +14,12 @@ Lo que falta, en el orden previsto. Cada punto se hace y se prueba por separado.
 - Actualizaciones al instante: los archivos publicados llevan versión y la app avisa cuando hay una nueva.
 - Portada para tu día: el banner dice lo que toca hoy y un panel abre el repaso de cada tema.
 - Hope: metas de estudio y de proyectos como postales, con paradas, sello de cumplida y copia de seguridad.
+- Ambientes como variables: lo que cambia entre atardecer, bosque, noche y contraste está en `src/styles/tokens.css`.
 - Ambiente de atardecer, banner con imagen y vidrio con bordes de luz.
 
 ## Pendiente
 
-1. **Colores como variables.** Muchas reglas repiten colores escritos a mano; llevarlos a `tokens.css` permitiría cambiar un ambiente tocando un solo sitio.
-2. **Tu material.** Sustituir las tarjetas de ejemplo por un punto de partida propio.
+1. **Tu material.** Sustituir las tarjetas de ejemplo por un punto de partida propio.
 
 ## Decisiones
 

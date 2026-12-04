@@ -1,5 +1,3 @@
-/* Flashcards: sesión de repaso y gestión de tarjetas. */
-
 /* Flashcards: tema, pestañas, calendario de repaso y gestión de tarjetas. */
 .study-toolbar {
   display: flex;
@@ -65,8 +63,9 @@
   position: absolute;
   inset: 0;
   border: 1px solid #e7ffe92b;
+  border-color: var(--stack-sheet-border-color);
   border-radius: 23px;
-  background: #a0c0b71a;
+  background: var(--stack-sheet-background);
 }
 
 .sheet-one {
@@ -84,7 +83,7 @@
   min-height: 365px;
   text-align: left;
   border-radius: 23px;
-  background: linear-gradient(135deg, #bcdad32b, #7e9d9b22 55%, #dce4c91a);
+  background: var(--flash-card-background);
   border: 1px solid #f2fff148;
   padding: 25px 32px 22px;
   display: flex;
@@ -93,7 +92,7 @@
   transition: transform .25s, opacity .25s;
   transform-origin: 50% 90%;
   border-color: var(--edge);
-  box-shadow: inset 0 1px 0 #ffffff47, inset 0 0 22px -12px #ffffff38, 0 0 34px -16px var(--glow), 0 14px 30px -20px #12081c99;
+  box-shadow: var(--flash-card-box-shadow);
 }
 
 .flash-card-top {
@@ -327,24 +326,6 @@
 
 .focus-mode .study-area {
   margin-top: 32px;
-}
-
-html[data-contrast=true] .flash-card {
-  background: #344f57;
-  box-shadow: 0 14px 30px -20px #12081c99;
-}
-
-html[data-atmosphere=dawn] .flash-card {
-  background: linear-gradient(140deg, #ffe2e830, #c98aa01f 55%, #ffd0b41c);
-}
-
-html[data-atmosphere=dawn] .stack-sheet {
-  border-color: #ffe6ec36;
-  background: #f3bfd01a;
-}
-
-html[data-atmosphere=dawn][data-contrast=true] .flash-card {
-  background: #584058;
 }
 
 .topic-select {
@@ -637,7 +618,7 @@ html[data-atmosphere=dawn][data-contrast=true] .flash-card {
   }
 }
 
-@supports not (backdrop-filter: blur(10px)) {
+@supports not ((backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px))) {
   .flash-card {
     background: #526e70;
   }

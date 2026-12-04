@@ -1,5 +1,4 @@
 /* Base: tipografía, botones, vidrio, formularios y cabeceras de página. */
-
 :root {
   font-family: "Segoe UI", Inter, system-ui, sans-serif;
   color: #f2f7f5;
@@ -20,7 +19,7 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background: #304d5e;
+  background: var(--body-background);
   font-size: 16px;
   line-height: 1.5;
 }
@@ -184,20 +183,20 @@ kbd {
 }
 
 .primary {
-  color: #253f39;
-  background: linear-gradient(135deg, #d6f5e6, #b8ddca);
-  box-shadow: 0 5px 16px #0c2f2b12, inset 0 1px #fff9;
-  border-color: #e2ffef70;
+  color: var(--primary-color);
+  background: var(--primary-background);
+  box-shadow: var(--primary-box-shadow);
+  border-color: var(--primary-border-color);
 }
 
 .primary:hover:not(:disabled) {
-  background: #d9f7e9;
-  box-shadow: 0 6px 22px #ccffe324;
+  background: var(--primary-hover-background);
+  box-shadow: var(--primary-hover-box-shadow);
 }
 
 .primary kbd {
-  border-color: #244a382e;
-  color: #315445;
+  border-color: var(--primary-kbd-border-color);
+  color: var(--primary-kbd-color);
   background: #ffffff30;
 }
 
@@ -248,13 +247,13 @@ kbd {
 }
 
 .glass {
-  background: linear-gradient(120deg, #e2fff20d, #e4f4ff05);
+  background: var(--glass-background);
   border: 1px solid var(--line);
   border-radius: 17px;
   backdrop-filter: blur(var(--glass-blur));
   -webkit-backdrop-filter: blur(var(--glass-blur));
   border-color: var(--edge);
-  box-shadow: inset 0 1px 0 #ffffff47, inset 0 0 22px -12px #ffffff38, 0 0 34px -16px var(--glow), 0 14px 30px -20px #12081c99;
+  box-shadow: var(--glass-box-shadow);
 }
 
 .segmented {
@@ -309,13 +308,16 @@ kbd {
 }
 
 select option {
-  background: #2b4953;
-  color: #fff;
+  background: var(--select-option-background);
+  color: var(--select-option-color);
 }
 
-input::placeholder,
+input::placeholder {
+  color: var(--input-placeholder-color);
+}
+
 textarea::placeholder {
-  color: #b2c5c4bb;
+  color: var(--textarea-placeholder-color);
 }
 
 .form-field {
@@ -327,12 +329,24 @@ textarea::placeholder {
   font-size: 14px;
 }
 
-.form-field input,
+.form-field input {
+  width: 100%;
+  padding: 12px 13px;
+  background: var(--form-field-input-background);
+  border: 1px solid #d8f6e729;
+  border-color: var(--form-field-input-border-color);
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: 14px;
+  resize: vertical;
+}
+
 .form-field textarea {
   width: 100%;
   padding: 12px 13px;
-  background: #17353e38;
+  background: var(--form-field-textarea-background);
   border: 1px solid #d8f6e729;
+  border-color: var(--form-field-textarea-border-color);
   border-radius: 9px;
   color: var(--ink);
   font-size: 14px;
@@ -343,11 +357,6 @@ textarea::placeholder {
   font-size: 12px;
 }
 
-html[data-contrast=true] .glass {
-  background: #344f57;
-  box-shadow: 0 14px 30px -20px #12081c99;
-}
-
 html[data-motion=false] *,
 html[data-motion=false] *:before,
 html[data-motion=false] *:after {
@@ -356,50 +365,9 @@ html[data-motion=false] *:after {
   scroll-behavior: auto !important;
 }
 
-html[data-atmosphere=dawn] body {
-  background: #2c1d44;
-}
-
-html[data-atmosphere=dawn] .primary {
-  color: #4a283a;
-  background: linear-gradient(135deg, #fff1e4, #ffd3bb 58%, #f9b9aa);
-  border-color: #fff3e6c7;
-  box-shadow: inset 0 1px #fffc, 0 8px 26px -8px #ffb096b3;
-}
-
-html[data-atmosphere=dawn] .primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #fff7ee, #ffdcc8 58%, #fcc4b6);
-  box-shadow: inset 0 1px #fffc, 0 10px 32px -6px #ffb096d9;
-}
-
-html[data-atmosphere=dawn] .primary kbd {
-  color: #57344a;
-  border-color: #80536c4a;
-}
-
-html[data-atmosphere=dawn] .glass {
-  background: linear-gradient(135deg, #ffe4ea1f, #ffd6c40d 58%, #2a143024);
-}
-
-html[data-atmosphere=dawn] .form-field input,
-html[data-atmosphere=dawn] .form-field textarea {
-  background: #2a173240;
-  border-color: #f7daea40;
-}
-
-html[data-atmosphere=dawn] input::placeholder,
-html[data-atmosphere=dawn] textarea::placeholder {
-  color: #d8bfca;
-}
-
-html[data-atmosphere=dawn] select option,
 html[data-atmosphere=dawn] select optgroup {
   background: #4f304d;
   color: #fff4f7;
-}
-
-html[data-atmosphere=dawn][data-contrast=true] .glass {
-  background: #584058;
 }
 
 .segmented button[aria-selected=true] {
@@ -484,7 +452,7 @@ html[data-atmosphere=dawn][data-contrast=true] .glass {
   }
 }
 
-@supports not (backdrop-filter: blur(10px)) {
+@supports not ((backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px))) {
   .glass {
     background: #ffffff0c;
   }

@@ -82,6 +82,7 @@ La compilación genera `dist/` para alojamiento estático y `Onhands.html` como 
 - `src/motor/`: cámara e interpretación gestual.
 - `src/data/`: contenido de ejemplo.
 - `src/styles/`: un archivo por zona (`tokens`, `base`, `atmosphere`, `shell`, `home`, `diagrams`, `flashcards`, `pages`, `dialogs`). Se enlazan en ese orden desde `index.html`; dentro de cada uno van primero las reglas generales y al final las adaptaciones por anchura.
+- Ambientes: las reglas no escriben colores de un ambiente concreto. Usan variables (`var(--glass-background)`, por ejemplo) y `tokens.css` decide su valor en cada ambiente y en modo contraste. Para retocar o añadir un ambiente basta con ese archivo.
 - `scripts/`: servidor local, comprobaciones y compilación.
 - `tests/`: reglas de estudio y repetición espaciada, edición de mapas, importación, copias, migración y conflictos de guardado.
 

@@ -1,23 +1,23 @@
 /* El cielo de fondo de cada ambiente. */
-
 .atmosphere {
   position: fixed;
   inset: 0;
   z-index: -2;
   overflow: hidden;
-  background: radial-gradient(ellipse at 18% 0%, #89abc840, transparent 60%), linear-gradient(170deg, var(--sky) 15%, #64757c 66%, var(--horizon));
+  background: var(--atmosphere-background);
   transition: background 1s;
 }
 
 .sun-glow {
   position: absolute;
-  right: -7%;
-  top: 47%;
-  width: 60vw;
-  height: 60vw;
+  right: var(--sun-glow-right);
+  top: var(--sun-glow-top);
+  width: var(--sun-glow-width);
+  height: var(--sun-glow-height);
   border-radius: 50%;
-  background: radial-gradient(circle, #f4d4ac60, #f2bd9540 22%, transparent 63%);
-  filter: blur(55px);
+  background: var(--sun-glow-background);
+  filter: var(--sun-glow-filter);
+  bottom: var(--sun-glow-bottom);
 }
 
 .ridge {
@@ -28,9 +28,9 @@
   height: 52%;
   background: var(--ridge);
   border-radius: 50% 70% 0 0;
-  filter: blur(20px);
+  filter: var(--ridge-filter);
   transform: rotate(-7deg);
-  opacity: .45;
+  opacity: var(--ridge-opacity);
 }
 
 .ridge-front {
@@ -39,7 +39,8 @@
   width: 90%;
   height: 66%;
   transform: rotate(13deg);
-  opacity: .25;
+  opacity: var(--ridge-front-opacity);
+  background: var(--ridge-front-background);
 }
 
 .atmosphere:after {
@@ -49,28 +50,4 @@
   opacity: .035;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' opacity='.6' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
   pointer-events: none;
-}
-
-html[data-atmosphere=dawn] .atmosphere {
-  background: radial-gradient(ellipse 75% 46% at 70% 96%, #ffcf96 0%, #ff9d7a8c 40%, transparent 74%), linear-gradient(180deg, #2c1d44 0%, #4c2a5a 24%, #8c4370 48%, #d0696f 68%, #f39a6c 87%, #ffc58c 100%);
-}
-
-html[data-atmosphere=dawn] .sun-glow {
-  top: auto;
-  right: 12%;
-  bottom: -16vw;
-  width: 42vw;
-  height: 42vw;
-  background: radial-gradient(circle, #fff3d6 0 12%, #ffd49a 24%, #ff9e7a70 46%, transparent 70%);
-  filter: blur(22px);
-}
-
-html[data-atmosphere=dawn] .ridge {
-  opacity: .5;
-  filter: blur(16px);
-}
-
-html[data-atmosphere=dawn] .ridge-front {
-  background: #2a1636;
-  opacity: .42;
 }

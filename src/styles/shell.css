@@ -1,5 +1,4 @@
 /* Estructura: marco de la aplicación, barra lateral, cabecera y pie. */
-
 .skip-link {
   position: fixed;
   left: 20px;
@@ -27,18 +26,19 @@
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
   border: 1px solid #e7fff026;
+  border-color: var(--app-shell-border-color);
   border-radius: 25px;
-  background: linear-gradient(115deg, #213e4a8c, #3e535e57 65%, #4c595e52);
-  backdrop-filter: blur(36px);
-  -webkit-backdrop-filter: blur(36px);
+  background: var(--app-shell-background);
+  backdrop-filter: var(--app-shell-backdrop-filter);
+  -webkit-backdrop-filter: var(--app-shell-webkit-backdrop-filter);
   overflow: clip;
-  box-shadow: 0 30px 90px -20px #0d081c80, 0 0 80px -26px var(--glow), inset 0 1px 0 #ffffff3d, inset 0 0 0 1px #ffffff0a;
+  box-shadow: var(--app-shell-box-shadow);
 }
 
 .sidebar {
   padding: 34px 20px 19px;
   border-right: 1px solid var(--line);
-  background: linear-gradient(170deg, #ecf9ff07, #b8e1d002);
+  background: var(--sidebar-background);
   display: flex;
   flex-direction: column;
   position: sticky;
@@ -110,10 +110,10 @@
 }
 
 .main-nav a[aria-current=page] {
-  color: var(--mint);
-  background: linear-gradient(100deg, #b4ead21f, #bdecd507);
-  border-color: #d4f4de24;
-  box-shadow: inset 0 1px #e6fff20a;
+  color: var(--main-nav-a-current-page-color);
+  background: var(--main-nav-a-current-page-background);
+  border-color: var(--main-nav-a-current-page-border-color);
+  box-shadow: var(--main-nav-a-current-page-box-shadow);
 }
 
 .main-nav .icon {
@@ -463,38 +463,6 @@
   box-shadow: 0 0 0 7px #c5efdc15;
 }
 
-html[data-contrast=true] .app-shell {
-  background: #233e4aee;
-  box-shadow: 0 14px 30px -20px #12081c99;
-}
-
-html[data-contrast=true] .sidebar {
-  background: #233c45;
-}
-
-html[data-atmosphere=dawn] .app-shell {
-  border-color: #ffe6ec4d;
-  background: radial-gradient(ellipse 70% 42% at 76% 104%, #ffab7857, transparent 72%), linear-gradient(168deg, #2a193ca6 0%, #45264c9c 42%, #66355296 76%, #7c424c91 100%);
-  backdrop-filter: blur(36px) saturate(1.15);
-  -webkit-backdrop-filter: blur(36px) saturate(1.15);
-}
-
-html[data-atmosphere=dawn] .sidebar {
-  background: linear-gradient(170deg, #ffe0ea0a, #1e0f2a1f);
-}
-
-html[data-atmosphere=dawn] .main-nav a[aria-current=page] {
-  color: #fff3ee;
-  background: linear-gradient(110deg, #ffd9cf30, #ffd9cf0a);
-  border-color: #ffe1dc57;
-  box-shadow: inset 0 1px #ffffff38, 0 0 22px -8px var(--glow);
-}
-
-html[data-atmosphere=dawn][data-contrast=true] .app-shell,
-html[data-atmosphere=dawn][data-contrast=true] .sidebar {
-  background: #463348;
-}
-
 .storage-warning {
   margin: 20px 40px 0;
   padding: 14px 18px;
@@ -618,7 +586,7 @@ html[data-atmosphere=dawn][data-contrast=true] .sidebar {
     border-radius: 0;
     border: 0;
     grid-template-columns: 1fr;
-    background: linear-gradient(140deg, #26455499, #4d626254);
+    background: var(--app-shell-background-hasta-760);
   }
 
   .sidebar {
@@ -630,7 +598,7 @@ html[data-atmosphere=dawn][data-contrast=true] .sidebar {
     width: 237px;
     height: 100dvh;
     overflow: auto;
-    background: #294b53f5;
+    background: var(--sidebar-background-hasta-760);
     backdrop-filter: blur(35px);
     transform: translateX(-105%);
     transition: transform .25s;
@@ -718,10 +686,6 @@ html[data-atmosphere=dawn][data-contrast=true] .sidebar {
     padding-top: 24px;
   }
 
-  html[data-atmosphere=dawn] .sidebar {
-    background: #574057f7;
-  }
-
   .storage-warning {
     margin: 15px 23px 0;
     flex-wrap: wrap;
@@ -736,7 +700,7 @@ html[data-atmosphere=dawn][data-contrast=true] .sidebar {
   }
 }
 
-@supports not (backdrop-filter: blur(10px)) {
+@supports not ((backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px))) {
   .app-shell {
     background: #34525e;
   }

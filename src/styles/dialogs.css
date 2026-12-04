@@ -1,21 +1,21 @@
 /* Diálogos, avisos y ajustes. */
-
 dialog {
   width: min(620px, calc(100% - 36px));
   max-height: 85vh;
   overflow: auto;
   padding: 28px 30px 30px;
-  background: linear-gradient(140deg, #38575cee, #263f4af5);
+  background: var(--dialog-background);
   color: var(--ink);
   border: 1px solid #d7efe54a;
+  border-color: var(--dialog-border-color);
   border-radius: 23px;
-  box-shadow: 0 30px 120px #0d222a80;
+  box-shadow: var(--dialog-box-shadow);
   backdrop-filter: blur(40px);
   -webkit-backdrop-filter: blur(40px);
 }
 
 dialog::backdrop {
-  background: #12273178;
+  background: var(--dialog-backdrop-background);
   backdrop-filter: blur(7px);
   -webkit-backdrop-filter: blur(7px);
 }
@@ -196,8 +196,9 @@ dialog code {
   gap: 12px;
   padding: 12px 14px;
   border: 1px solid var(--line);
+  border-color: var(--command-input-border-color);
   border-radius: 10px;
-  background: #132e3b20;
+  background: var(--command-input-background);
 }
 
 .command-input input {
@@ -288,8 +289,9 @@ dialog code {
   max-width: min(550px, calc(100% - 36px));
   padding: 14px 21px;
   border: 1px solid #d9f6e34d;
+  border-color: var(--toast-border-color);
   border-radius: 13px;
-  background: #294952f5;
+  background: var(--toast-background);
   box-shadow: 0 14px 40px #0c2c3750;
   backdrop-filter: blur(20px);
   font-size: 13px;
@@ -299,26 +301,6 @@ dialog code {
 
 .toast[hidden] {
   display: none;
-}
-
-html[data-atmosphere=dawn] dialog {
-  background: linear-gradient(145deg, #62395cf5, #3a2342fa);
-  border-color: #f8e0ec66;
-  box-shadow: 0 30px 120px #1c0d2a99, 0 0 60px -20px var(--glow), inset 0 1px #ffffff38;
-}
-
-html[data-atmosphere=dawn] dialog::backdrop {
-  background: #25142e80;
-}
-
-html[data-atmosphere=dawn] .command-input {
-  background: #2a173240;
-  border-color: #f7daea40;
-}
-
-html[data-atmosphere=dawn] .toast {
-  background: #54304ff5;
-  border-color: #f7d8e56b;
 }
 
 .theme-swatch.dawn>span {
@@ -421,7 +403,7 @@ html[data-atmosphere=dawn] .toast {
   }
 }
 
-@supports not (backdrop-filter: blur(10px)) {
+@supports not ((backdrop-filter: blur(10px)) or (-webkit-backdrop-filter: blur(10px))) {
   dialog {
     background: #2e4d56;
   }
