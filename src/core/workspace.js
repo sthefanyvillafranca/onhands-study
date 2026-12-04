@@ -1,6 +1,7 @@
 import {
   cards as examples,
-  validateCards
+  validateCards,
+  normalizeCard
 } from '../data/content.js';
 import {
   validProgress
@@ -88,21 +89,7 @@ export function normalizeWorkspace(value) {
     typeof preferences.contrast !== 'boolean' || typeof preferences.motion !== 'boolean') throw new Error(
     'La configuración de la copia no es válida.');
   return {
-    cards: value.cards.map(({
-      id,
-      topic,
-      question,
-      answer,
-      code
-    }) => ({
-      id,
-      topic,
-      question,
-      answer,
-      ...(code ? {
-        code
-      } : {})
-    })),
+    cards: value.cards.map(normalizeCard),
     progress,
     history: normalizeHistory(history),
     study,

@@ -1,3 +1,10 @@
+import {
+  hasGap
+} from '../core/rich.js';
+import {
+  validImageData
+} from '../core/images.js';
+
 export const cards = [{
     "id": "active",
     "topic": "Método de estudio",
@@ -240,13 +247,55 @@ export const diagrams = [{
 ];
 
 export const MAX_CARDS = 500;
+export const MAX_CARD_IMAGE_BYTES = 300 * 1024;
+export const IMAGE_SIDES = ['question', 'answer'];
 
+// Una tarjeta es de pregunta y respuesta o, con type 'cloze', de rellenar el hueco: su pregunta
+// lleva al menos un {{hueco}} y la respuesta es una nota opcional.
 export function validateCards(value, {
   min = 1
 } = {}) {
   const text = (item, key, max) => typeof item[key] === 'string' && item[key].trim().length > 0 && item[key].length <= max;
+  const optional = (item, key, max) => item[key] === undefined || typeof item[key] === 'string' && item[key].length <= max;
+  const valid = item => {
+    if (!item || !text(item, 'id', 4000) || !text(item, 'topic', 4000) || !text(item, 'question', 4000)) return false;
+    if (item.type !== undefined && item.type !== 'cloze') return false;
+    const answer = item.type === 'cloze' ? optional(item, 'answer', 4000) && hasGap(item.question) : text(item, 'answer',
+      4000);
+    return answer && optional(item, 'code', 4000) && (item.image === undefined || validImageData(item.image,
+      MAX_CARD_IMAGE_BYTES)) && (item.imageOn === undefined || IMAGE_SIDES.includes(item.imageOn));
+  };
   return Array.isArray(value) && value.length >= min && value.length <= MAX_CARDS &&
-    new Set(value.map(item => item?.id)).size === value.length &&
-    value.every(item => item && text(item, 'id', 4000) && text(item, 'topic', 4000) && text(item, 'question', 4000) &&
-      text(item, 'answer', 4000) && (item.code === undefined || typeof item.code === 'string' && item.code.length <= 4000));
+    new Set(value.map(item => item?.id)).size === value.length && value.every(valid);
+}
+
+// Copia limpia de una tarjeta válida: solo sus campos, y los opcionales solo si tienen valor.
+export function normalizeCard({
+  id,
+  topic,
+  question,
+  answer,
+  code,
+  type,
+  image,
+  imageOn
+}) {
+  return {
+    id,
+    topic,
+    question,
+    answer: answer ?? '',
+    ...(type === 'cloze' ? {
+      type
+    } : {}),
+    ...(code ? {
+      code
+    } : {}),
+    ...(image ? {
+      image,
+      ...(imageOn === 'answer' ? {
+        imageOn
+      } : {})
+    } : {})
+  };
 }

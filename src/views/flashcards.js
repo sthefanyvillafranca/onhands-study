@@ -1,11 +1,17 @@
 import {
   icon,
   escapeHTML as esc,
-  toast
+  toast,
+  openDialog
 } from '../ui.js';
 import {
   recordAnswer
 } from '../core/stats.js';
+import {
+  cardContent,
+  cardLine,
+  isCloze
+} from './card-content.js';
 import {
   mountStats
 } from './stats.js';
@@ -167,16 +173,12 @@ export function mountFlashcards(container, {
     $('#card-stack').innerHTML = `
       <div class="stack-sheet sheet-two" aria-hidden="true"></div>
       <div class="stack-sheet sheet-one" aria-hidden="true"></div>
-      <article class="flash-card ${session.revealed ? 'is-revealed' : ''}" id="active-card">
+      <article class="flash-card${session.revealed ? ' is-revealed' : ''}${isCloze(card) ? ' is-cloze' : ''}" id="active-card">
         <div class="flash-card-top">
           <span class="topic">${icon(session.revealed ? 'eye' : 'spark')}${esc(card.topic)}</span>
-          <span class="tiny">${session.revealed ? 'RESPUESTA' : 'PREGUNTA'}</span>
+          <span class="tiny">${isCloze(card) ? (session.revealed ? 'COMPLETA' : 'RELLENA EL HUECO') : session.revealed ? 'RESPUESTA' : 'PREGUNTA'}</span>
         </div>
-        <div class="flash-content">
-          <h2>${esc(card.question)}</h2>
-          ${card.code ? `<pre><code>${esc(card.code)}</code></pre>` : ''}
-          ${session.revealed ? `<div class="answer"><span class="answer-label">ASÍ FUNCIONA</span><p>${esc(card.answer)}</p></div>` : '<div class="thinking-mark" aria-hidden="true"><i></i><i></i><i></i></div>'}
-        </div>
+        <div class="flash-content">${cardContent(card, session.revealed)}</div>
         <div class="flash-card-bottom">
           <span>${icon('leaf')} ${status}</span>
           <span>${plural(session.queue.length, 'pendiente', 'pendientes')}</span>
@@ -213,7 +215,7 @@ export function mountFlashcards(container, {
         </header>
         <ul class="card-rows">${group.cards.map(card => `
           <li class="card-row">
-            <span class="card-row-text"><strong>${esc(card.question)}</strong><small>${esc(card.answer)}</small></span>
+            <span class="card-row-text"><strong>${cardLine(card).question}</strong><small>${isCloze(card) ? `<span class="row-mark">${icon('edit')} hueco</span>` : ''}${card.image ? `<span class="row-mark">${icon('eye')} imagen</span>` : ''}${cardLine(card).answer}</small></span>
             <span class="tag card-row-due">${dueLabel(state.progress[card.id], day)}</span>
             <button class="icon-button" data-card-edit="${esc(card.id)}" aria-label="Editar tarjeta" title="Editar">${icon('edit')}</button>
             <button class="icon-button" data-card-delete="${esc(card.id)}" aria-label="Eliminar tarjeta" title="Eliminar">${icon('trash')}</button>
@@ -322,6 +324,14 @@ export function mountFlashcards(container, {
 
   let start;
   const stack = $('#card-stack');
+  // Una imagen de la tarjeta se puede ver a tamaño completo.
+  listen(stack, 'click', event => {
+    const zoom = event.target.closest('[data-zoom-image]');
+    if (!zoom) return;
+    const dialog = openDialog('La imagen de la tarjeta', '<div class="image-zoom"></div>', 'image-dialog');
+    const img = zoom.querySelector('img').cloneNode();
+    dialog.querySelector('.image-zoom').append(img);
+  });
   listen(stack, 'pointerdown', event => {
     if (!event.target.closest('button')) start = {
       x: event.clientX,

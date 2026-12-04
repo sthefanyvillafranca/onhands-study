@@ -37,6 +37,14 @@ El ratón y el teclado permiten usar las herramientas sin activar la cámara. La
 - Importar tarjetas las añade a tu colección; no sustituye las que tienes ni su calendario.
 - La pestaña **Progreso** muestra la racha, las respuestas de las dos últimas semanas, el acierto de los últimos 30 días, los repasos ya programados y un resumen por tema. Cuenta el repaso real, no la práctica libre, y empieza a registrar desde esta versión.
 
+### Fórmulas, huecos e imágenes
+
+- **Fórmulas.** Dentro de la pregunta o la respuesta, una fórmula entre `$…$` se dibuja en la línea y entre `$$…$$` ocupa su propia línea: `$\frac{1}{2m}\sum_{i=1}^{m}(\hat{y}^{(i)} - y^{(i)})^2$`. Se admite un subconjunto de TeX (índices, fracciones, raíces, letras griegas, acentos, sumatorios, `\mathbf`, `\mathbb`, `\left(`…`\right)`, `\text`) que `src/core/math.js` convierte en MathML, sin bibliotecas externas. Un `$` suelto, como en «129.000 $», sigue siendo texto; `\$` escribe un dólar.
+- **Rellenar el hueco.** Una tarjeta de este tipo marca cada hueco con dobles llaves: `La tasa de aprendizaje {{$\alpha$}} controla el paso`. Al estudiar se tapan todos y al revelar se muestran resaltados; la respuesta es una nota opcional.
+- **Imágenes.** Cada tarjeta admite una imagen, elegida o pegada con Ctrl+V, en la pregunta o en la respuesta. Se reduce y comprime al guardarla (hasta 300 KB) y se puede ampliar al estudiar.
+
+El formulario muestra una vista previa de las dos caras mientras escribes.
+
 ### Importar un temario
 
 Además de una lista de tarjetas (`topic`, `question`, `answer`, `code`; también se aceptan las claves cortas `tema`, `p`, `r`, `c`), **Importar** admite un temario completo: un JSON con `modulos[]`, cada uno con `lecciones[]` (que traen `flashcards` y `ejercicios`), un `diagrama` opcional y un `glosario` general. De él salen:

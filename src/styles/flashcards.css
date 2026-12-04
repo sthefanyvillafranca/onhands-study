@@ -742,7 +742,236 @@
   white-space: nowrap;
 }
 
+/* Fórmulas (MathML), huecos e imágenes dentro de las tarjetas. */
+math {
+  font-family: "Cambria Math", "STIX Two Math", "Latin Modern Math", math;
+}
+
+math[display="block"] {
+  margin: .55em 0;
+  font-size: 1.08em;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+merror {
+  padding: 0 3px;
+  border-radius: 4px;
+  background: #ff9e9e33;
+  color: inherit;
+}
+
+.cloze-gap {
+  display: inline-block;
+  min-width: 3.2em;
+  padding: 0 .35em;
+  border-bottom: 2px solid var(--mint);
+  color: var(--mint);
+  font-weight: 600;
+  text-align: center;
+  letter-spacing: 1px;
+}
+
+.cloze-fill {
+  padding: 0 .2em;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--mint) 24%, transparent);
+  box-shadow: inset 0 -2px 0 var(--mint);
+  color: var(--ink);
+}
+
+/* En una tarjeta de rellenar, la frase completa es la respuesta: no se apaga al revelar. */
+.is-cloze.is-revealed .flash-content h2 {
+  font-size: clamp(21px, 2.1vw, 28px);
+  color: var(--ink);
+}
+
+.card-image {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin: 16px 0 4px;
+  padding: 0;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--edge), 0 12px 26px -16px #12081ccc;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.card-image img {
+  display: block;
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+}
+
+.is-revealed .flash-content > .card-image img {
+  max-height: 140px;
+}
+
+.answer .card-image {
+  margin-top: 14px;
+}
+
+.image-dialog {
+  width: min(1100px, calc(100% - 36px));
+}
+
+.image-zoom img {
+  display: block;
+  max-width: 100%;
+  max-height: 75vh;
+  margin: 0 auto;
+  border-radius: 10px;
+  background: #fff;
+}
+
+/* Formulario de tarjeta. */
+.card-form .choice-field {
+  margin: 4px 0 6px;
+}
+
+.card-form .form-field > .tiny {
+  margin-top: -2px;
+}
+
+.card-image-field {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 14px 18px;
+  margin-top: 4px;
+}
+
+.card-image-field > img {
+  max-width: 180px;
+  max-height: 120px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--edge);
+  object-fit: contain;
+}
+
+.card-image-actions {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.formula-help p {
+  font-size: 13px;
+}
+
+.formula-help code {
+  overflow-wrap: anywhere;
+}
+
+.formula-examples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 6px 16px;
+  margin: 10px 0 4px;
+}
+
+.formula-examples div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #ffffff0d;
+}
+
+.formula-examples dt,
+.formula-examples dd {
+  margin: 0;
+}
+
+.formula-examples dd {
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.card-preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.card-preview > div {
+  min-width: 0;
+}
+
+.card-preview .preview-face {
+  min-height: 120px;
+  margin-top: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+  background: #ffffff0a;
+  text-align: left;
+  overflow: hidden;
+}
+
+.card-preview .preview-face h2 {
+  font-size: 17px;
+  letter-spacing: -.2px;
+}
+
+.card-preview .preview-face.is-revealed h2 {
+  font-size: 15px;
+}
+
+.card-preview .answer {
+  margin-top: 12px;
+  padding-top: 10px;
+}
+
+.card-preview .answer p {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.card-preview .card-image img {
+  max-height: 90px;
+}
+
+.card-preview .thinking-mark {
+  margin-top: 14px;
+}
+
+.row-mark {
+  margin-right: 10px;
+  color: var(--soft);
+}
+
+.row-mark .icon {
+  width: 13px;
+  height: 13px;
+  margin-right: 2px;
+  vertical-align: -2px;
+}
+
+.card-row-text math {
+  font-size: 1.05em;
+}
+
+.card-form .choice-pill {
+  white-space: nowrap;
+}
+
 @media (max-width: 760px) {
+  .card-preview {
+    grid-template-columns: 1fr;
+  }
+
+  .card-image img {
+    max-height: 200px;
+  }
+
   .stat-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;

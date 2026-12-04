@@ -151,6 +151,7 @@ export function cardsFromList(data, makeId) {
   return data.map(item => {
     if (!item || typeof item !== 'object') return item;
     const code = item.code ?? item.c;
+    // Los campos de tarjetas ricas (tipo, imagen) pasan tal cual: la validación decide si sirven.
     return {
       id: typeof item.id === 'string' && item.id.trim() ? item.id : makeId(),
       topic: clip(item.topic ?? item.tema, 4000),
@@ -158,6 +159,15 @@ export function cardsFromList(data, makeId) {
       answer: clip(item.answer ?? item.r, 4000),
       ...(typeof code === 'string' && code.trim() ? {
         code: clip(code, 4000)
+      } : {}),
+      ...(item.type !== undefined ? {
+        type: item.type
+      } : {}),
+      ...(item.image !== undefined ? {
+        image: item.image
+      } : {}),
+      ...(item.imageOn !== undefined ? {
+        imageOn: item.imageOn
       } : {})
     };
   });

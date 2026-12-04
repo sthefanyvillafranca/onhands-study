@@ -10,8 +10,20 @@ import {
 import {
   MAX_CARDS,
   cards as examples,
-  validateCards
+  validateCards,
+  normalizeCard
 } from '../data/content.js';
+import {
+  renderRich,
+  hasGap
+} from '../core/rich.js';
+import {
+  cardContent,
+  cardSummary
+} from './card-content.js';
+import {
+  readCardImage
+} from './card-image.js';
 import {
   isSyllabus,
   cardsFromSyllabus,
@@ -72,7 +84,7 @@ export function createDialogs({
         route: id
       }));
       state.cards.forEach(card => items.push({
-        name: card.question,
+        name: cardSummary(card).question,
         subtitle: card.topic,
         route: 'flashcards',
         card
@@ -101,40 +113,162 @@ export function createDialogs({
   }
 
   // Un mismo formulario crea una tarjeta o edita una existente. Editar conserva su calendario de repaso.
+  // Hay dos tipos: pregunta y respuesta, o rellenar el hueco. Ambos admiten fórmulas e imagen.
+  const FORMULA_EXAMPLES = ['$x^2$', '$\\frac{a}{b}$', '$\\sqrt{x}$', '$\\hat{y}$', '$\\alpha$', '$x_j^{(i)}$',
+    '$\\sum_{i=1}^{m}$', '$\\mathbf{w}$'
+  ];
+
   function cardForm(card) {
     const value = key => esc(card?.[key] ?? '');
+    let type = card?.type === 'cloze' ? 'cloze' : 'basic',
+      image = card?.image ?? null,
+      imageOn = card?.imageOn ?? 'question';
     const d = openDialog(card ? 'Afina esta idea.' : 'Una nueva idea para recordar.', `
-      <form id="card-form">
+      <form id="card-form" class="card-form">
+        <fieldset class="choice-field"><legend>Tipo de tarjeta</legend>
+          <label class="choice-pill"><input type="radio" name="type" value="basic" ${type === 'basic' ? 'checked' : ''}> Pregunta y respuesta</label>
+          <label class="choice-pill"><input type="radio" name="type" value="cloze" ${type === 'cloze' ? 'checked' : ''}> Rellenar el hueco</label>
+        </fieldset>
         <label class="form-field">Tema
           <input name="topic" maxlength="80" list="topic-options" placeholder="Por ejemplo, Bases de datos" value="${card ? value('topic') : esc(state.study.topic ?? '')}" required>
           <datalist id="topic-options">${topicsOf(state.cards).map(topic => `<option value="${esc(topic.name)}">`).join('')}</datalist>
         </label>
-        <label class="form-field">Pregunta<textarea name="question" rows="2" maxlength="1000" placeholder="¿Qué te gustaría entender mejor?" required>${value('question')}</textarea></label>
-        <label class="form-field">Respuesta<textarea name="answer" rows="4" maxlength="4000" placeholder="Explícalo con tus palabras." required>${value('answer')}</textarea></label>
-        <label class="form-field">Código o fórmula <span class="tiny">Opcional</span><input name="code" maxlength="1000" placeholder="w = w − α · derivada(w)" value="${value('code')}"></label>
+        <label class="form-field"><span data-question-label></span><textarea name="question" rows="2" maxlength="1000" required>${value('question')}</textarea><span class="tiny" data-question-hint></span></label>
+        <label class="form-field"><span data-answer-label></span><textarea name="answer" rows="4" maxlength="4000">${value('answer')}</textarea></label>
+        <label class="form-field">Código <span class="tiny">Opcional · se muestra tal cual, sin formato</span><input name="code" maxlength="1000" placeholder="w = w - alpha * dj_dw" value="${value('code')}"></label>
+        <div class="form-field">Imagen <span class="tiny">Opcional · elige un archivo o pégala con Ctrl+V</span>
+          <div class="card-image-field" id="card-image-field"></div>
+          <input type="file" id="card-image-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        </div>
+        <details class="import-details formula-help">
+          <summary>Cómo escribir fórmulas</summary>
+          <p>Escribe la fórmula entre signos de dólar dentro de la pregunta o la respuesta. Con dos signos a cada lado ocupa su propia línea: <code>$$J(w,b) = \\frac{1}{2m}\\sum_{i=1}^{m} (\\hat{y}^{(i)} - y^{(i)})^2$$</code></p>
+          <dl class="formula-examples">${FORMULA_EXAMPLES.map(example => `<div><dt><code>${esc(example)}</code></dt><dd>${renderRich(example)}</dd></div>`).join('')}</dl>
+        </details>
+        <section class="card-preview" aria-label="Vista previa">
+          <div><span class="tiny">Vista previa · pregunta</span><div class="flash-content preview-face" id="preview-front"></div></div>
+          <div><span class="tiny">Vista previa · respuesta</span><div class="flash-content preview-face is-revealed" id="preview-back"></div></div>
+        </section>
+        <p id="card-form-status" class="tiny" role="status"></p>
         <div class="modal-actions"><button class="button primary" type="submit">${icon(card ? 'check' : 'plus')} ${card ? 'Guardar cambios' : 'Guardar tarjeta'}</button></div>
       </form>`);
-    d.querySelector('form').onsubmit = event => {
+    const form = d.querySelector('form');
+    const status = d.querySelector('#card-form-status');
+    const field = d.querySelector('#card-image-field');
+    const fileInput = d.querySelector('#card-image-file');
+
+    const draft = () => {
+      const data = new FormData(form);
+      return {
+        id: card?.id ?? 'borrador',
+        topic: String(data.get('topic') ?? '').trim(),
+        question: String(data.get('question') ?? '').trim(),
+        answer: String(data.get('answer') ?? '').trim(),
+        ...(String(data.get('code') ?? '').trim() ? {
+          code: String(data.get('code')).trim()
+        } : {}),
+        ...(type === 'cloze' ? {
+          type
+        } : {}),
+        ...(image ? {
+          image,
+          ...(imageOn === 'answer' ? {
+            imageOn
+          } : {})
+        } : {})
+      };
+    };
+
+    function renderImageField() {
+      field.innerHTML = image ? `
+        <img src="${esc(image)}" alt="Imagen elegida para la tarjeta">
+        <div class="card-image-actions">
+          <fieldset class="choice-field"><legend>Mostrarla en</legend>
+            <label class="choice-pill"><input type="radio" name="image-on" value="question" ${imageOn === 'question' ? 'checked' : ''}> La pregunta</label>
+            <label class="choice-pill"><input type="radio" name="image-on" value="answer" ${imageOn === 'answer' ? 'checked' : ''}> La respuesta</label>
+          </fieldset>
+          <button type="button" class="text-button danger" id="card-image-remove">${icon('trash')} Quitar imagen</button>
+        </div>` : `<button type="button" class="button subtle" id="card-image-pick">${icon('upload')} Elegir imagen</button>`;
+    }
+
+    function update() {
+      const cloze = type === 'cloze';
+      d.querySelector('[data-question-label]').textContent = cloze ? 'Frase con huecos' : 'Pregunta';
+      d.querySelector('[data-question-hint]').textContent = cloze ?
+        'Marca cada hueco con dobles llaves: La tasa de aprendizaje {{$\\alpha$}} controla el tamaño del paso.' :
+        'Las fórmulas van entre $: $x^2$.';
+      d.querySelector('[data-answer-label]').textContent = cloze ? 'Nota (opcional)' : 'Respuesta';
+      form.question.placeholder = cloze ? 'El descenso de gradiente resta la {{derivada}} multiplicada por {{$\\alpha$}}.' :
+        '¿Qué te gustaría entender mejor?';
+      form.answer.placeholder = cloze ? 'Algo que quieras leer al revelar.' : 'Explícalo con tus palabras.';
+      form.answer.required = !cloze;
+      const preview = draft();
+      d.querySelector('#preview-front').innerHTML = preview.question ? cardContent(preview, false) :
+        '<p class="tiny">Escribe la pregunta para verla aquí.</p>';
+      d.querySelector('#preview-back').innerHTML = preview.question ? cardContent(preview, true) : '';
+    }
+
+    async function useImage(file) {
+      status.textContent = 'Preparando la imagen…';
+      try {
+        image = await readCardImage(file);
+        status.textContent = '';
+      } catch (error) {
+        status.textContent = error.message;
+        return;
+      }
+      if (!d.open) return;
+      renderImageField();
+      update();
+    }
+
+    form.addEventListener('input', event => {
+      if (event.target.name === 'type') type = event.target.value;
+      if (event.target.name === 'image-on') imageOn = event.target.value;
+      update();
+    });
+    field.addEventListener('click', event => {
+      if (event.target.closest('#card-image-pick')) fileInput.click();
+      if (event.target.closest('#card-image-remove')) {
+        image = null;
+        imageOn = 'question';
+        renderImageField();
+        update();
+      }
+    });
+    fileInput.onchange = () => {
+      if (fileInput.files[0]) void useImage(fileInput.files[0]);
+      fileInput.value = '';
+    };
+    // Pegar una captura en cualquier parte del formulario la añade como imagen; el texto se pega normal.
+    form.addEventListener('paste', event => {
+      const file = [...(event.clipboardData?.files ?? [])].find(item => item.type.startsWith('image/'));
+      if (!file) return;
+      event.preventDefault();
+      void useImage(file);
+    });
+    renderImageField();
+    update();
+
+    form.onsubmit = event => {
       event.preventDefault();
       if (!card && state.cards.length >= MAX_CARDS) {
         toast(`Tu espacio admite hasta ${MAX_CARDS} tarjetas.`);
         return;
       }
-      const form = new FormData(event.target);
       const next = {
-        id: card?.id ?? crypto.randomUUID(),
-        topic: form.get('topic').trim(),
-        question: form.get('question').trim(),
-        answer: form.get('answer').trim()
+        ...draft(),
+        id: card?.id ?? crypto.randomUUID()
       };
-      if (form.get('code').trim()) next.code = form.get('code').trim();
       if (!validateCards([next])) {
-        toast('Completa el tema, la pregunta y la respuesta.');
+        status.textContent = type === 'cloze' && !hasGap(next.question) ?
+          'Marca al menos un hueco con dobles llaves: {{así}}.' : 'Completa el tema, la pregunta y la respuesta.';
         return;
       }
+      const clean = normalizeCard(next);
       const index = card ? state.cards.findIndex(item => item.id === card.id) : -1;
-      if (index >= 0) state.cards[index] = next;
-      else state.cards.push(next);
+      if (index >= 0) state.cards[index] = clean;
+      else state.cards.push(clean);
       void persist();
       d.close();
       render();
@@ -154,7 +288,7 @@ export function createDialogs({
     const card = state.cards.find(item => item.id === id);
     if (!card) return;
     const d = openDialog('¿Eliminar esta tarjeta?', `
-      <p>«${esc(card.question)}»</p>
+      <p>«${esc(cardSummary(card).question)}»</p>
       <p class="tiny">Se borrará de este navegador junto con su calendario de repaso. No se puede deshacer.</p>
       <div class="modal-actions">
         <button class="button subtle" id="keep-card">Conservar</button>
@@ -249,11 +383,11 @@ export function createDialogs({
         const taken = new Set(state.cards.map(card => card.id));
         // De un temario ya importado solo entra lo nuevo; en una lista suelta, un identificador
         // repetido recibe otro para no confundirse con la tarjeta existente.
-        const cards = syllabus ? source.cards.filter(card => !taken.has(card.id)) : source.cards.map(card => taken.has(
+        const cards = (syllabus ? source.cards.filter(card => !taken.has(card.id)) : source.cards.map(card => taken.has(
           card.id) ? {
           ...card,
           id: crypto.randomUUID()
-        } : card);
+        } : card)).map(normalizeCard);
         const titles = new Set(state.diagrams.map(diagram => diagram.title));
         const maps = syllabus ? diagramsFromSyllabus(data, () => crypto.randomUUID()).filter(diagram => !titles.has(
           diagram.title)) : [];
@@ -266,7 +400,7 @@ export function createDialogs({
         };
         const parts = syllabus ?
           `${source.counts.flashcards} del temario, ${source.counts.exercises} ejercicios y ${source.counts.glossary} términos del glosario` :
-          `${topicsOf(cards).length} temas`;
+          (topicsOf(cards).length === 1 ? '1 tema' : `${topicsOf(cards).length} temas`);
         message.textContent = `${cards.length} tarjetas nuevas (${parts}).`;
         options.innerHTML = `
           ${maps.length ? `<label class="restore-consent"><input type="checkbox" id="import-maps" checked> Añadir también ${maps.length} mapas a Diagramas, uno por módulo.</label>` : ''}
