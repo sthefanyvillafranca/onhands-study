@@ -44,6 +44,11 @@ import {
   icon,
   toast
 } from './ui.js';
+import {
+  currentVersion,
+  latestVersion,
+  createUpdateWatcher
+} from './core/update.js';
 
 const bus = createBus();
 const routes = {
@@ -307,6 +312,23 @@ document.addEventListener('visibilitychange', () => {
 });
 applyPreferences(false);
 render();
+
+// Solo la web publicada conoce su versión; en local y en la edición portátil no hay nada que comprobar.
+const version = currentVersion();
+if (version) {
+  const updates = createUpdateWatcher({
+    current: version,
+    fetchLatest: () => latestVersion(),
+    onUpdate: () => {
+      document.querySelector('#update-notice').hidden = false;
+    }
+  });
+  document.querySelector('#update-reload').onclick = () => location.reload();
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) void updates.check();
+  });
+  void updates.check();
+}
 if (loadError) saveStatus('error',
   'No se pudo abrir tu guardado. Puedes estudiar en esta sesión y descargar una copia; recarga para volver a intentar abrirlo.'
   );

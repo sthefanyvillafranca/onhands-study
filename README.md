@@ -90,6 +90,8 @@ Las vistas reciben sus dependencias y escuchan acciones mediante un bus. La pers
 
 GitHub Actions comprueba el código, ejecuta las pruebas y compila antes de publicar `dist/` en GitHub Pages. Las propuestas de cambios ejecutan las comprobaciones sin desplegar. Las acciones están fijadas a revisiones concretas y el permiso de publicación se limita al trabajo de despliegue.
 
+Cada compilación calcula una versión a partir de su contenido y la añade a la dirección de todos los archivos publicados (`?v=…`), de modo que al publicar el navegador pide los nuevos en lugar de reutilizar los guardados. La web abierta comprueba `version.json` al volver a la pestaña y, si hay una versión más reciente, muestra un aviso para actualizar.
+
 En **Settings → Pages**, la fuente debe ser **GitHub Actions**. Los archivos de entorno, las copias personales y los resultados de compilación quedan fuera del control de versiones.
 
 ## Próximos pasos

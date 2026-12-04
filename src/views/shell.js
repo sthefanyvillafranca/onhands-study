@@ -64,6 +64,10 @@ export function renderShell(container) {
           <span id="storage-warning-text"></span>
           <button class="text-button" id="storage-backup">Ir a mis copias</button>
         </div>
+        <div id="update-notice" class="storage-warning update-notice" role="status" hidden>
+          <span>Hay una versión nueva de Onhands.</span>
+          <button class="text-button" id="update-reload">Actualizar ahora</button>
+        </div>
         <main id="main" tabindex="-1"></main>
         <footer class="workspace-footer">
           <span>Un espacio para pensar con calma.</span>

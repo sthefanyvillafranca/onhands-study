@@ -511,6 +511,11 @@ html[data-atmosphere=dawn][data-contrast=true] .sidebar {
   flex-shrink: 0;
 }
 
+.update-notice {
+  border-color: var(--edge);
+  background: #ffffff14;
+}
+
 .startup {
   min-height: 100vh;
   display: grid;

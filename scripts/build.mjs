@@ -10,8 +10,14 @@ import {
   fileURLToPath
 } from 'node:url';
 import path from 'node:path';
+import {
+  versionOf,
+  stampImports,
+  stampStyles,
+  stampHtml
+} from './versioning.mjs';
 
-const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
+const root =path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const output = path.join(root, 'dist');
 if (path.dirname(output) !== root || path.basename(output) !== 'dist') throw new Error('Invalid build directory.');
 await rm(output, {
@@ -25,6 +31,35 @@ for (const item of ['index.html', 'src', 'assets']) await cp(path.join(root, ite
   recursive: true
 });
 await writeFile(path.join(output, '.nojekyll'), '');
+
+// Lo que se publica lleva la versión en su dirección, para que tras publicar el navegador
+// pida los archivos nuevos en lugar de reutilizar los que tenía guardados.
+const published = [{
+  name: 'index.html',
+  content: await readFile(path.join(root, 'index.html'))
+}];
+for (const folder of ['src', 'assets']) {
+  for (const entry of await readdir(path.join(root, folder), {
+      recursive: true,
+      withFileTypes: true
+    })) {
+    if (!entry.isFile()) continue;
+    const file = path.join(entry.parentPath, entry.name);
+    published.push({
+      name: path.relative(root, file).replaceAll('\\', '/'),
+      content: await readFile(file)
+    });
+  }
+}
+const version = versionOf(published);
+for (const file of published) {
+  const text = () => file.content.toString('utf8');
+  const stamped = file.name === 'index.html' ? stampHtml(text(), version) :
+    file.name.endsWith('.js') ? stampImports(text(), version) :
+    file.name.endsWith('.css') ? stampStyles(text(), version) : null;
+  if (stamped !== null) await writeFile(path.join(output, file.name), stamped, 'utf8');
+}
+await writeFile(path.join(output, 'version.json'), `${JSON.stringify({ version })}\n`, 'utf8');
 
 const imports = {};
 const files = (await readdir(path.join(root, 'src'), {
@@ -61,4 +96,4 @@ html = html
     );
 await writeFile(path.join(output, 'Onhands.html'), html, 'utf8');
 await writeFile(path.join(root, 'Onhands.html'), html, 'utf8');
-console.log('Web preparada en dist/. Edición portátil: Onhands.html.');
+console.log(`Web preparada en dist/ (versión ${version}). Edición portátil: Onhands.html.`);
