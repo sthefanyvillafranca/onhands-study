@@ -1,0 +1,311 @@
+import {
+  createBus
+} from './core/events.js';
+import {
+  createWorkspaceStore,
+  downloadJSON
+} from './core/storage.js';
+import {
+  createWorkspace,
+  normalizeWorkspace
+} from './core/workspace.js';
+import {
+  validDiagramCollection
+} from './core/diagrams.js';
+import {
+  GestureRules
+} from './motor/rules.js';
+import {
+  Camera,
+  drawHand
+} from './motor/camera.js';
+import {
+  renderShell
+} from './views/shell.js';
+import {
+  mountHome
+} from './views/home.js';
+import {
+  mountHope
+} from './views/hope.js';
+import {
+  mountDiagrams
+} from './views/diagrams.js';
+import {
+  mountFlashcards
+} from './views/flashcards.js';
+import {
+  mountBackup
+} from './views/backup.js';
+import {
+  createDialogs
+} from './views/dialogs.js';
+import {
+  icon,
+  toast
+} from './ui.js';
+
+const bus = createBus();
+const routes = {
+  home: 'Mi espacio',
+  diagrams: 'Diagramas',
+  flashcards: 'Flashcards',
+  backup: 'Tu copia',
+  hope: 'Hope'
+};
+let repository, loaded, loadError;
+try {
+  repository = createWorkspaceStore();
+  loaded = await repository.load();
+} catch (error) {
+  loadError = error;
+  repository = null;
+}
+const state = loaded ?? createWorkspace();
+renderShell(document.querySelector('#app'));
+const main = document.querySelector('#main');
+const rules = new GestureRules(bus, () => ({
+  width: innerWidth,
+  height: innerHeight
+}));
+const camera = new Camera(document.querySelector('#camera-video'), bus, rules);
+const canvas = document.querySelector('#camera-canvas');
+const cursors = [...document.querySelectorAll('#hand-cursors i')];
+let route = 'home',
+  dispose = () => {},
+  saveGeneration = 0,
+  unsaved = false;
+
+function saveStatus(phase, detail = '') {
+  document.querySelector('#save-status').textContent = {
+    saving: 'Guardando…',
+    saved: 'Guardado en este dispositivo',
+    error: 'Hay cambios sin guardar'
+  } [phase];
+  document.querySelector('#storage-warning').hidden = phase !== 'error';
+  document.querySelector('#storage-warning-text').textContent = detail;
+}
+
+async function writeSnapshot(next) {
+  const generation = ++saveGeneration;
+  unsaved = true;
+  saveStatus('saving');
+  try {
+    if (!repository) throw new Error(
+      'El navegador no pudo abrir el guardado local. Descarga una copia antes de cerrar y prueba a recargar la página.'
+      );
+    await repository.save(next);
+    if (generation === saveGeneration) {
+      unsaved = false;
+      saveStatus('saved');
+    }
+    return true;
+  } catch (error) {
+    if (generation === saveGeneration) {
+      const message = error.name === 'QuotaExceededError' ?
+        'No queda espacio para guardar. Descarga una copia antes de cerrar.' :
+        error.message || 'No se pudo guardar. Descarga una copia antes de cerrar.';
+      saveStatus('error', message);
+    }
+    return false;
+  }
+}
+
+function persist() {
+  return writeSnapshot(state);
+}
+
+function applyPreferences(save = true) {
+  for (const key of ['atmosphere', 'contrast', 'motion']) document.documentElement.dataset[key] = String(state
+    .preferences[key]);
+  if (save) void persist();
+}
+async function saveDiagrams(diagrams) {
+  if (!validDiagramCollection(diagrams) || !await writeSnapshot({
+      ...state,
+      diagrams
+    })) return false;
+  state.diagrams = diagrams;
+  return true;
+}
+async function restoreWorkspace(value) {
+  const next = normalizeWorkspace(value);
+  if (!await writeSnapshot(next)) return false;
+  Object.assign(state, next);
+  applyPreferences(false);
+  render();
+  return true;
+}
+
+function navigate(next) {
+  if (!routes[next]) next = 'home';
+  if (location.hash === `#/${next}`) render();
+  else location.hash = `/${next}`;
+}
+
+function menu(open) {
+  document.body.classList.toggle('menu-open', open);
+  document.querySelector('#mobile-menu').setAttribute('aria-expanded', String(open));
+  document.querySelector('#mobile-shade').hidden = !open;
+}
+
+function toggleCamera() {
+  if (['active', 'loading'].includes(camera.status)) camera.stop();
+  else void camera.start();
+}
+const dialogs = createDialogs({
+  state,
+  routes,
+  persist,
+  render,
+  navigate,
+  applyPreferences
+});
+
+function render() {
+  dispose();
+  dispose = () => {};
+  route = location.hash.replace(/^#\/?/, '').split('?')[0] || 'home';
+  if (!routes[route]) route = 'home';
+  document.body.dataset.route = route;
+  document.title = `${routes[route]} · Onhands`;
+  document.querySelector('#breadcrumb-current').textContent = routes[route];
+  document.querySelectorAll('[data-route]').forEach(link => {
+    if (link.dataset.route === route) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
+  menu(false);
+  if (route === 'home') mountHome(main, {
+    state,
+    navigate,
+    help: dialogs.help
+  });
+  else if (route === 'hope') mountHope(main, {
+    navigate
+  });
+  else if (route === 'diagrams') dispose = mountDiagrams(main, {
+    bus,
+    help: dialogs.help,
+    customDiagrams: state.diagrams,
+    saveDiagrams
+  });
+  else if (route === 'flashcards') dispose = mountFlashcards(main, {
+    bus,
+    state,
+    persist,
+    help: dialogs.help,
+    newCard: dialogs.newCard,
+    importCards: dialogs.importCards,
+    exportCards: () => downloadJSON(state.cards, 'onhands-tarjetas.json')
+  });
+  else if (route === 'backup') dispose = mountBackup(main, {
+    state,
+    restoreWorkspace
+  });
+  main.scrollTop = 0;
+  window.scrollTo({
+    top: 0,
+    behavior: 'instant'
+  });
+}
+
+bus.on('camera', ({
+  status,
+  message
+}) => {
+  const active = status === 'active',
+    loading = status === 'loading';
+  document.querySelector('#camera-label').textContent = active ? 'Tus manos, conectadas' : loading ?
+    'Conectando tus gestos…' : 'Tus manos, al mando';
+  document.querySelector('#camera-caption').textContent = active ? 'A la espera de tu mano' : loading ? message :
+    'Un gesto para acercarte. Otro para descubrir.';
+  document.querySelector('#camera-toggle').innerHTML =
+    `${icon(active || loading ? 'off' : 'camera')}<span>${active || loading ? 'Apagar cámara' : 'Activar cámara'}</span>`;
+  document.querySelector('#camera-preview').hidden = !active;
+  document.querySelector('#input-mode').innerHTML =
+    `${icon(active ? 'hand' : 'key')} ${active ? 'Gestos conectados' : 'Ratón y teclado'}`;
+  document.querySelector('#input-mode').classList.toggle('connected', active);
+  if (status === 'error') toast(message);
+  if (!active) cursors.forEach(cursor => {
+    cursor.style.display = 'none';
+  });
+});
+bus.on('hands', ({
+  points,
+  label
+}) => {
+  cursors.forEach((cursor, index) => {
+    const point = points[index];
+    cursor.style.display = point ? 'block' : 'none';
+    if (point) {
+      cursor.style.transform = `translate(${point.x}px,${point.y}px)`;
+      cursor.classList.toggle('pinched', point.pinched);
+    }
+  });
+  if (camera.status === 'active') document.querySelector('#camera-caption').textContent = label;
+});
+bus.on('landmarks', ({
+  hands
+}) => drawHand(canvas.getContext('2d'), hands, canvas.width, canvas.height));
+
+document.querySelector('#camera-toggle').onclick = toggleCamera;
+document.querySelector('#help-button').onclick = dialogs.help;
+document.querySelector('#settings-button').onclick = dialogs.settings;
+document.querySelector('#search-button').onclick = dialogs.search;
+document.querySelector('#storage-backup').onclick = () => navigate('backup');
+document.querySelector('#mobile-menu').onclick = () => menu(!document.body.classList.contains('menu-open'));
+document.querySelector('#mobile-shade').onclick = () => menu(false);
+document.querySelector('#ambience-button').onclick = () => {
+  const themes = ['dawn', 'forest', 'night'];
+  state.preferences.atmosphere = themes[(themes.indexOf(state.preferences.atmosphere) + 1) % themes.length];
+  applyPreferences();
+};
+document.querySelector('.skip-link').onclick = event => {
+  event.preventDefault();
+  main.focus();
+};
+addEventListener('hashchange', render);
+addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    if (!document.querySelector('dialog[open]')) dialogs.search();
+    return;
+  }
+  if (event.key === 'Escape') {
+    document.body.classList.remove('focus-mode');
+    menu(false);
+  }
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]') ||
+    event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+  if (event.key === '?') {
+    event.preventDefault();
+    dialogs.help();
+  }
+  if (event.key === ' ' && !event.target.closest('button,a')) {
+    event.preventDefault();
+    bus.emit('palm');
+  }
+  if (route === 'flashcards' && ['ArrowLeft', 'ArrowRight'].includes(event.key)) {
+    event.preventDefault();
+    bus.emit('swipe', {
+      direction: event.key === 'ArrowRight' ? 'right' : 'left'
+    });
+  }
+  if (event.key.toLowerCase() === 'r') bus.emit('fist');
+});
+addEventListener('beforeunload', event => {
+  if (!unsaved) return;
+  event.preventDefault();
+  event.returnValue = '';
+});
+addEventListener('pagehide', () => camera.stop());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) rules.reset();
+});
+applyPreferences(false);
+render();
+if (loadError) saveStatus('error',
+  'No se pudo abrir tu guardado. Puedes estudiar en esta sesión y descargar una copia; recarga para volver a intentar abrirlo.'
+  );
+else if (!loaded) void persist();
+else saveStatus('saved');

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+coverage/
+backups/
+*.local.json
+Onhands.html
+onhands-copia*.json
+onhands-tarjetas*.json
+onhands-diagrama*.json

@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="es" data-atmosphere="dawn">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#9b7889">
+  <meta name="description" content="Un espacio para aprender, conectar ideas y pensar con las manos.">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Onhands · Piensa con las manos</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./src/styles.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Saltar al contenido</a>
+  <div class="atmosphere" aria-hidden="true">
+    <div class="sun-glow"></div>
+    <div class="ridge ridge-back"></div>
+    <div class="ridge ridge-front"></div>
+  </div>
+  <div id="app">
+    <div class="startup" role="status">Abriendo tu espacio…</div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="hand-cursors" aria-hidden="true"><i></i><i></i></div>
+  <noscript>
+    <div class="noscript">Onhands necesita JavaScript para abrir tu espacio de estudio.</div>
+  </noscript>
+</body>
+
+</html>
