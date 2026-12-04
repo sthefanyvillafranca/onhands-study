@@ -26,7 +26,28 @@ export function validGoals(list) {
         LIMITS.message) && GOAL_COLORS.includes(goal.color) && isDay(goal.created) && (goal.achieved === null ||
         isDay(goal.achieved)) && Array.isArray(goal.steps) && goal.steps.length <= MAX_STEPS && goal.steps.every(
         step => step && text(step.text, LIMITS.step, true) && typeof step.done === 'boolean') && (goal.topic ===
-        undefined || goal.topic === null || text(goal.topic, LIMITS.area, true)));
+        undefined || goal.topic === null || text(goal.topic, LIMITS.area, true)) && (goal.links === undefined ||
+        validLinks(goal.links, goal.id)));
+}
+
+// Las postales unidas a mano: identificadores de otras postales, sin repetir ni la propia.
+function validLinks(links, id) {
+  return Array.isArray(links) && links.length < MAX_GOALS && new Set(links).size === links.length && links.every(item =>
+    text(item, 80, true) && item !== id);
+}
+
+function readLinks(value, id, previous = []) {
+  if (!Array.isArray(value)) return [...previous];
+  return [...new Set(value.filter(item => typeof item === 'string' && item.trim() && item !== id))].slice(0, MAX_GOALS -
+    1);
+}
+
+// Romper una postal también la desata de las que estaban unidas a ella.
+export function removeGoal(goals, id) {
+  return goals.filter(goal => goal.id !== id).map(goal => goal.links?.includes(id) ? {
+    ...goal,
+    links: goal.links.filter(item => item !== id)
+  } : goal);
 }
 
 export function normalizeGoal(goal) {
@@ -44,7 +65,8 @@ export function normalizeGoal(goal) {
     })),
     created: goal.created,
     achieved: goal.achieved,
-    topic: goal.topic ?? null
+    topic: goal.topic ?? null,
+    links: [...(goal.links ?? [])]
   };
 }
 
@@ -82,6 +104,7 @@ export function createGoal(fields, id, day) {
   return {
     id,
     ...readFields(fields),
+    links: readLinks(fields.links, id),
     created: day,
     achieved: null
   };
@@ -90,7 +113,8 @@ export function createGoal(fields, id, day) {
 export function updateGoal(goal, fields) {
   return {
     ...goal,
-    ...readFields(fields, goal)
+    ...readFields(fields, goal),
+    links: readLinks(fields.links, goal.id, goal.links ?? [])
   };
 }
 

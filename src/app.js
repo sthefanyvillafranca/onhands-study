@@ -194,7 +194,8 @@ function render() {
   });
   else if (route === 'hope') dispose = mountHope(main, {
     state,
-    persist
+    persist,
+    bus
   });
   else if (route === 'diagrams') dispose = mountDiagrams(main, {
     bus,

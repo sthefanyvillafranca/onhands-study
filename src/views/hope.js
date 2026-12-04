@@ -22,8 +22,15 @@ import {
   goalProgress,
   sortGoals,
   countdown,
-  formatDay
+  formatDay,
+  removeGoal
 } from '../core/goals.js';
+import {
+  mountConstellation
+} from './constellation.js';
+
+// La vista elegida (postales o constelación) se recuerda al volver a Hope.
+let lastView = 'cards';
 
 const KIND_NAMES = {
   estudio: 'Estudios',
@@ -39,9 +46,12 @@ const COLOR_NAMES = {
 // Hope: metas escritas como postales que te envías desde el futuro.
 export function mountHope(main, {
   state,
-  persist
+  persist,
+  bus
 }) {
   let tab = 'pending',
+    view = lastView,
+    sky = null,
     dialog;
   const abort = new AbortController();
 
@@ -57,13 +67,19 @@ export function mountHope(main, {
       </div>
     </div>
     <div class="goal-toolbar">
-      <div class="segmented" role="tablist" aria-label="Postales">
+      <div class="segmented" role="tablist" aria-label="Postales" id="goal-tabs">
         <button role="tab" data-tab="pending" id="tab-pending"></button>
         <button role="tab" data-tab="achieved" id="tab-achieved"></button>
       </div>
+      <div class="segmented" aria-label="Cómo ver tus metas">
+        <button data-view="cards" aria-pressed="false">${icon('cards')} Postales</button>
+        <button data-view="sky" aria-pressed="false">${icon('spark')} Constelación</button>
+      </div>
     </div>
-    <div class="postcards" id="postcards" role="tabpanel"></div>`;
+    <div class="postcards" id="postcards" role="tabpanel"></div>
+    <div id="hope-sky" hidden></div>`;
   const list = main.querySelector('#postcards');
+  const skyHost = main.querySelector('#hope-sky');
 
   // Si la postal sigue un tema, muestra cuánto llevas consolidado y lleva a repasarlo.
   function topicChip(topic) {
@@ -122,6 +138,24 @@ export function mountHope(main, {
   }
 
   function render() {
+    main.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset
+      .view === view)));
+    const inSky = view === 'sky';
+    list.hidden = inSky;
+    main.querySelector('#goal-tabs').hidden = inSky;
+    skyHost.hidden = !inSky;
+    if (inSky) {
+      if (sky) sky.update();
+      else sky = mountConstellation(skyHost, {
+        state,
+        bus,
+        onOpen: openPostcard,
+        onNew: () => form()
+      });
+      return;
+    }
+    sky?.dispose();
+    sky = null;
     const day = localDay();
     const sorted = sortGoals(state.goals);
     main.querySelector('#tab-pending').textContent = `En camino · ${sorted.pending.length}`;
@@ -171,6 +205,7 @@ export function mountHope(main, {
             ${[...new Set([...topicsOf(state.cards).map(item => item.name), ...(goal?.topic ? [goal.topic] : [])])].map(name => `<option value="${esc(name)}" ${goal?.topic === name ? 'selected' : ''}>${esc(name)}</option>`).join('')}
           </select>
         </label>
+        ${state.goals.some(item => item.id !== goal?.id) ? `<fieldset class="choice-field goal-links"><legend>Unida a <span class="tiny">Opcional · aparecerán enlazadas en la constelación</span></legend>${state.goals.filter(item => item.id !== goal?.id).map(item => `<label class="choice-pill"><input type="checkbox" name="links" value="${esc(item.id)}" ${goal?.links?.includes(item.id) || item.links?.includes(goal?.id) ? 'checked' : ''}> ${esc(item.title)}</label>`).join('')}</fieldset>` : ''}
         <label class="form-field">Escríbete unas líneas <span class="tiny">Como si ya hubieras llegado</span><textarea name="message" rows="3" maxlength="400" placeholder="Lo conseguiste. ¿Te acuerdas de cuando parecía tan lejos?">${value('message')}</textarea></label>
         <label class="form-field">Paradas del camino <span class="tiny">Una por línea, hasta ${MAX_STEPS}</span><textarea name="steps" rows="3" maxlength="800" placeholder="Hacer el esquema del tema 1&#10;Resolver los exámenes de otros años">${esc((goal?.steps ?? []).map(step => step.text).join('\n'))}</textarea></label>
         <fieldset class="choice-field"><legend>Color del papel</legend>${GOAL_COLORS.map(name => `<label class="swatch-option"><input type="radio" name="color" value="${name}" ${name === color ? 'checked' : ''}><span class="swatch ${name}" title="${COLOR_NAMES[name]}"></span><span class="sr-only">${COLOR_NAMES[name]}</span></label>`).join('')}</fieldset>
@@ -182,9 +217,17 @@ export function mountHope(main, {
     const current = dialog;
     current.querySelector('form').onsubmit = event => {
       event.preventDefault();
-      const fields = Object.fromEntries(new FormData(event.target));
+      const data = new FormData(event.target);
+      const fields = {
+        ...Object.fromEntries(data),
+        links: data.getAll('links')
+      };
       try {
-        if (goal) state.goals = state.goals.map(item => item.id === goal.id ? updateGoal(item, fields) : item);
+        // Un lazo hecho a mano vale en los dos sentidos: al quitarlo aquí, se quita también de la otra.
+        if (goal) state.goals = state.goals.map(item => item.id === goal.id ? updateGoal(item, fields) : item.links?.includes(goal.id) && !fields.links.includes(item.id) ? {
+          ...item,
+          links: item.links.filter(other => other !== goal.id)
+        } : item);
         else {
           state.goals = [...state.goals, createGoal(fields, crypto.randomUUID(), localDay())];
           tab = 'pending';
@@ -205,7 +248,7 @@ export function mountHope(main, {
         remove.innerHTML = `${icon('trash')} Sí, romperla para siempre`;
         return;
       }
-      state.goals = state.goals.filter(item => item.id !== goal.id);
+      state.goals = removeGoal(state.goals, goal.id);
       void persist();
       current.close();
       render();
@@ -222,15 +265,27 @@ export function mountHope(main, {
   }, {
     signal: abort.signal
   }));
-  list.addEventListener('click', event => {
-    if (event.target.closest('[data-new]')) {
-      form();
-      return;
-    }
+  // Abrir una postal desde la constelación: la misma postal, dentro de un diálogo.
+  function openPostcard(id) {
+    const goal = state.goals.find(item => item.id === id);
+    if (!goal) return;
+    dialog = openDialog('Tu postal', `<div class="postcard-dialog-body">${postcard(goal, localDay())}</div>`, 'postcard-dialog');
+    const current = dialog;
+    const body = current.querySelector('.postcard-dialog-body');
+    body.addEventListener('click', event => {
+      handleAction(event);
+      // Si la postal sigue abierta (marcar una parada, sellarla), se vuelve a dibujar.
+      const updated = state.goals.find(item => item.id === id);
+      if (current.open && body.isConnected && updated) body.innerHTML = postcard(updated, localDay());
+    });
+  }
+
+  function handleAction(event) {
     const study = event.target.closest('[data-study-topic]');
     if (study) {
       state.study.topic = study.dataset.studyTopic;
       void persist();
+      if (dialog?.open) dialog.close();
       location.hash = '#/flashcards';
       return;
     }
@@ -245,12 +300,24 @@ export function mountHope(main, {
       replace(setAchieved(goal, done ? localDay() : null));
       toast(done ? 'Sellada. Lo que te escribiste ya es verdad.' : 'La postal vuelve al camino.');
     }
+  }
+
+  list.addEventListener('click', event => {
+    if (event.target.closest('[data-new]')) form();
+    else handleAction(event);
   }, {
     signal: abort.signal
   });
+  main.querySelectorAll('[data-view]').forEach(button => button.addEventListener('click', () => {
+    view = lastView = button.dataset.view;
+    render();
+  }, {
+    signal: abort.signal
+  }));
   render();
   return () => {
     abort.abort();
+    sky?.dispose();
     if (dialog?.open) dialog.close();
   };
 }

@@ -21,7 +21,7 @@ La interfaz utiliza cristal esmerilado, un ambiente de atardecer y movimiento su
 | Editor de mapas | Crear mapas propios: añadir ideas, arrastrarlas, conectarlas con flechas y texto, y escribir su explicación. Deshacer y rehacer con Ctrl+Z y Ctrl+Mayús+Z. Se guarda solo. |
 | Contenido propio | Importar PNG, JPG, WebP o mapas JSON; crear, editar, eliminar e importar flashcards, organizadas por temas. |
 | Repaso | Repetición espaciada: cada día aparecen los repasos pendientes y hasta 10 tarjetas nuevas. |
-| Hope | Metas de estudio y de proyectos escritas como postales: destino, fecha, unas líneas para tu yo futuro y paradas del camino. Al cumplirlas quedan selladas. |
+| Hope | Metas de estudio y de proyectos escritas como postales: destino, fecha, unas líneas para tu yo futuro y paradas del camino. Al cumplirlas quedan selladas. También se ven como una constelación que se recorre con gestos. |
 | Tu copia | Descargar y restaurar materiales, progreso, postales y preferencias. |
 | Gestos opcionales | Mover con un pinch, ampliar con dos manos y revelar con la palma. |
 
@@ -50,6 +50,21 @@ El formulario muestra una vista previa de las dos caras mientras escribes.
 - **Del mapa a la tarjeta.** Al elegir una idea de un mapa aparece **Crear tarjeta de esta idea**: el formulario llega relleno con la idea como pregunta y su explicación como respuesta, en el tema que encaja con el mapa. La idea muestra cuántas tarjetas salen de ella.
 - **De la tarjeta al mapa.** Una tarjeta nacida de una idea muestra **Ver «…» en su mapa**, que abre ese mapa acercado a la idea. Si el mapa o la idea se borran, el enlace desaparece sin más.
 - **Postales que siguen un tema.** Una postal de Hope puede seguir un tema de tarjetas: muestra cuántas llevas consolidadas y, al pulsarlo, abre su repaso.
+
+### Hope como constelación
+
+En Hope, **Constelación** muestra cada postal como una estrella sobre un cielo nocturno. Brilla más cuanto más cerca está su meta (sus paradas o el tema que sigue) y las cumplidas llevan un anillo. Dos postales quedan unidas si siguen el mismo tema de tarjetas, si sus fechas caen a menos de 30 días, si comparten «Dónde» o si las uniste a mano en el formulario («Unida a»). Cada motivo tiene su trazo, explicado en la leyenda.
+
+Para viajar:
+
+| | Ratón y teclado | Manos |
+| --- | --- | --- |
+| Ir a la estrella vecina | Clic, o las flechas (prefieren las estrellas unidas) | Deslizar la mano a un lado |
+| Leer su postal | Intro o Espacio | Abrir la palma |
+| Ver todo el cielo | Esc o R | Cerrar el puño |
+| Moverse y acercarse | Arrastrar y rueda | Un pinch, y dos para el zoom |
+
+El panel lateral muestra la postal elegida, sus datos y las estrellas a las que está unida, con el motivo de cada lazo. Las reglas de los lazos y la disposición del cielo están en `src/core/constellation.js`.
 
 ### Importar un temario
 

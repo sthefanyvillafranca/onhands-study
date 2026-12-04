@@ -17,6 +17,7 @@ Lo que falta, en el orden previsto. Cada punto se hace y se prueba por separado.
 - Ambientes como variables: lo que cambia entre atardecer, bosque, noche y contraste está en `src/styles/tokens.css`.
 - Importar un temario completo: sus flashcards, ejercicios y glosario como tarjetas, y un mapa por módulo.
 - Progreso: racha, respuestas por día, acierto, repasos que vienen y resumen por tema.
+- Hope como constelación: las postales son estrellas unidas por tema, fechas cercanas, lugar o a mano, y se viaja entre ellas con el ratón, el teclado o los gestos.
 - Editor de mapas completo: deshacer y rehacer (Ctrl+Z, Ctrl+Mayús+Z), flechas con sentido y texto en las conexiones; los temarios importados conservan las suyas.
 - Herramientas conectadas: crear una tarjeta desde una idea de un mapa (y volver a la idea desde la tarjeta) y postales que siguen el avance de un tema.
 - Tarjetas ricas: fórmulas (TeX dibujado con MathML, sin bibliotecas), tarjetas de rellenar el hueco e imágenes elegidas o pegadas, con vista previa al escribir.
@@ -24,21 +25,17 @@ Lo que falta, en el orden previsto. Cada punto se hace y se prueba por separado.
 
 ## Pendiente
 
-Para estudiar mejor:
-
-1. **Hope como constelación.** Las postales relacionadas (por tema, por fecha o por sus paradas) se ven como nodos de una red, al estilo de un mapa de estrellas, y se recorre saltando de una a otra con gestos: un pinch para moverse, la palma para abrir una postal y deslizar para pasar a la vecina. Referencias guardadas: árbol de partículas con paneles de datos y el catálogo de formas de red (radial, rizoma, ramificación).
-
 Para usarlo a diario:
 
-2. **Pegar tarjetas en bloque.** Escribir o pegar varias de una vez (una línea por pregunta y respuesta), además de importar archivos.
-3. **Móvil.** Instalable, uso sin conexión y zoom con dos dedos en los diagramas.
-4. **Recordatorio de repaso.**
-5. **Sincronizar entre dispositivos.** Necesita servidor y cuentas; decidir antes si compensa.
+1. **Pegar tarjetas en bloque.** Escribir o pegar varias de una vez (una línea por pregunta y respuesta), además de importar archivos.
+2. **Móvil.** Instalable, uso sin conexión y zoom con dos dedos en los diagramas.
+3. **Recordatorio de repaso.**
+4. **Sincronizar entre dispositivos.** Necesita servidor y cuentas; decidir antes si compensa.
 
 Por dentro:
 
-6. **Guardado más ligero.** Cada respuesta reescribe todo el espacio, imágenes incluidas.
-7. **Pruebas de la interfaz** y revisión de accesibilidad con lector de pantalla.
+5. **Guardado más ligero.** Cada respuesta reescribe todo el espacio, imágenes incluidas.
+6. **Pruebas de la interfaz** y revisión de accesibilidad con lector de pantalla.
 
 ## Decisiones
 
