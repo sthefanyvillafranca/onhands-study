@@ -15,11 +15,29 @@ Lo que falta, en el orden previsto. Cada punto se hace y se prueba por separado.
 - Portada para tu día: el banner dice lo que toca hoy y un panel abre el repaso de cada tema.
 - Hope: metas de estudio y de proyectos como postales, con paradas, sello de cumplida y copia de seguridad.
 - Ambientes como variables: lo que cambia entre atardecer, bosque, noche y contraste está en `src/styles/tokens.css`.
+- Importar un temario completo: sus flashcards, ejercicios y glosario como tarjetas, y un mapa por módulo.
+- Progreso: racha, respuestas por día, acierto, repasos que vienen y resumen por tema.
 - Ambiente de atardecer, banner con imagen y vidrio con bordes de luz.
 
 ## Pendiente
 
-1. **Tu material.** Sustituir las tarjetas de ejemplo por un punto de partida propio.
+Para estudiar mejor:
+
+1. **Tarjetas más ricas.** Imágenes, fórmulas bien compuestas y tarjetas de «rellenar el hueco».
+2. **Herramientas conectadas.** Crear tarjetas desde una idea de un mapa y ligar una postal a un tema para ver su avance.
+3. **Editor de mapas más completo.** Deshacer, flechas con dirección y texto en las conexiones (los diagramas de un temario traen esas etiquetas y hoy se pierden al importar).
+
+Para usarlo a diario:
+
+4. **Pegar tarjetas en bloque.** Escribir o pegar varias de una vez (una línea por pregunta y respuesta), además de importar archivos.
+5. **Móvil.** Instalable, uso sin conexión y zoom con dos dedos en los diagramas.
+6. **Recordatorio de repaso.**
+7. **Sincronizar entre dispositivos.** Necesita servidor y cuentas; decidir antes si compensa.
+
+Por dentro:
+
+8. **Guardado más ligero.** Cada respuesta reescribe todo el espacio, imágenes incluidas.
+9. **Pruebas de la interfaz** y revisión de accesibilidad con lector de pantalla.
 
 ## Decisiones
 

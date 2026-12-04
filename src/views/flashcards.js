@@ -4,6 +4,12 @@ import {
   toast
 } from '../ui.js';
 import {
+  recordAnswer
+} from '../core/stats.js';
+import {
+  mountStats
+} from './stats.js';
+import {
   NEW_PER_DAY,
   localDay,
   planDay,
@@ -34,6 +40,7 @@ export function mountFlashcards(container, {
 }) {
   let tab = lastTab,
     session = null,
+    historyBefore = null,
     busy = false,
     disposed = false,
     timeout, filter = '';
@@ -63,6 +70,7 @@ export function mountFlashcards(container, {
       <div class="segmented study-tabs" role="tablist" aria-label="Vista de flashcards">
         <button role="tab" data-tab="study" id="tab-study">Estudiar</button>
         <button role="tab" data-tab="cards" id="tab-cards">Mis tarjetas</button>
+        <button role="tab" data-tab="stats" id="tab-stats">Progreso</button>
       </div>
       <div class="study-tools">
         <button class="icon-button" id="import-cards" aria-label="Importar tarjetas" title="Importar JSON">${icon('upload')}</button>
@@ -80,7 +88,8 @@ export function mountFlashcards(container, {
     <div class="cards-panel" id="cards-panel" role="tabpanel" aria-labelledby="tab-cards" hidden>
       <label class="command-input cards-filter">${icon('search')}<input id="cards-filter" placeholder="Busca en tus tarjetas…" autocomplete="off" maxlength="100" aria-label="Buscar en tus tarjetas"></label>
       <div id="cards-list"></div>
-    </div>`;
+    </div>
+    <div class="stats-panel" id="stats-panel" role="tabpanel" aria-labelledby="tab-stats" hidden></div>`;
 
   function begin(mode = 'due', extraNew = 0) {
     const queue = mode === 'free' ? scope().map(card => card.id) : planDay(state.cards, state.progress, localDay(), {
@@ -219,8 +228,12 @@ export function mountFlashcards(container, {
       .tab === tab)));
     $('#study-panel').hidden = tab !== 'study';
     $('#cards-panel').hidden = tab !== 'cards';
+    $('#stats-panel').hidden = tab !== 'stats';
+    // El progreso resume todo tu estudio: ahí el selector de tema no aplica.
+    $('.topic-select').hidden = tab === 'stats';
     if (tab === 'study') renderStudy();
-    else renderCards();
+    else if (tab === 'cards') renderCards();
+    else mountStats($('#stats-panel'), state);
   }
 
   function reveal() {
@@ -242,7 +255,14 @@ export function mountFlashcards(container, {
     });
     timeout = setTimeout(() => {
       if (disposed) return;
-      const next = gradeCard(session, state.progress, value, localDay());
+      const day = localDay();
+      const id = session.queue[0];
+      const next = gradeCard(session, state.progress, value, day);
+      // La práctica libre no cuenta: las estadísticas reflejan el repaso real.
+      if (session.mode === 'due') {
+        historyBefore = state.history;
+        state.history = recordAnswer(state.history, day, value, !state.progress[id]);
+      } else historyBefore = null;
       session = next.session;
       state.progress = next.progress;
       void persist();
@@ -256,6 +276,8 @@ export function mountFlashcards(container, {
     const previous = undoGrade(session, state.progress);
     session = previous.session;
     state.progress = previous.progress;
+    if (historyBefore) state.history = historyBefore;
+    historyBefore = null;
     void persist();
     render();
   }

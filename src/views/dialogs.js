@@ -9,8 +9,19 @@ import {
 } from '../core/study.js';
 import {
   MAX_CARDS,
+  cards as examples,
   validateCards
 } from '../data/content.js';
+import {
+  isSyllabus,
+  cardsFromSyllabus,
+  cardsFromList,
+  diagramsFromSyllabus
+} from '../core/syllabus.js';
+import {
+  MAX_CUSTOM_DIAGRAMS,
+  validDiagramCollection
+} from '../core/diagrams.js';
 
 export function createDialogs({
   state,
@@ -197,13 +208,20 @@ export function createDialogs({
     };
   }
 
+  // Importar añade tarjetas: acepta una lista de tarjetas o un temario completo, del que salen
+  // también los mapas de cada módulo. Nunca pisa una tarjeta existente ni su calendario.
   function importCards() {
+    const exampleIds = new Set(examples.map(card => card.id));
     const d = openDialog('Trae tus propias tarjetas.', `
-      <p>Importa un JSON con una lista de tarjetas. Cada una necesita <code>topic</code>, <code>question</code> y <code>answer</code>; <code>code</code> es opcional.</p>
+      <p>Elige un archivo JSON: una lista de tarjetas (<code>topic</code>, <code>question</code>, <code>answer</code> y, si quieres, <code>code</code>) o un temario completo con módulos y lecciones.</p>
       <p class="tiny">Se añaden a tu colección. Las tarjetas que ya tienes y su calendario se conservan.</p>
-      <label class="form-field">Archivo de tarjetas<input type="file" id="cards-file" accept=".json,application/json"></label>
+      <label class="form-field">Archivo<input type="file" id="cards-file" accept=".json,application/json"></label>
       <p id="import-message" role="status"></p>
+      <div id="import-options"></div>
       <div class="modal-actions"><button class="button primary" id="confirm-import" disabled>Añadir tarjetas</button></div>`);
+    const message = d.querySelector('#import-message');
+    const options = d.querySelector('#import-options');
+    const confirm = d.querySelector('#confirm-import');
     let pending = null,
       importVersion = 0;
     d.addEventListener('close', () => {
@@ -214,54 +232,78 @@ export function createDialogs({
     d.querySelector('input').onchange = async event => {
       const version = ++importVersion;
       pending = null;
-      d.querySelector('#confirm-import').disabled = true;
+      confirm.disabled = true;
+      options.innerHTML = '';
       try {
         const file = event.target.files[0];
         if (!file) return;
         if (file.size > 3 * 1024 * 1024) throw new Error('El archivo debe pesar menos de 3 MB.');
         const data = JSON.parse(await file.text());
-        const list = Array.isArray(data) ? data.map(item => item && typeof item === 'object' ? {
-          ...item,
-          id: typeof item.id === 'string' && item.id.trim() ? item.id : crypto.randomUUID()
-        } : item) : data;
-        if (!validateCards(list)) throw new Error(
+        const syllabus = isSyllabus(data);
+        const source = syllabus ? cardsFromSyllabus(data) : {
+          cards: cardsFromList(data, () => crypto.randomUUID())
+        };
+        if (!validateCards(source.cards)) throw new Error(
           `Revisa el formato: entre 1 y ${MAX_CARDS} tarjetas, con tema, pregunta y respuesta completos.`);
-        if (state.cards.length + list.length > MAX_CARDS) throw new Error(
-          `Tu espacio admite hasta ${MAX_CARDS} tarjetas y ya tienes ${state.cards.length}. Este archivo trae ${list.length}.`);
         if (version !== importVersion || !d.open) return;
-        // Un identificador que ya existe recibe uno nuevo: importar nunca pisa una tarjeta ni su progreso.
         const taken = new Set(state.cards.map(card => card.id));
-        pending = list.map(({
-          id,
-          topic,
-          question,
-          answer,
-          code
-        }) => ({
-          id: taken.has(id) ? crypto.randomUUID() : id,
-          topic: topic.trim(),
-          question: question.trim(),
-          answer: answer.trim(),
-          ...(code ? {
-            code
-          } : {})
-        }));
-        d.querySelector('#import-message').textContent =
-          `${pending.length} tarjetas listas en ${topicsOf(pending).length} temas.`;
-        d.querySelector('#confirm-import').disabled = false;
+        // De un temario ya importado solo entra lo nuevo; en una lista suelta, un identificador
+        // repetido recibe otro para no confundirse con la tarjeta existente.
+        const cards = syllabus ? source.cards.filter(card => !taken.has(card.id)) : source.cards.map(card => taken.has(
+          card.id) ? {
+          ...card,
+          id: crypto.randomUUID()
+        } : card);
+        const titles = new Set(state.diagrams.map(diagram => diagram.title));
+        const maps = syllabus ? diagramsFromSyllabus(data, () => crypto.randomUUID()).filter(diagram => !titles.has(
+          diagram.title)) : [];
+        const leftovers = state.cards.filter(card => exampleIds.has(card.id));
+        if (!cards.length && !maps.length) throw new Error('Ya tienes todo lo que trae este archivo.');
+        pending = {
+          cards,
+          maps,
+          leftovers
+        };
+        const parts = syllabus ?
+          `${source.counts.flashcards} del temario, ${source.counts.exercises} ejercicios y ${source.counts.glossary} términos del glosario` :
+          `${topicsOf(cards).length} temas`;
+        message.textContent = `${cards.length} tarjetas nuevas (${parts}).`;
+        options.innerHTML = `
+          ${maps.length ? `<label class="restore-consent"><input type="checkbox" id="import-maps" checked> Añadir también ${maps.length} mapas a Diagramas, uno por módulo.</label>` : ''}
+          ${leftovers.length ? `<label class="restore-consent"><input type="checkbox" id="drop-examples" checked> Quitar las ${leftovers.length} tarjetas de ejemplo.</label>` : ''}`;
+        confirm.disabled = false;
       } catch (error) {
         if (version !== importVersion || !d.open) return;
-        d.querySelector('#import-message').textContent = error instanceof SyntaxError ?
-          'El archivo no contiene JSON válido.' : error.message;
+        message.textContent = error instanceof SyntaxError ? 'El archivo no contiene JSON válido.' : error.message;
       }
     };
-    d.querySelector('#confirm-import').onclick = () => {
+    confirm.onclick = () => {
       if (!pending) return;
-      state.cards = [...state.cards, ...pending];
+      const dropExamples = Boolean(d.querySelector('#drop-examples')?.checked);
+      const withMaps = Boolean(d.querySelector('#import-maps')?.checked);
+      const kept = dropExamples ? state.cards.filter(card => !exampleIds.has(card.id)) : state.cards;
+      if (kept.length + pending.cards.length > MAX_CARDS) {
+        message.textContent =
+          `Tu espacio admite hasta ${MAX_CARDS} tarjetas: tendrías ${kept.length + pending.cards.length}. Elimina algún tema antes.`;
+        return;
+      }
+      const maps = withMaps ? pending.maps.slice(0, Math.max(0, MAX_CUSTOM_DIAGRAMS - state.diagrams.length)) : [];
+      const diagrams = [...state.diagrams, ...maps];
+      if (maps.length && !validDiagramCollection(diagrams)) {
+        message.textContent = 'Los mapas de este archivo no se pudieron leer. Desmarca la casilla para importar solo las tarjetas.';
+        return;
+      }
+      if (dropExamples) {
+        state.progress = Object.fromEntries(Object.entries(state.progress).filter(([id]) => !exampleIds.has(id)));
+        if (!kept.some(card => card.topic === state.study.topic)) state.study.topic = null;
+      }
+      state.cards = [...kept, ...pending.cards];
+      state.diagrams = diagrams;
       void persist();
       d.close();
       render();
-      toast(`${pending.length} tarjetas añadidas.`);
+      const skipped = withMaps ? pending.maps.length - maps.length : 0;
+      toast(`${pending.cards.length} tarjetas añadidas${maps.length ? ` y ${maps.length} mapas` : ''}.${skipped ? ` ${skipped} mapas no cabían: el límite es ${MAX_CUSTOM_DIAGRAMS}.` : ''}`);
     };
   }
 

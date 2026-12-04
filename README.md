@@ -35,6 +35,16 @@ El ratón y el teclado permiten usar las herramientas sin activar la cámara. La
 - **Deshacer** (tecla `Z`) recupera la última respuesta si te equivocaste al marcarla.
 - La **práctica libre** recorre un tema entero sin mover el calendario, útil antes de un examen.
 - Importar tarjetas las añade a tu colección; no sustituye las que tienes ni su calendario.
+- La pestaña **Progreso** muestra la racha, las respuestas de las dos últimas semanas, el acierto de los últimos 30 días, los repasos ya programados y un resumen por tema. Cuenta el repaso real, no la práctica libre, y empieza a registrar desde esta versión.
+
+### Importar un temario
+
+Además de una lista de tarjetas (`topic`, `question`, `answer`, `code`; también se aceptan las claves cortas `tema`, `p`, `r`, `c`), **Importar** admite un temario completo: un JSON con `modulos[]`, cada uno con `lecciones[]` (que traen `flashcards` y `ejercicios`), un `diagrama` opcional y un `glosario` general. De él salen:
+
+- una tarjeta por flashcard, por ejercicio de tipo `predice` o `explica` y por término del glosario, agrupadas por módulo;
+- un mapa por módulo, con sus ideas ya colocadas.
+
+Volver a importar el mismo temario solo añade lo que falte. El contenido se queda en tu navegador: no forma parte de este repositorio.
 
 Las reglas están en `src/core/study.js` y sus pruebas en `tests/study.test.js`.
 
@@ -84,7 +94,7 @@ La compilación genera `dist/` para alojamiento estático y `Onhands.html` como 
 - `src/styles/`: un archivo por zona (`tokens`, `base`, `atmosphere`, `shell`, `home`, `diagrams`, `flashcards`, `pages`, `dialogs`). Se enlazan en ese orden desde `index.html`; dentro de cada uno van primero las reglas generales y al final las adaptaciones por anchura.
 - Ambientes: las reglas no escriben colores de un ambiente concreto. Usan variables (`var(--glass-background)`, por ejemplo) y `tokens.css` decide su valor en cada ambiente y en modo contraste. Para retocar o añadir un ambiente basta con ese archivo.
 - `scripts/`: servidor local, comprobaciones y compilación.
-- `tests/`: reglas de estudio y repetición espaciada, edición de mapas, importación, copias, migración y conflictos de guardado.
+- `tests/`: reglas de estudio y repetición espaciada, estadísticas, importación de temarios, edición de mapas, postales, copias, migración y conflictos de guardado.
 
 Las vistas reciben sus dependencias y escuchan acciones mediante un bus. La persistencia guarda una instantánea validada en una transacción. Los archivos importados tienen límites y su contenido textual se representa escapado.
 
