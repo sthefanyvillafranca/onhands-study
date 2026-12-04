@@ -3,40 +3,73 @@ import {
 } from '../data/content.js';
 import {
   icon,
-  handArt
+  handArt,
+  escapeHTML as esc
 } from '../ui.js';
 import {
   localDay,
   summarize,
+  topicsOf,
   dueLabel
 } from '../core/study.js';
+
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+// Lo que dice la portada depende de cómo va el día: hay repaso pendiente, ya está hecho,
+// hoy no toca nada o todavía no hay tarjetas.
+function dayStatus(today, day, busiest) {
+  if (!today.total) return {
+    title: 'Tu espacio está en blanco.',
+    echo: 'Empieza con una idea.',
+    copy: 'Escribe una pregunta y su respuesta con tus palabras.',
+    action: 'Crear mi primera tarjeta',
+    step: 'Tu colección espera su primera idea.'
+  };
+  if (today.due) return {
+    title: `${plural(today.due, 'idea te espera', 'ideas te esperan')} hoy.`,
+    echo: 'En tus manos.',
+    copy: `${today.review ? `${plural(today.review, 'repaso', 'repasos')} y ${plural(today.fresh, 'tarjeta nueva', 'tarjetas nuevas')}` : plural(today.fresh, 'tarjeta nueva', 'tarjetas nuevas')}.${busiest ? ` Puedes empezar por ${busiest}.` : ''}`,
+    action: today.doneToday ? 'Continuar el repaso' : 'Empezar el repaso',
+    step: 'Un poco hoy. Mucho mañana.'
+  };
+  const next = today.nextDay ? `Tu próximo repaso es ${dueLabel({ due: today.nextDay }, day)}.` : 'Añade tarjetas cuando quieras.';
+  return today.doneToday ? {
+    title: 'Hecho por hoy.',
+    echo: 'Mañana, un poco más.',
+    copy: `${plural(today.doneToday, 'tarjeta repasada', 'tarjetas repasadas')}. ${next}`,
+    action: 'Ver mis tarjetas',
+    step: 'Hecho por hoy.'
+  } : {
+    title: 'Hoy no toca repasar.',
+    echo: 'Tus ideas descansan.',
+    copy: next,
+    action: 'Ver mis tarjetas',
+    step: 'Hoy no toca repasar.'
+  };
+}
 
 export function mountHome(main, {
   state,
   navigate,
+  persist,
   help
 }) {
-  const day = localDay();
+  const now = new Date();
+  const day = localDay(now);
   const today = summarize(state.cards, state.progress, day);
   const total = today.total;
   const planned = today.due + today.doneToday;
   const progress = planned ? Math.round(today.doneToday / planned * 100) : total ? 100 : 0;
-  const started = today.started > 0;
-  const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
-  const next = today.nextDay ? `Tu próximo repaso es ${dueLabel({ due: today.nextDay }, day)}.` : 'Añade tarjetas cuando quieras.';
-  const step = !total ? {
-    title: 'Tu colección espera su primera idea.',
-    text: 'Escribe una pregunta y su respuesta con tus palabras.',
-    action: 'Crear mi primera tarjeta'
-  } : today.due ? {
-    title: 'Un poco hoy. Mucho mañana.',
-    text: `${plural(today.due, 'tarjeta te espera', 'tarjetas te esperan')} hoy${today.review ? `: ${plural(today.review, 'repaso', 'repasos')} y ${plural(today.fresh, 'nueva', 'nuevas')}` : ''}.`,
-    action: today.doneToday ? 'Seguir con mis tarjetas' : 'Abrir mi primera tarjeta de hoy'
-  } : {
-    title: 'Hecho por hoy.',
-    text: next,
-    action: 'Ver mis tarjetas'
-  };
+  const topics = topicsOf(state.cards).map(topic => ({
+    ...topic,
+    ...summarize(state.cards, state.progress, day, topic.name)
+  })).sort((a, b) => b.due - a.due);
+  const status = dayStatus(today, day, topics.length > 1 && topics[0].due ? topics[0].name : null);
+  const date = new Intl.DateTimeFormat('es', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long'
+  }).format(now).toUpperCase();
   const modules = [{
       id: 'diagrams',
       kind: 'explore',
@@ -86,9 +119,75 @@ export function mountHome(main, {
       sub: 'Cada cosa, a su tiempo.'
     }
   ];
-  main.innerHTML =
-    `<section class="home-intro"><div><p class="eyebrow">UN LUGAR PARA TU CURIOSIDAD</p><h1>Las ideas cobran vida.<br><span>En tus manos.</span></h1><p class="intro-copy">Explora lo que sabes. Descubre lo que conecta. <br>Aprende a tu manera, un gesto a la vez.</p><div class="intro-actions"><button class="button primary" data-go="flashcards">${icon('play')} ${today.due ? (started ? 'Continuar mi repaso' : 'Empezar a aprender') : 'Ir a mis tarjetas'}</button><button class="button ghost" id="home-guide">Conoce los gestos ${icon('hand')}</button></div><div class="intro-footnote">${icon('key')} También puedes usar ratón y teclado.</div></div><div class="hero-object" aria-hidden="true"><div class="hero-halo"></div><div class="floating-label label-top">${icon('pinch')} Acerca una idea</div><div class="hand-glass">${handArt()}</div><div class="floating-label label-bottom">${icon('spark')} Descubre una conexión</div></div></section><section class="space-section" aria-labelledby="spaces-heading"><div class="section-heading"><h2 id="spaces-heading">Tu mesa de ideas <span>Elige por dónde empezar</span></h2><div class="segmented" aria-label="Filtrar herramientas"><button data-filter="all" aria-pressed="true">Todo</button><button data-filter="study" aria-pressed="false">Estudiar</button><button data-filter="explore" aria-pressed="false">Explorar</button></div></div><div class="module-grid">${modules.map(m => `<button class="module-card ${m.color}" data-go="${m.id}" data-kind="${m.kind}"><span class="module-top"><span>${icon(m.icon)} ${m.category}</span>${m.id === 'hope' ? '<span class="soon-badge">Pronto</span>' : icon('open')}</span><span class="paper-scene ${m.art}" aria-hidden="true"><span class="paper paper-back"><span class="paper-lines"></span></span><span class="paper paper-front"><span class="paper-mark">${icon(m.icon)}</span><strong>${m.paper}</strong><small>${m.sub}</small>${m.art === 'map' ? '<span class="mini-map"><i></i><i></i><i></i></span>' : m.art === 'flash' ? '<span class="paper-formula">w = w − α∇J</span>' : m.art === 'backup' ? '<span class="paper-dots"><i></i><i></i><i></i></span>' : '<span class="paper-dots"><i></i><i></i><i></i></span>'}</span></span><span class="frosted-pocket"><strong>${m.title}</strong><span>${m.meta}</span><span class="pocket-glint"></span></span></button>`).join('')}</div></section><section class="home-bottom"><div class="learning-card glass"><div class="section-top"><span class="eyebrow">TU PRÓXIMO PEQUEÑO PASO</span>${icon('leaf')}</div><div class="learning-content"><div class="progress-orbit" style="--progress:${progress}%"><span>${progress}<small>%</small></span></div><div><h2>${step.title}</h2><p>${step.text}</p><button class="text-button" data-go="flashcards">${step.action} ${icon('cards')}</button></div></div></div><div class="gesture-guide glass"><div class="section-top"><h2>Pequeños gestos, nuevas ideas.</h2><button class="icon-button" id="gesture-guide" aria-label="Ver guía de gestos">${icon('help')}</button></div><div class="gesture-trio"><div><span>${icon('pinch')}</span><strong>Mueve</strong><small>Junta los dedos</small></div><div><span>${icon('hand')}</span><strong>Descubre</strong><small>Abre la palma</small></div><div><span>${icon('swipe')}</span><strong>Avanza</strong><small>Desliza la mano</small></div></div></div></section>`;
+  main.innerHTML = `
+    <section class="home-intro">
+      <div>
+        <p class="eyebrow">${date}</p>
+        <h1>${esc(status.title)}<br><span>${status.echo}</span></h1>
+        <p class="intro-copy">${esc(status.copy)}</p>
+        <div class="intro-actions">
+          <button class="button primary" data-go="flashcards">${icon('play')} ${status.action}</button>
+          <button class="button ghost" id="home-guide">Conoce los gestos ${icon('hand')}</button>
+        </div>
+        <div class="intro-footnote">${icon('key')} También puedes usar ratón y teclado.</div>
+      </div>
+      <div class="hero-object" aria-hidden="true">
+        <div class="hero-halo"></div>
+        <div class="floating-label label-top">${icon('cards')} ${today.due ? `${today.due} para hoy` : 'Al día'}</div>
+        <div class="hand-glass">${handArt()}</div>
+        <div class="floating-label label-bottom">${icon('spark')} ${today.started ? `${today.started} en tu calendario` : 'Todo por descubrir'}</div>
+      </div>
+    </section>
+    <section class="space-section" aria-labelledby="spaces-heading">
+      <div class="section-heading">
+        <h2 id="spaces-heading">Tu mesa de ideas <span>Elige por dónde empezar</span></h2>
+        <div class="segmented" aria-label="Filtrar herramientas">
+          <button data-filter="all" aria-pressed="true">Todo</button>
+          <button data-filter="study" aria-pressed="false">Estudiar</button>
+          <button data-filter="explore" aria-pressed="false">Explorar</button>
+        </div>
+      </div>
+      <div class="module-grid">${modules.map(m => `
+        <button class="module-card ${m.color}" data-go="${m.id}" data-kind="${m.kind}">
+          <span class="module-top"><span>${icon(m.icon)} ${m.category}</span>${m.id === 'hope' ? '<span class="soon-badge">Pronto</span>' : icon('open')}</span>
+          <span class="paper-scene ${m.art}" aria-hidden="true">
+            <span class="paper paper-back"><span class="paper-lines"></span></span>
+            <span class="paper paper-front"><span class="paper-mark">${icon(m.icon)}</span><strong>${m.paper}</strong><small>${m.sub}</small>${m.art === 'map' ? '<span class="mini-map"><i></i><i></i><i></i></span>' : m.art === 'flash' ? '<span class="paper-formula">w = w − α∇J</span>' : '<span class="paper-dots"><i></i><i></i><i></i></span>'}</span>
+          </span>
+          <span class="frosted-pocket"><strong>${m.title}</strong><span>${m.meta}</span><span class="pocket-glint"></span></span>
+        </button>`).join('')}
+      </div>
+    </section>
+    <section class="home-bottom">
+      <div class="learning-card glass">
+        <div class="section-top"><span class="eyebrow">HOY, POR TEMA</span>${icon('leaf')}</div>
+        <div class="learning-content">
+          <div class="progress-orbit" style="--progress:${progress}%"><span>${progress}<small>%</small></span></div>
+          <div><h2>${status.step}</h2><p>${planned ? `${today.doneToday} de ${planned} hechas hoy.` : esc(status.copy)}</p></div>
+        </div>
+        ${topics.length ? `<ul class="topic-rows">${topics.slice(0, 5).map(topic => `
+          <li><button class="topic-row" data-topic="${esc(topic.name)}">
+            <span class="topic-row-name">${esc(topic.name)}</span>
+            <span class="tag">${topic.due ? `${topic.due} hoy` : 'al día'}</span>
+            ${icon('open')}
+          </button></li>`).join('')}</ul>${topics.length > 5 ? `<button class="text-button" data-go="flashcards">Ver los ${topics.length} temas ${icon('cards')}</button>` : ''}` : ''}
+      </div>
+      <div class="gesture-guide glass">
+        <div class="section-top"><h2>Pequeños gestos, nuevas ideas.</h2><button class="icon-button" id="gesture-guide" aria-label="Ver guía de gestos">${icon('help')}</button></div>
+        <div class="gesture-trio">
+          <div><span>${icon('pinch')}</span><strong>Mueve</strong><small>Junta los dedos</small></div>
+          <div><span>${icon('hand')}</span><strong>Descubre</strong><small>Abre la palma</small></div>
+          <div><span>${icon('swipe')}</span><strong>Avanza</strong><small>Desliza la mano</small></div>
+        </div>
+      </div>
+    </section>`;
   main.querySelectorAll('[data-go]').forEach(b => b.onclick = () => navigate(b.dataset.go));
+  // Elegir un tema lo deja seleccionado y abre directamente su repaso.
+  main.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => {
+    state.study.topic = b.dataset.topic;
+    void persist();
+    navigate('flashcards');
+  });
   main.querySelector('#home-guide').onclick = help;
   main.querySelector('#gesture-guide').onclick = help;
   main.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {

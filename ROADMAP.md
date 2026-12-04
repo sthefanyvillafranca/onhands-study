@@ -12,14 +12,14 @@ Lo que falta, en el orden previsto. Cada punto se hace y se prueba por separado.
 - Editor de mapas: crear un mapa, añadir, mover, conectar y editar ideas sin escribir JSON.
 - CSS ordenado: un archivo por zona en `src/styles/`, una regla por selector y sin declaraciones anuladas.
 - Actualizaciones al instante: los archivos publicados llevan versión y la app avisa cuando hay una nueva.
+- Portada para tu día: el banner dice lo que toca hoy y un panel abre el repaso de cada tema.
 - Ambiente de atardecer, banner con imagen y vidrio con bordes de luz.
 
 ## Pendiente
 
-1. **Portada para tu día.** Que lo primero que se vea sea lo que toca hoy, no el banner de presentación.
-2. **Postales de metas (Hope).** Una sección de postales, como las de un viaje, que guarden metas de estudio y de proyectos.
-3. **Colores como variables.** Muchas reglas repiten colores escritos a mano; llevarlos a `tokens.css` permitiría cambiar un ambiente tocando un solo sitio.
-4. **Tu material.** Sustituir las tarjetas de ejemplo por un punto de partida propio.
+1. **Postales de metas (Hope).** Una sección de postales, como las de un viaje, que guarden metas de estudio y de proyectos.
+2. **Colores como variables.** Muchas reglas repiten colores escritos a mano; llevarlos a `tokens.css` permitiría cambiar un ambiente tocando un solo sitio.
+3. **Tu material.** Sustituir las tarjetas de ejemplo por un punto de partida propio.
 
 ## Decisiones
 

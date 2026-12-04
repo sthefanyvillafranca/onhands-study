@@ -770,6 +770,52 @@ html[data-atmosphere=dawn][data-contrast=true] .frosted-pocket>span:not(.pocket-
   color: #f6e3e8;
 }
 
+/* Repaso de hoy por tema: cada fila abre el repaso de ese tema. */
+.topic-rows {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.topic-rows li + li {
+  border-top: 1px solid var(--line);
+}
+
+.topic-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 6px;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  font-size: 14px;
+  transition: background .2s;
+}
+
+.topic-row:hover {
+  background: #ffffff12;
+}
+
+.topic-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topic-row .icon {
+  width: 14px;
+  height: 14px;
+  opacity: .7;
+}
+
+.learning-card > .text-button {
+  margin-top: 8px;
+}
+
 @keyframes breathe {
   0%,
   100% {

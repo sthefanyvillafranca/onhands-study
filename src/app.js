@@ -186,6 +186,7 @@ function render() {
   if (route === 'home') mountHome(main, {
     state,
     navigate,
+    persist,
     help: dialogs.help
   });
   else if (route === 'hope') mountHope(main, {
