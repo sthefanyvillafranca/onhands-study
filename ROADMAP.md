@@ -9,16 +9,16 @@ Lo que falta, en el orden previsto. Cada punto se hace y se prueba por separado.
 - Deshacer la última respuesta y práctica libre.
 - Importar tarjetas sin sustituir la colección.
 - Diagramas a pantalla grande (botón o tecla `F`).
+- Editor de mapas: crear un mapa, añadir, mover, conectar y editar ideas sin escribir JSON.
 - Ambiente de atardecer, banner con imagen y vidrio con bordes de luz.
 
 ## Pendiente
 
-1. **Editor de mapas.** Crear y mover nodos y conexiones desde la interfaz, sin escribir JSON.
-2. **Ordenar el CSS.** Hoy es una pila de capas donde el mismo selector se redefine varias veces. Pasar a variables de diseño y un archivo por zona (base, vidrio, cada vista).
-3. **Actualizaciones al instante.** Versionar los archivos al compilar para que el navegador no muestre la versión anterior tras publicar.
-4. **Portada para tu día.** Que lo primero que se vea sea lo que toca hoy, no el banner de presentación.
-5. **Postales de metas (Hope).** Una sección de postales, como las de un viaje, que guarden metas de estudio y de proyectos.
-6. **Tu material.** Sustituir las tarjetas de ejemplo por un punto de partida propio.
+1. **Ordenar el CSS.** Hoy es una pila de capas donde el mismo selector se redefine varias veces. Pasar a variables de diseño y un archivo por zona (base, vidrio, cada vista).
+2. **Actualizaciones al instante.** Versionar los archivos al compilar para que el navegador no muestre la versión anterior tras publicar.
+3. **Portada para tu día.** Que lo primero que se vea sea lo que toca hoy, no el banner de presentación.
+4. **Postales de metas (Hope).** Una sección de postales, como las de un viaje, que guarden metas de estudio y de proyectos.
+5. **Tu material.** Sustituir las tarjetas de ejemplo por un punto de partida propio.
 
 ## Decisiones
 

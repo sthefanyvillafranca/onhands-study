@@ -20,6 +20,40 @@ import {
 import {
   importDiagram
 } from './diagram-import.js';
+import {
+  NODE_SIZE,
+  NODE_COLORS,
+  NODE_ICONS,
+  blankDiagram,
+  copyDiagram,
+  addNode,
+  moveNode,
+  updateNode,
+  removeNode,
+  toggleEdge,
+  connectionsOf,
+  renameDiagram,
+  frame
+} from '../core/diagram-edit.js';
+
+const COLOR_NAMES = {
+  mint: 'Verde',
+  blue: 'Azul',
+  peach: 'Melocotón',
+  lavender: 'Lavanda'
+};
+const ICON_NAMES = {
+  spark: 'Idea',
+  nodes: 'Conexión',
+  cards: 'Tarjetas',
+  eye: 'Observar',
+  check: 'Hecho',
+  leaf: 'Hoja',
+  lab: 'Experimento',
+  hand: 'Mano',
+  key: 'Teclado',
+  camera: 'Cámara'
+};
 
 export function mountDiagrams(container, {
   bus,
@@ -31,9 +65,16 @@ export function mountDiagrams(container, {
     collection = [...diagrams, ...own];
   let diagram = collection[0],
     view, fitted, hovered, dragging, activeDialog;
+  let editing = false,
+    selected = null,
+    connecting = false,
+    nodeDrag = null,
+    saveTimer = 0,
+    dirty = false,
+    expandedBefore = false;
   const abort = new AbortController();
   container.innerHTML =
-    `<div class="page-heading"><div><p class="eyebrow">EXPLORA LAS CONEXIONES</p><h1>Un mapa para tus ideas.</h1><p>Al acercarte, descubres un poco más.</p></div><div class="heading-actions"><button class="button subtle" id="add-diagram">${icon('plus')} Añadir diagrama</button><button class="icon-button" id="diagram-help" aria-label="Guía de gestos" title="Guía de gestos">${icon('help')}</button></div></div><div class="diagram-shell glass"><div class="diagram-toolbar"><label class="select-wrap">${icon('nodes')}<select id="diagram-select" aria-label="Elegir diagrama"></select></label><span class="tiny" id="diagram-count"></span><div class="diagram-file-actions"><button class="icon-button" id="export-diagram" aria-label="Exportar diagrama" title="Exportar diagrama JSON">${icon('download')}</button><button class="icon-button" id="delete-diagram" aria-label="Eliminar mi diagrama" title="Eliminar mi diagrama" hidden>${icon('trash')}</button><button class="icon-button" id="reset-view" aria-label="Centrar diagrama" title="Centrar · R">${icon('focus')}</button><button class="icon-button" id="expand-diagram" aria-label="Ver en pantalla grande" aria-pressed="false" title="Pantalla grande · F">${icon('expand')}</button></div></div><div class="diagram-viewport" id="diagram-viewport" tabindex="0" aria-label="Lienzo de ideas. Arrastra para mover, usa la rueda para acercar, R para centrar."><div class="diagram-world" id="diagram-world"></div><div class="map-instruction">${icon('pinch')} Arrastra para explorar <span>·</span> Acércate para descubrir</div></div><div class="map-footer"><span id="semantic-level">Visión general</span><div class="zoom-controls"><button class="icon-button" id="zoom-out" aria-label="Alejar">${icon('minus')}</button><output id="zoom-value">100%</output><button class="icon-button" id="zoom-in" aria-label="Acercar">${icon('plus')}</button></div></div></div><div class="diagram-note" id="diagram-note"></div>`;
+    `<div class="page-heading"><div><p class="eyebrow">EXPLORA LAS CONEXIONES</p><h1>Un mapa para tus ideas.</h1><p>Al acercarte, descubres un poco más.</p></div><div class="heading-actions"><button class="button subtle" id="new-map">${icon('plus')} Nuevo mapa</button><button class="button subtle" id="add-diagram">${icon('upload')} Importar</button><button class="icon-button" id="diagram-help" aria-label="Guía de gestos" title="Guía de gestos">${icon('help')}</button></div></div><div class="diagram-shell glass"><div class="diagram-toolbar"><label class="select-wrap">${icon('nodes')}<select id="diagram-select" aria-label="Elegir diagrama"></select></label><span class="tiny" id="diagram-count"></span><div class="diagram-file-actions"><button class="icon-button" id="edit-diagram" aria-label="Editar mapa" aria-pressed="false" title="Editar mapa">${icon('edit')}</button><button class="icon-button" id="export-diagram" aria-label="Exportar diagrama" title="Exportar diagrama JSON">${icon('download')}</button><button class="icon-button" id="delete-diagram" aria-label="Eliminar mi diagrama" title="Eliminar mi diagrama" hidden>${icon('trash')}</button><button class="icon-button" id="reset-view" aria-label="Centrar diagrama" title="Centrar · R">${icon('focus')}</button><button class="icon-button" id="expand-diagram" aria-label="Ver en pantalla grande" aria-pressed="false" title="Pantalla grande · F">${icon('expand')}</button></div></div><div class="diagram-viewport" id="diagram-viewport" tabindex="0" aria-label="Lienzo de ideas. Arrastra para mover, usa la rueda para acercar, R para centrar."><div class="diagram-world" id="diagram-world"></div><div class="map-edit-bar" id="map-edit-bar" hidden><button class="button primary" id="add-node">${icon('plus')} Añadir idea</button><button class="button subtle" id="done-editing">${icon('check')} Listo</button></div><div class="map-instruction">${icon('pinch')} Arrastra para explorar <span>·</span> Acércate para descubrir</div></div><div class="map-footer"><span id="semantic-level">Visión general</span><div class="zoom-controls"><button class="icon-button" id="zoom-out" aria-label="Alejar">${icon('minus')}</button><output id="zoom-value">100%</output><button class="icon-button" id="zoom-in" aria-label="Acercar">${icon('plus')}</button></div></div></div><div class="diagram-note" id="diagram-note"></div>`;
   const viewport = container.querySelector('#diagram-viewport'),
     world = container.querySelector('#diagram-world');
   const select = container.querySelector('#diagram-select');
@@ -41,6 +82,18 @@ export function mountDiagrams(container, {
     ...opts,
     signal: abort.signal
   });
+
+  const nodeMarkup = n =>
+    `<button class="graph-node ${n.color}${n.id === selected ? ' selected' : ''}" data-node="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px;width:${n.w}px;min-height:${n.h}px"><span class="node-icon">${icon(n.icon)}</span><strong>${esc(n.title)}</strong><span class="node-subtitle">${esc(n.subtitle)}</span><span class="node-detail">${esc(n.detail)}</span></button>`;
+  const edgesMarkup = () => `${diagram.edges.map(([from,to]) => {
+        const a = diagram.nodes.find(n => n.id === from), b = diagram.nodes.find(n => n.id === to), down = Math.abs(b.y-a.y) > 160;
+        const x1 = down ? a.x+a.w/2 : a.x+(b.x>a.x ? a.w:0), y1 = down ? a.y+(b.y>a.y ? a.h:0) : a.y+a.h/2;
+        const x2 = down ? b.x+b.w/2 : b.x+(b.x>a.x ? 0:b.w), y2 = down ? b.y+(b.y>a.y ? 0:b.h) : b.y+b.h/2;
+        const path = down ? `M${x1} ${y1} C${x1} ${(y1+y2)/2},${x2} ${(y1+y2)/2},${x2} ${y2}` : `M${x1} ${y1} C${(x1+x2)/2} ${y1},${(x1+x2)/2} ${y2},${x2} ${y2}`;
+        return `<path d="${path}"/><circle cx="${x1}" cy="${y1}" r="3"/><circle cx="${x2}" cy="${y2}" r="3"/>`;
+      }).join('')}`;
+  const graphMarkup = () =>
+    `<svg class="connections" viewBox="0 0 ${diagram.width} ${diagram.height}" aria-hidden="true">${edgesMarkup()}</svg>${diagram.nodes.map(nodeMarkup).join('')}`;
 
   function apply() {
     world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.scale})`;
@@ -64,9 +117,10 @@ export function mountDiagrams(container, {
       `<optgroup label="Ejemplos">${diagrams.map(d => `<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('')}</optgroup>${own.length ? `<optgroup label="Mis diagramas">${own.map(d => `<option value="${esc(d.id)}">${esc(d.title)}</option>`).join('')}</optgroup>` : ''}`;
     select.value = diagram.id;
     container.querySelector('#delete-diagram').hidden = !own.some(d => d.id === diagram.id);
+    container.querySelector('#edit-diagram').hidden = diagram.type === 'image';
   }
 
-  function draw() {
+  function draw(keepView = false) {
     hovered = null;
     dragging = null;
     viewport.classList.remove('dragging');
@@ -87,20 +141,17 @@ export function mountDiagrams(container, {
       container.querySelector('#diagram-note').innerHTML =
         `<span class="note-icon">${icon('eye')}</span><div><h3>${esc(diagram.title)}</h3><p>Arrastra y amplía para explorar tu imagen. Las imágenes no contienen nodos interactivos.</p></div>`;
     } else {
-      world.innerHTML =
-        `<svg class="connections" viewBox="0 0 ${diagram.width} ${diagram.height}" aria-hidden="true">${diagram.edges.map(([from,to]) => {
-        const a = diagram.nodes.find(n => n.id === from), b = diagram.nodes.find(n => n.id === to), down = Math.abs(b.y-a.y) > 160;
-        const x1 = down ? a.x+a.w/2 : a.x+(b.x>a.x ? a.w:0), y1 = down ? a.y+(b.y>a.y ? a.h:0) : a.y+a.h/2;
-        const x2 = down ? b.x+b.w/2 : b.x+(b.x>a.x ? 0:b.w), y2 = down ? b.y+(b.y>a.y ? 0:b.h) : b.y+b.h/2;
-        const path = down ? `M${x1} ${y1} C${x1} ${(y1+y2)/2},${x2} ${(y1+y2)/2},${x2} ${y2}` : `M${x1} ${y1} C${(x1+x2)/2} ${y1},${(x1+x2)/2} ${y2},${x2} ${y2}`;
-        return `<path d="${path}"/><circle cx="${x1}" cy="${y1}" r="3"/><circle cx="${x2}" cy="${y2}" r="3"/>`;
-      }).join('')}</svg>${diagram.nodes.map(n => `<button class="graph-node ${n.color}" data-node="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px;width:${n.w}px;min-height:${n.h}px"><span class="node-icon">${icon(n.icon)}</span><strong>${esc(n.title)}</strong><span class="node-subtitle">${esc(n.subtitle)}</span><span class="node-detail">${esc(n.detail)}</span></button>`).join('')}`;
+      world.innerHTML = graphMarkup();
       container.querySelector('#diagram-count').textContent = `${diagram.nodes.length} ideas conectadas`;
       container.querySelector('#diagram-note').innerHTML =
         `<span class="note-icon">${icon('spark')}</span><div><h3>${esc(diagram.title)}</h3><p>Selecciona un nodo para acercarte y descubrir qué hace.</p></div>`;
     }
     refreshSelect();
-    fit();
+    if (keepView && view) {
+      fitted = fitView(viewport.clientWidth, viewport.clientHeight, diagram.width, diagram.height, 30);
+      apply();
+    } else fit();
+    if (editing) renderInspector();
   }
 
   function focusNode(id) {
@@ -128,6 +179,7 @@ export function mountDiagrams(container, {
       toast('Puedes guardar hasta 20 diagramas personales. Exporta y elimina alguno para hacer sitio.');
       return;
     }
+    if (editing) setEditing(false);
     activeDialog = importDiagram(async added => {
       if (abort.signal.aborted || !await saveDiagrams([...own, added])) return false;
       if (abort.signal.aborted) return true;
@@ -142,6 +194,7 @@ export function mountDiagrams(container, {
   on(container.querySelector('#export-diagram'), 'click', () => downloadJSON(diagram, 'onhands-diagrama.json'));
   on(container.querySelector('#delete-diagram'), 'click', () => {
     if (!own.some(d => d.id === diagram.id)) return;
+    if (editing) setEditing(false);
     const id = diagram.id;
     activeDialog = openDialog('¿Quitar este diagrama?',
       `<p>Se eliminará «${esc(diagram.title)}» de este navegador. Exporta una copia antes si quieres conservarlo.</p><div class="modal-actions"><button class="button subtle" id="keep-diagram">Conservar</button><button class="button primary" id="confirm-delete-diagram">Eliminar diagrama</button></div>`
@@ -166,6 +219,7 @@ export function mountDiagrams(container, {
   });
   on(container.querySelector('#diagram-help'), 'click', help);
   on(select, 'change', e => {
+    if (editing) setEditing(false);
     diagram = collection.find(d => d.id === e.target.value);
     draw();
   });
@@ -185,35 +239,350 @@ export function mountDiagrams(container, {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]') ||
       event.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
     const open = document.body.classList.contains('diagram-expanded');
-    if (event.key.toLowerCase() === 'f') expand(!open);
+    const focused = editing ? event.target.closest?.('[data-node]') : null;
+    const step = event.shiftKey ? 50 : 10;
+    const arrows = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step]
+    };
+    if (focused && arrows[event.key]) {
+      event.preventDefault();
+      const node = diagram.nodes.find(item => item.id === focused.dataset.node);
+      selected = node.id;
+      commitLayout(moveNode(diagram, node.id, node.x + arrows[event.key][0], node.y + arrows[event.key][1]), node.id);
+    } else if (event.key === 'Escape' && editing && connecting) {
+      connecting = false;
+      renderInspector();
+    } else if (event.key.toLowerCase() === 'f') expand(!open);
     else if (event.key === 'Escape' && open) expand(false);
+  });
+
+  // ——— Edición de mapas ———
+  // Los cambios se aplican al momento en pantalla y se guardan solos, con una pequeña espera
+  // para no escribir en disco a cada tecla.
+  const shell = container.querySelector('.diagram-shell');
+  const note = container.querySelector('#diagram-note');
+  const editButton = container.querySelector('#edit-diagram');
+  const editBar = container.querySelector('#map-edit-bar');
+  const isOwn = () => own.some(item => item.id === diagram.id);
+  const newNodeId = () => `n-${crypto.randomUUID().slice(0, 8)}`;
+  const nodeElement = id => [...world.querySelectorAll('[data-node]')].find(el => el.dataset.node === id);
+
+  async function flush() {
+    clearTimeout(saveTimer);
+    if (!dirty) return;
+    dirty = false;
+    if (!await saveDiagrams(own)) {
+      dirty = true;
+      toast('No se pudo guardar el mapa. Revisa el aviso de guardado.');
+    }
+  }
+
+  function replaceDiagram(next) {
+    own = own.map(item => item.id === next.id ? next : item);
+    collection = [...diagrams, ...own];
+    diagram = next;
+    dirty = true;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(flush, 500);
+  }
+
+  function markSelection() {
+    world.querySelectorAll('[data-node]').forEach(el => {
+      el.classList.toggle('selected', el.dataset.node === selected);
+      el.classList.toggle('connect-source', connecting && el.dataset.node === selected);
+    });
+    shell.classList.toggle('connecting', connecting);
+  }
+
+  function renderInspector() {
+    const node = diagram.nodes.find(item => item.id === selected);
+    note.classList.add('inspector');
+    note.innerHTML = node ? `
+      <form class="inspector-form" id="node-form">
+        <label class="form-field">Idea<input name="title" maxlength="120" value="${esc(node.title)}" required></label>
+        <label class="form-field">En una línea <span class="tiny">Opcional</span><input name="subtitle" maxlength="240" value="${esc(node.subtitle)}"></label>
+        <label class="form-field wide">Explicación <span class="tiny">Se lee al acercarte</span><textarea name="detail" rows="3" maxlength="4000">${esc(node.detail)}</textarea></label>
+        <fieldset class="choice-field"><legend>Color</legend>${NODE_COLORS.map(color => `<button type="button" class="swatch ${color}" data-color="${color}" aria-pressed="${node.color === color}" aria-label="${COLOR_NAMES[color]}" title="${COLOR_NAMES[color]}"></button>`).join('')}</fieldset>
+        <fieldset class="choice-field"><legend>Icono</legend>${NODE_ICONS.map(name => `<button type="button" class="icon-button" data-icon="${name}" aria-pressed="${node.icon === name}" aria-label="${ICON_NAMES[name]}" title="${ICON_NAMES[name]}">${icon(name)}</button>`).join('')}</fieldset>
+        <div class="inspector-links wide">
+          <button type="button" class="button subtle" id="connect-node" aria-pressed="${connecting}">${icon('nodes')} ${connecting ? 'Ahora elige la otra idea…' : 'Conectar con otra idea'}</button>
+          ${connectionsOf(diagram, node.id).map(other => `<span class="tag link-tag">${esc(other.title)}<button type="button" data-unlink="${esc(other.id)}" aria-label="Quitar la conexión con ${esc(other.title)}">${icon('close')}</button></span>`).join('')}
+        </div>
+        <button type="button" class="text-button danger wide" id="remove-node" ${diagram.nodes.length <= 1 ? 'disabled' : ''}>${icon('trash')} Eliminar esta idea</button>
+      </form>` : `
+      <form class="inspector-form" id="map-form">
+        <label class="form-field">Nombre del mapa<input name="title" maxlength="120" value="${esc(diagram.title)}" required></label>
+        <label class="form-field">Descripción <span class="tiny">Opcional</span><input name="subtitle" maxlength="240" value="${esc(diagram.subtitle)}"></label>
+        <p class="tiny wide">Elige una idea para escribirla. Arrástrala para moverla, o usa las flechas del teclado. Todo se guarda solo.</p>
+      </form>`;
+    markSelection();
+  }
+
+  function setEditing(next) {
+    editing = next;
+    selected = null;
+    connecting = false;
+    shell.classList.toggle('editing', next);
+    editBar.hidden = !next;
+    editButton.setAttribute('aria-pressed', String(next));
+    container.querySelector('.map-instruction').hidden = next;
+    // Editar necesita sitio: el mapa pasa a pantalla grande y el panel flota a un lado.
+    if (next) {
+      expandedBefore = document.body.classList.contains('diagram-expanded');
+      expand(true);
+      renderInspector();
+    } else {
+      if (!expandedBefore) expand(false);
+      note.classList.remove('inspector');
+      void flush();
+      draw(true);
+    }
+  }
+
+  async function startEditing() {
+    if (diagram.type === 'image') return;
+    if (!isOwn()) {
+      if (own.length >= MAX_CUSTOM_DIAGRAMS) {
+        toast('Puedes guardar hasta 20 diagramas personales. Elimina alguno para editar una copia de este.');
+        return;
+      }
+      const copy = copyDiagram(diagram, crypto.randomUUID());
+      if (!await saveDiagrams([...own, copy])) {
+        toast('No se pudo crear tu copia del mapa.');
+        return;
+      }
+      if (abort.signal.aborted) return;
+      own = [...own, copy];
+      collection = [...diagrams, ...own];
+      diagram = copy;
+      draw();
+      toast('Los ejemplos no se modifican: estás editando una copia tuya.');
+    }
+    setEditing(true);
+  }
+
+  function pickNode(id) {
+    if (connecting && selected && id !== selected) {
+      try {
+        replaceDiagram(toggleEdge(diagram, selected, id));
+      } catch (error) {
+        toast(error.message);
+      }
+      connecting = false;
+      world.querySelector('.connections').innerHTML = edgesMarkup();
+    } else {
+      selected = id;
+      connecting = false;
+    }
+    renderInspector();
+  }
+
+  // Tras mover o añadir, el lienzo se ajusta al contenido y la vista compensa el desplazamiento.
+  function commitLayout(next, focusId) {
+    const framed = frame(next);
+    view.x -= framed.dx * view.scale;
+    view.y -= framed.dy * view.scale;
+    replaceDiagram(framed.diagram);
+    draw(true);
+    if (focusId) nodeElement(focusId)?.focus();
+  }
+
+  on(editButton, 'click', () => editing ? setEditing(false) : void startEditing());
+  on(container.querySelector('#done-editing'), 'click', () => setEditing(false));
+  // Una idea nueva nace a la derecha de la elegida, ya conectada con ella; si no hay ninguna
+  // elegida, a la derecha de todo el mapa. Si el hueco está ocupado, baja hasta encontrar sitio.
+  on(container.querySelector('#add-node'), 'click', () => {
+    const parent = diagram.nodes.find(node => node.id === selected);
+    const anchor = parent ?? diagram.nodes.reduce((right, node) => node.x + node.w > right.x + right.w ? node : right);
+    const center = {
+      x: anchor.x + anchor.w + 80 + NODE_SIZE.w / 2,
+      y: anchor.y + anchor.h / 2
+    };
+    const taken = () => diagram.nodes.some(node => Math.abs(node.x + node.w / 2 - center.x) < (node.w + NODE_SIZE.w) / 2 &&
+      Math.abs(node.y + node.h / 2 - center.y) < (node.h + NODE_SIZE.h) / 2);
+    while (taken()) center.y += NODE_SIZE.h + 40;
+    const id = newNodeId();
+    try {
+      let next = addNode(diagram, center, id);
+      if (parent) next = toggleEdge(next, parent.id, id);
+      selected = id;
+      connecting = false;
+      commitLayout(next);
+      // Si la idea nueva queda fuera de la vista, el mapa se desplaza hasta ella.
+      const node = diagram.nodes.find(item => item.id === id);
+      const left = node.x * view.scale + view.x,
+        top = node.y * view.scale + view.y;
+      if (left < 0 || top < 0 || left + node.w * view.scale > viewport.clientWidth || top + node.h * view.scale >
+        viewport.clientHeight) {
+        view.x = viewport.clientWidth / 2 - (node.x + node.w / 2) * view.scale;
+        view.y = viewport.clientHeight / 2 - (node.y + node.h / 2) * view.scale;
+        apply();
+      }
+      const title = note.querySelector('[name=title]');
+      title.focus();
+      title.select();
+    } catch (error) {
+      selected = parent?.id ?? null;
+      toast(error.message);
+    }
+  });
+  on(container.querySelector('#new-map'), 'click', () => {
+    if (own.length >= MAX_CUSTOM_DIAGRAMS) {
+      toast('Puedes guardar hasta 20 diagramas personales. Exporta y elimina alguno para hacer sitio.');
+      return;
+    }
+    if (editing) setEditing(false);
+    activeDialog = openDialog('Un mapa nuevo.',
+      `<form id="new-map-form"><label class="form-field">Nombre del mapa<input name="title" maxlength="120" placeholder="Por ejemplo, Sistemas operativos" required></label><p class="tiny">Empieza con una idea. Después añade más, muévelas y conéctalas.</p><div class="modal-actions"><button class="button primary" type="submit">${icon('plus')} Crear mapa</button></div></form>`
+      );
+    const dialog = activeDialog;
+    dialog.querySelector('form').onsubmit = async event => {
+      event.preventDefault();
+      const title = new FormData(event.target).get('title').trim();
+      if (!title) return;
+      const map = blankDiagram(title, crypto.randomUUID(), newNodeId());
+      if (!await saveDiagrams([...own, map])) {
+        toast('No se pudo guardar el mapa nuevo.');
+        return;
+      }
+      if (abort.signal.aborted) return;
+      own = [...own, map];
+      collection = [...diagrams, ...own];
+      diagram = map;
+      if (dialog.open) dialog.close();
+      draw();
+      setEditing(true);
+      pickNode(map.nodes[0].id);
+    };
+  });
+  on(note, 'submit', event => event.preventDefault());
+  on(note, 'input', event => {
+    const field = event.target.name;
+    if (!editing || !field) return;
+    if (selected) {
+      replaceDiagram(updateNode(diagram, selected, {
+        [field]: event.target.value
+      }));
+      const element = nodeElement(selected);
+      if (element) element.outerHTML = nodeMarkup(diagram.nodes.find(node => node.id === selected));
+    } else {
+      replaceDiagram(renameDiagram(diagram, {
+        [field]: event.target.value
+      }));
+      refreshSelect();
+    }
+  });
+  on(note, 'click', event => {
+    if (!editing || !selected) return;
+    const choice = event.target.closest('[data-color],[data-icon]');
+    const unlink = event.target.closest('[data-unlink]');
+    if (choice) {
+      replaceDiagram(updateNode(diagram, selected, {
+        ...choice.dataset
+      }));
+      nodeElement(selected).outerHTML = nodeMarkup(diagram.nodes.find(node => node.id === selected));
+      const selector = choice.dataset.color ? `[data-color="${choice.dataset.color}"]` :
+        `[data-icon="${choice.dataset.icon}"]`;
+      renderInspector();
+      note.querySelector(selector)?.focus();
+    } else if (unlink) {
+      replaceDiagram(toggleEdge(diagram, selected, unlink.dataset.unlink));
+      world.querySelector('.connections').innerHTML = edgesMarkup();
+      renderInspector();
+    } else if (event.target.closest('#connect-node')) {
+      connecting = !connecting;
+      renderInspector();
+      note.querySelector('#connect-node').focus();
+    } else if (event.target.closest('#remove-node')) {
+      try {
+        const next = removeNode(diagram, selected);
+        selected = null;
+        commitLayout(next);
+      } catch (error) {
+        toast(error.message);
+      }
+    }
   });
   on(container.querySelector('#zoom-in'), 'click', () => zoom(1.3));
   on(container.querySelector('#zoom-out'), 'click', () => zoom(1 / 1.3));
   on(world, 'click', e => {
     const n = e.target.closest('[data-node]');
-    if (n) focusNode(n.dataset.node);
+    if (!n) return;
+    if (!editing) focusNode(n.dataset.node);
+    else if (e.detail === 0) pickNode(n.dataset.node);
   });
   on(viewport, 'pointerdown', e => {
-    if (e.button !== 0 || e.target.closest('button')) return;
+    if (e.button !== 0) return;
+    const grabbed = editing ? e.target.closest('[data-node]') : null;
+    if (grabbed) {
+      const node = diagram.nodes.find(item => item.id === grabbed.dataset.node);
+      nodeDrag = {
+        id: node.id,
+        startX: e.clientX,
+        startY: e.clientY,
+        x: node.x,
+        y: node.y,
+        moved: false
+      };
+      viewport.setPointerCapture(e.pointerId);
+      return;
+    }
+    if (e.target.closest('button')) return;
     dragging = {
       x: e.clientX,
-      y: e.clientY
+      y: e.clientY,
+      moved: false
     };
     viewport.setPointerCapture(e.pointerId);
     viewport.classList.add('dragging');
   });
   on(viewport, 'pointermove', e => {
+    if (nodeDrag) {
+      const dx = e.clientX - nodeDrag.startX,
+        dy = e.clientY - nodeDrag.startY;
+      if (!nodeDrag.moved && Math.hypot(dx, dy) < 5) return;
+      nodeDrag.moved = true;
+      diagram = moveNode(diagram, nodeDrag.id, nodeDrag.x + dx / view.scale, nodeDrag.y + dy / view.scale);
+      const node = diagram.nodes.find(item => item.id === nodeDrag.id);
+      const element = nodeElement(node.id);
+      element.style.left = `${node.x}px`;
+      element.style.top = `${node.y}px`;
+      world.querySelector('.connections').innerHTML = edgesMarkup();
+      return;
+    }
     if (!dragging) return;
     view.x += e.clientX - dragging.x;
     view.y += e.clientY - dragging.y;
     dragging = {
       x: e.clientX,
-      y: e.clientY
+      y: e.clientY,
+      moved: true
     };
     apply();
   });
-  const end = () => {
+  const end = e => {
+    if (nodeDrag) {
+      const drag = nodeDrag;
+      nodeDrag = null;
+      if (e.type === 'pointercancel') {
+        diagram = own.find(item => item.id === diagram.id) ?? diagram;
+        draw(true);
+      }
+      else if (drag.moved) {
+        selected = drag.id;
+        commitLayout(diagram, drag.id);
+      } else pickNode(drag.id);
+      return;
+    }
+    // Un clic en el fondo, sin arrastrar, suelta la idea elegida.
+    if (editing && dragging && !dragging.moved && e.type === 'pointerup' && (selected || connecting)) {
+      selected = null;
+      connecting = false;
+      renderInspector();
+    }
     dragging = null;
     viewport.classList.remove('dragging');
   };
@@ -248,7 +617,7 @@ export function mountDiagrams(container, {
         hovered));
     }),
     bus.on('palm', () => {
-      if (hovered && !document.querySelector('dialog[open]')) focusNode(hovered);
+      if (hovered && !editing && !document.querySelector('dialog[open]')) focusNode(hovered);
     }),
     bus.on('fist', () => {
       if (!document.querySelector('dialog[open]')) fit();
@@ -259,6 +628,7 @@ export function mountDiagrams(container, {
   observer.observe(viewport);
   return () => {
     abort.abort();
+    void flush();
     document.body.classList.remove('diagram-expanded');
     observer.disconnect();
     unsub.forEach(fn => fn());

@@ -6,7 +6,7 @@ Un espacio personal de estudio: conectar ideas con diagramas, practicar con flas
 
 ## Una forma de estudiar
 
-1. Organiza un tema en un diagrama o importa un mapa que ya tengas.
+1. Organiza un tema en un mapa: créalo aquí mismo, idea a idea, o importa uno que ya tengas.
 2. Convierte sus ideas en preguntas y responde antes de revelar cada tarjeta.
 3. Marca lo que recuerdas. Cada tarjeta vuelve cuando toca: mañana, a los tres días y después cada vez más tarde.
 4. Descarga una copia para conservar tus materiales y tu progreso.
@@ -18,6 +18,7 @@ La interfaz utiliza cristal esmerilado, un ambiente de atardecer y movimiento su
 | Herramienta | Uso |
 | --- | --- |
 | Diagramas | Mover, ampliar y explorar mapas con detalle progresivo; pantalla grande con la tecla `F`. |
+| Editor de mapas | Crear mapas propios: añadir ideas, arrastrarlas, conectarlas y escribir su explicación. Se guarda solo. |
 | Contenido propio | Importar PNG, JPG, WebP o mapas JSON; crear, editar, eliminar e importar flashcards, organizadas por temas. |
 | Repaso | Repetición espaciada: cada día aparecen los repasos pendientes y hasta 10 tarjetas nuevas. |
 | Tu copia | Descargar y restaurar materiales, progreso y preferencias. |
@@ -80,7 +81,7 @@ La compilación genera `dist/` para alojamiento estático y `Onhands.html` como 
 - `src/motor/`: cámara e interpretación gestual.
 - `src/data/`: contenido de ejemplo.
 - `scripts/`: servidor local, comprobaciones y compilación.
-- `tests/`: reglas de estudio y repetición espaciada, importación, copias, migración y conflictos de guardado.
+- `tests/`: reglas de estudio y repetición espaciada, edición de mapas, importación, copias, migración y conflictos de guardado.
 
 Las vistas reciben sus dependencias y escuchan acciones mediante un bus. La persistencia guarda una instantánea validada en una transacción. Los archivos importados tienen límites y su contenido textual se representa escapado.
 

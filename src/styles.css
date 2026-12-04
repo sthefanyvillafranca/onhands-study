@@ -4978,3 +4978,176 @@ html[data-atmosphere=dawn][data-contrast=true] .frosted-pocket>span:not(.pocket-
 .diagram-expanded .diagram-note p {
   font-size: 14px
 }
+
+/* Editor de mapas: barra de edición sobre el lienzo y panel de la idea elegida. */
+.map-edit-bar {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 3;
+  display: flex;
+  gap: 8px
+}
+
+.map-edit-bar .button {
+  min-height: 38px;
+  padding: 8px 14px;
+  font-size: 13px
+}
+
+.editing .graph-node {
+  cursor: grab;
+  touch-action: none;
+  user-select: none
+}
+
+.editing .graph-node:active {
+  cursor: grabbing
+}
+
+.connecting .graph-node:not(.connect-source) {
+  cursor: crosshair;
+  outline: 2px dashed var(--glint);
+  outline-offset: 5px
+}
+
+.graph-node.connect-source {
+  box-shadow: 0 0 0 3px var(--glint), 0 10px 30px #12333740
+}
+
+.diagram-note.inspector {
+  display: block;
+  padding: 16px 20px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 17px;
+  background: linear-gradient(135deg, #ffffff17, #ffffff08);
+  box-shadow: inset 0 1px 0 #ffffff33
+}
+
+.inspector-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px 20px
+}
+
+.inspector-form .wide {
+  grid-column: 1 / -1
+}
+
+.inspector-form .form-field {
+  margin: 8px 0
+}
+
+.inspector-form p.tiny {
+  max-width: none;
+  font-size: 13px;
+  margin-top: 4px
+}
+
+.choice-field {
+  min-width: 0;
+  margin: 8px 0;
+  padding: 0;
+  border: 0
+}
+
+.choice-field legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--muted)
+}
+
+.swatch {
+  width: 30px;
+  height: 30px;
+  margin-right: 8px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--accent)
+}
+
+.swatch[aria-pressed=true] {
+  border-color: #fff;
+  box-shadow: 0 0 0 3px #ffffff33
+}
+
+.choice-field .icon-button[aria-pressed=true] {
+  background: #ffffff2b;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--edge)
+}
+
+.inspector-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0 6px
+}
+
+.inspector-links .button {
+  min-height: 38px;
+  padding: 8px 14px;
+  font-size: 13px
+}
+
+.link-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding-right: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis
+}
+
+.link-tag button {
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  border-radius: 50%;
+  background: none;
+  color: inherit
+}
+
+.link-tag button:hover {
+  background: #ffffff2b
+}
+
+.link-tag .icon {
+  width: 13px;
+  height: 13px
+}
+
+.diagram-expanded .diagram-note.inspector {
+  background: var(--panel-strong)
+}
+
+.diagram-expanded .inspector-form {
+  grid-template-columns: 1fr
+}
+
+@media (max-width: 760px) {
+  .inspector-form {
+    grid-template-columns: 1fr
+  }
+}
+
+.diagram-expanded .diagram-note.inspector {
+  top: 76px;
+  bottom: auto;
+  width: min(360px, calc(100% - 60px));
+  max-height: calc(100dvh - 150px)
+}
+
+@media (max-width: 760px) {
+  .diagram-expanded .diagram-note.inspector {
+    top: auto;
+    right: 12px;
+    bottom: 62px;
+    left: 12px;
+    width: auto;
+    max-height: 46dvh
+  }
+}
