@@ -484,6 +484,11 @@
   justify-content: space-between;
 }
 
+.postcard-tools {
+  display: flex;
+  gap: 2px;
+}
+
 .postcard-actions .icon-button {
   color: var(--ink-paper);
 }
@@ -600,353 +605,11 @@
   outline-offset: 4px;
 }
 
-/* Hope como constelación: un cielo nocturno donde cada postal es una estrella. El cielo es
-   oscuro en todos los ambientes; las estrellas llevan el tinte del papel de su postal. */
 .goal-toolbar [data-view] .icon {
   width: 15px;
   height: 15px;
   margin-right: 4px;
   vertical-align: -3px;
-}
-
-.sky-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 16px;
-  align-items: stretch;
-}
-
-.sky {
-  position: relative;
-  height: clamp(440px, 64vh, 700px);
-  border: 1px solid var(--edge);
-  border-radius: 20px;
-  background: radial-gradient(ellipse 80% 70% at 50% 40%, #241634 0%, #120b1c 62%, #07040b 100%);
-  box-shadow: inset 0 1px 0 #ffffff26, 0 0 50px -20px var(--glow), 0 24px 48px -26px #000c;
-  overflow: hidden;
-  cursor: grab;
-  touch-action: none;
-}
-
-.sky.is-dragging {
-  cursor: grabbing;
-}
-
-.sky-dust,
-.sky-map {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.sky-map:focus {
-  outline: none;
-}
-
-.sky-link {
-  stroke: #ffffff;
-  stroke-opacity: .42;
-  stroke-width: 1.2;
-  stroke-linecap: round;
-  fill: none;
-  vector-effect: non-scaling-stroke;
-  transition: stroke-opacity .3s;
-}
-
-.sky-link.kind-fecha {
-  stroke-dasharray: .1 5;
-}
-
-.sky-link.kind-lugar {
-  stroke-dasharray: 7 5;
-}
-
-.sky-link.kind-mano {
-  stroke-opacity: .5;
-}
-
-.sky-link.is-lit {
-  stroke-opacity: .85;
-}
-
-.star {
-  cursor: pointer;
-}
-
-.star:focus {
-  outline: none;
-}
-
-.star-hit {
-  fill: transparent;
-}
-
-.star-body {
-  transform: scale(var(--inv, 1));
-}
-
-.star-halo {
-  transition: opacity .4s;
-}
-
-.star-core {
-  fill: #fff;
-}
-
-.star.peach .star-core { fill: #ffe6d3; }
-.star.mint .star-core { fill: #e2fbee; }
-.star.blue .star-core { fill: #e3f2fc; }
-.star.lavender .star-core { fill: #efe9fb; }
-
-.star-ring {
-  fill: none;
-  stroke: #ffe7c2;
-  stroke-width: 1.4;
-  stroke-opacity: .85;
-}
-
-.star-label {
-  fill: #f6eef3;
-  fill-opacity: .78;
-  font-size: 13px;
-  text-anchor: middle;
-  paint-order: stroke;
-  stroke: #0b0612;
-  stroke-width: 4px;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-
-.sky.is-far .star-label {
-  display: none;
-}
-
-.sky.is-far .star.is-current .star-label,
-.sky.is-far .star.is-near .star-label,
-.sky.is-far .star.is-hovered .star-label,
-.sky.is-far .star:focus-visible .star-label {
-  display: inline;
-}
-
-.star.is-near .star-label,
-.star.is-hovered .star-label,
-.star:focus-visible .star-label {
-  fill-opacity: 1;
-}
-
-.star.is-current .star-label {
-  fill-opacity: 1;
-  font-weight: 600;
-}
-
-/* La estrella actual lleva un anillo que respira; con movimiento reducido, queda fijo. */
-.star.is-current .star-hit {
-  fill: none;
-  stroke: #fff;
-  stroke-width: 1.2;
-  stroke-opacity: .8;
-  stroke-dasharray: 2 4;
-  animation: star-orbit 9s linear infinite;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.star.is-hovered .star-hit,
-.star:focus-visible .star-hit {
-  fill: #ffffff14;
-}
-
-@keyframes star-orbit {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.sky-legend {
-  position: absolute;
-  bottom: 14px;
-  left: 16px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  max-width: calc(100% - 170px);
-  margin: 0;
-  padding: 7px 12px;
-  border-radius: 10px;
-  background: #07040bcc;
-  list-style: none;
-  font-size: 12px;
-  color: #f1e6ee;
-  pointer-events: none;
-}
-
-.sky-legend li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.sky-legend svg {
-  overflow: visible;
-}
-
-.sky-legend .sky-link {
-  stroke-opacity: .8;
-  stroke-width: 1.6;
-}
-
-.sky-zoom {
-  position: absolute;
-  right: 12px;
-  bottom: 10px;
-  display: flex;
-  gap: 2px;
-}
-
-.sky-zoom .icon-button {
-  color: #f1e6ee;
-}
-
-.sky-zoom .icon-button:hover {
-  background: #ffffff1f;
-  color: #fff;
-}
-
-.sky-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  max-height: clamp(440px, 64vh, 700px);
-  padding: 20px;
-  overflow-y: auto;
-}
-
-.sky-panel h2 {
-  font-size: 21px;
-  font-weight: 500;
-  letter-spacing: -.4px;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
-}
-
-.sky-panel h3 {
-  margin-top: 4px;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-.sky-panel p {
-  font-size: 14px;
-  line-height: 1.65;
-}
-
-.sky-kicker {
-  font-size: 13px;
-  color: var(--soft);
-}
-
-.sky-stats {
-  display: grid;
-  gap: 1px;
-  margin: 0;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  overflow: hidden;
-}
-
-.sky-stats div {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 9px 12px;
-  background: #ffffff08;
-}
-
-.sky-stats div + div {
-  border-top: 1px solid var(--line);
-}
-
-.sky-stats dt {
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.sky-stats dd {
-  margin: 0;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  color: var(--ink);
-}
-
-.sky-message {
-  padding: 10px 2px;
-  font-family: "Segoe Print", "Bradley Hand", "Ink Free", "Snell Roundhand", cursive;
-  color: var(--ink);
-}
-
-.sky-panel > .button {
-  align-self: flex-start;
-}
-
-.sky-neighbors {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.sky-neighbors button {
-  display: grid;
-  gap: 2px;
-  width: 100%;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: #ffffff08;
-  text-align: left;
-}
-
-.sky-neighbors button:hover {
-  border-color: var(--edge);
-  background: #ffffff14;
-}
-
-.sky-neighbors strong {
-  font-size: 14px;
-  font-weight: 500;
-  overflow-wrap: anywhere;
-}
-
-.sky-neighbors small {
-  font-size: 12px;
-  color: var(--soft);
-}
-
-.sky-hint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 8px;
-  margin-top: 14px;
-  font-size: 13px;
-}
-
-.sky-hint .icon {
-  width: 16px;
-  height: 16px;
-}
-
-.sky-hint > span {
-  color: var(--soft);
-}
-
-.sky.is-empty .sky-legend,
-.sky.is-empty .sky-zoom {
-  display: none;
 }
 
 .postcard-dialog {
@@ -969,10 +632,6 @@
   white-space: nowrap;
 }
 
-html[data-motion=false] .star.is-current .star-hit {
-  animation: none;
-}
-
 @keyframes working {
   0%,
   60%,
@@ -987,37 +646,12 @@ html[data-motion=false] .star.is-current .star-hit {
 }
 
 @media (max-width: 1050px) {
-  .sky-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .sky-panel {
-    max-height: none;
-  }
-
   .backup-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 760px) {
-  .sky-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .sky {
-    height: 62vh;
-  }
-
-  .sky-legend {
-    max-width: calc(100% - 140px);
-    font-size: 11px;
-  }
-
-  .sky-panel {
-    max-height: none;
-  }
-
   .postcards {
     gap: 26px;
     padding: 4px 0 20px;

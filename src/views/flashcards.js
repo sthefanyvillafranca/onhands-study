@@ -19,6 +19,9 @@ import {
   mountStats
 } from './stats.js';
 import {
+  mountKnowledgeSky
+} from './knowledge-sky.js';
+import {
   NEW_PER_DAY,
   localDay,
   planDay,
@@ -33,8 +36,21 @@ import {
   dueLabel
 } from '../core/study.js';
 
-// La pestaña elegida sobrevive a los redibujados que siguen a crear o editar una tarjeta.
-let lastTab = 'study';
+// La pestaña elegida y la estrella del cielo sobreviven a los redibujados que siguen a crear o
+// editar una tarjeta.
+let lastTab = 'study',
+  lastStar = null;
+const TABS = ['study', 'cards', 'stats', 'sky'];
+
+// Otras vistas pueden abrir una pestaña concreta: #/flashcards?tab=sky&tema=SQL. El enlace se
+// lee una vez y se limpia, para que volver a dibujar no lo repita.
+function readLink() {
+  const params = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  if (!params.size) return;
+  if (TABS.includes(params.get('tab'))) lastTab = params.get('tab');
+  if (params.get('tema')) lastStar = `topic:${params.get('tema')}`;
+  history.replaceState(null, '', '#/flashcards');
+}
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const normalize = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -47,7 +63,9 @@ export function mountFlashcards(container, {
   dialogs,
   exportCards
 }) {
+  readLink();
   let tab = lastTab,
+    sky = null,
     session = null,
     historyBefore = null,
     busy = false,
@@ -90,6 +108,7 @@ export function mountFlashcards(container, {
         <button role="tab" data-tab="study" id="tab-study">Estudiar</button>
         <button role="tab" data-tab="cards" id="tab-cards">Mis tarjetas</button>
         <button role="tab" data-tab="stats" id="tab-stats">Progreso</button>
+        <button role="tab" data-tab="sky" id="tab-sky">Cielo</button>
       </div>
       <div class="study-tools">
         <button class="icon-button" id="import-cards" aria-label="Importar tarjetas" title="Importar JSON">${icon('upload')}</button>
@@ -108,7 +127,8 @@ export function mountFlashcards(container, {
       <label class="command-input cards-filter">${icon('search')}<input id="cards-filter" placeholder="Busca en tus tarjetas…" autocomplete="off" maxlength="100" aria-label="Buscar en tus tarjetas"></label>
       <div id="cards-list"></div>
     </div>
-    <div class="stats-panel" id="stats-panel" role="tabpanel" aria-labelledby="tab-stats" hidden></div>`;
+    <div class="stats-panel" id="stats-panel" role="tabpanel" aria-labelledby="tab-stats" hidden></div>
+    <div class="knowledge-panel" id="sky-panel" role="tabpanel" aria-labelledby="tab-sky" hidden></div>`;
 
   function begin(mode = 'due', extraNew = 0) {
     const queue = mode === 'free' ? scope().map(card => card.id) : planDay(state.cards, state.progress, localDay(), {
@@ -245,11 +265,40 @@ export function mountFlashcards(container, {
     $('#study-panel').hidden = tab !== 'study';
     $('#cards-panel').hidden = tab !== 'cards';
     $('#stats-panel').hidden = tab !== 'stats';
-    // El progreso resume todo tu estudio: ahí el selector de tema no aplica.
-    $('.topic-select').hidden = tab === 'stats';
+    $('#sky-panel').hidden = tab !== 'sky';
+    // El progreso y el cielo muestran todo tu estudio: ahí el selector de tema no aplica.
+    $('.topic-select').hidden = tab === 'stats' || tab === 'sky';
+    if (tab !== 'sky') {
+      sky?.dispose();
+      sky = null;
+    }
     if (tab === 'study') renderStudy();
     else if (tab === 'cards') renderCards();
-    else mountStats($('#stats-panel'), state);
+    else if (tab === 'stats') mountStats($('#stats-panel'), state);
+    else if (sky) sky.update();
+    else sky = mountKnowledgeSky($('#sky-panel'), {
+      state,
+      bus,
+      initial: lastStar,
+      onStudy: studyTopic,
+      onEdit: card => dialogs.cardForm(card),
+      onNew: () => dialogs.cardForm(),
+      onHope: id => {
+        location.hash = `#/hope?postal=${encodeURIComponent(id)}`;
+      },
+      onSelect: id => {
+        lastStar = id;
+      }
+    });
+  }
+
+  // Desde el cielo: elegir un tema y ponerse a repasarlo.
+  function studyTopic(name) {
+    state.study.topic = name;
+    void persist();
+    tab = lastTab = 'study';
+    begin();
+    render();
   }
 
   function reveal() {
@@ -382,6 +431,7 @@ export function mountFlashcards(container, {
     disposed = true;
     clearTimeout(timeout);
     abort.abort();
+    sky?.dispose();
     unsubscribe.forEach(off => off());
     document.body.classList.remove('focus-mode');
   };

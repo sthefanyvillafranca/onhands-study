@@ -66,6 +66,19 @@ Para viajar:
 
 El panel lateral muestra la postal elegida, sus datos y las estrellas a las que está unida, con el motivo de cada lazo. Las reglas de los lazos y la disposición del cielo están en `src/core/constellation.js`.
 
+### El cielo de lo que estudias
+
+En Flashcards, la pestaña **Cielo** muestra todas tus tarjetas como estrellas y cada tema como una constelación, en el orden en que los tienes: el primero en el centro y los demás en espiral hacia fuera.
+
+- Una tarjeta **nueva** es un punto apenas visible; mientras **aprendes** brilla cálida y más cuanto más se aleja su repaso; **consolidada** (repaso a 21 días o más) es dorada y con destellos. Las que **tocan hoy** llevan un anillo que late.
+- Cada constelación tiene su nombre y su avance. De lejos solo se lee el nombre corto (`M3`) para que no se pisen; al acercarte, el entero.
+- Elegir un tema lo encuadra, apaga un poco los demás y abre su resumen, con **Repasar este tema**. Elegir una tarjeta muestra su pregunta en el panel; Espacio, Intro o la palma muestran la respuesta. Aquí se explora: las tarjetas se califican al estudiar.
+- Se viaja igual que por la constelación de Hope: flechas o deslizar la mano para ir a la estrella vecina, Esc, R o el puño para ver todo el cielo.
+
+**Puente con Hope.** Las postales que siguen un tema aparecen como pequeñas postales en el borde de su constelación; **Abrir la postal** lleva a ella en Hope. Al revés, la postal (su botón con un destello) y su estrella en la constelación de Hope tienen **Ver sus tarjetas**, que abre el cielo encuadrando ese tema.
+
+Las dos vistas comparten el motor del cielo (`src/views/sky.js`: cámara, polvo de estrellas, teclado y gestos). La disposición de las tarjetas está en `src/core/knowledge.js`.
+
 ### Importar un temario
 
 Además de una lista de tarjetas (`topic`, `question`, `answer`, `code`; también se aceptan las claves cortas `tema`, `p`, `r`, `c`), **Importar** admite un temario completo: un JSON con `modulos[]`, cada uno con `lecciones[]` (que traen `flashcards` y `ejercicios`), un `diagrama` opcional y un `glosario` general. De él salen:
@@ -120,7 +133,7 @@ La compilación genera `dist/` para alojamiento estático y `Onhands.html` como 
 - `src/views/`: pantallas y formularios.
 - `src/motor/`: cámara e interpretación gestual.
 - `src/data/`: contenido de ejemplo.
-- `src/styles/`: un archivo por zona (`tokens`, `base`, `atmosphere`, `shell`, `home`, `diagrams`, `flashcards`, `pages`, `dialogs`). Se enlazan en ese orden desde `index.html`; dentro de cada uno van primero las reglas generales y al final las adaptaciones por anchura.
+- `src/styles/`: un archivo por zona (`tokens`, `base`, `atmosphere`, `shell`, `home`, `diagrams`, `flashcards`, `pages`, `sky`, `dialogs`). Se enlazan en ese orden desde `index.html`; dentro de cada uno van primero las reglas generales y al final las adaptaciones por anchura.
 - Ambientes: las reglas no escriben colores de un ambiente concreto. Usan variables (`var(--glass-background)`, por ejemplo) y `tokens.css` decide su valor en cada ambiente y en modo contraste. Para retocar o añadir un ambiente basta con ese archivo.
 - `scripts/`: servidor local, comprobaciones y compilación.
 - `tests/`: reglas de estudio y repetición espaciada, estadísticas, importación de temarios, edición de mapas, postales, copias, migración y conflictos de guardado.

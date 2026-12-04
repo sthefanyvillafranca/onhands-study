@@ -293,13 +293,15 @@ addEventListener('keydown', event => {
     document.body.classList.remove('focus-mode');
     menu(false);
   }
-  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]') ||
-    event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+  // Una tecla que ya usó la vista (por ejemplo, las flechas para viajar por un cielo) no se
+  // convierte además en gesto.
+  if (event.defaultPrevented || event.repeat || event.ctrlKey || event.metaKey || event.altKey || document
+    .querySelector('dialog[open]') || event.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
   if (event.key === '?') {
     event.preventDefault();
     dialogs.help();
   }
-  if (event.key === ' ' && !event.target.closest('button,a')) {
+  if (event.key === ' ' && !event.target.closest?.('button,a')) {
     event.preventDefault();
     bus.emit('palm');
   }

@@ -131,7 +131,10 @@ export function mountHope(main, {
         </div>
         ${goal.achieved ? `<span class="postcard-seal" aria-hidden="true">Cumplida<small>${formatDay(goal.achieved)}</small></span>` : ''}
         <div class="postcard-actions">
-          <button class="icon-button" data-edit aria-label="Editar postal" title="Editar">${icon('edit')}</button>
+          <span class="postcard-tools">
+            <button class="icon-button" data-edit aria-label="Editar postal" title="Editar">${icon('edit')}</button>
+            ${goal.topic && topicProgress(state.cards, state.progress, goal.topic) ? `<button class="icon-button" data-see-sky="${esc(goal.topic)}" aria-label="${esc(`Ver las tarjetas de ${goal.topic} en el cielo`)}" title="Ver sus tarjetas en el cielo">${icon('spark')}</button>` : ''}
+          </span>
           <button class="button ${goal.achieved ? 'subtle' : 'primary'}" data-achieve>${goal.achieved ? `${icon('repeat')} Volver al camino` : `${icon('check')} La cumplí`}</button>
         </div>
       </article>`;
@@ -150,7 +153,8 @@ export function mountHope(main, {
         state,
         bus,
         onOpen: openPostcard,
-        onNew: () => form()
+        onNew: () => form(),
+        onCards: seeInSky
       });
       return;
     }
@@ -280,13 +284,24 @@ export function mountHope(main, {
     });
   }
 
+  // Las tarjetas del tema que sigue una postal, como constelación en el cielo de Flashcards.
+  function seeInSky(topic) {
+    if (dialog?.open) dialog.close();
+    location.hash = `#/flashcards?tab=sky&tema=${encodeURIComponent(topic)}`;
+  }
+
   function handleAction(event) {
     const study = event.target.closest('[data-study-topic]');
     if (study) {
       state.study.topic = study.dataset.studyTopic;
       void persist();
       if (dialog?.open) dialog.close();
-      location.hash = '#/flashcards';
+      location.hash = '#/flashcards?tab=study';
+      return;
+    }
+    const see = event.target.closest('[data-see-sky]');
+    if (see) {
+      seeInSky(see.dataset.seeSky);
       return;
     }
     const card = event.target.closest('[data-goal]');
@@ -314,7 +329,13 @@ export function mountHope(main, {
   }, {
     signal: abort.signal
   }));
+  // El cielo de Flashcards enlaza a una postal: #/hope?postal=<id>. Se abre encima de su pestaña.
+  const linked = new URLSearchParams(location.hash.split('?')[1] ?? '').get('postal');
+  const linkedGoal = state.goals.find(goal => goal.id === linked);
+  if (location.hash.includes('?')) history.replaceState(null, '', '#/hope');
+  if (linkedGoal && view === 'cards') tab = linkedGoal.achieved ? 'achieved' : 'pending';
   render();
+  if (linkedGoal) openPostcard(linkedGoal.id);
   return () => {
     abort.abort();
     sky?.dispose();

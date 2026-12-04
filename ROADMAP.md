@@ -18,6 +18,7 @@ Lo que falta, en el orden previsto. Cada punto se hace y se prueba por separado.
 - Importar un temario completo: sus flashcards, ejercicios y glosario como tarjetas, y un mapa por módulo.
 - Progreso: racha, respuestas por día, acierto, repasos que vienen y resumen por tema.
 - Hope como constelación: las postales son estrellas unidas por tema, fechas cercanas, lugar o a mano, y se viaja entre ellas con el ratón, el teclado o los gestos.
+- El cielo de lo que estudias: en Flashcards, cada tarjeta es una estrella que brilla según lo consolidada que está y cada tema, una constelación; enlazado con las postales de Hope que siguen cada tema.
 - Editor de mapas completo: deshacer y rehacer (Ctrl+Z, Ctrl+Mayús+Z), flechas con sentido y texto en las conexiones; los temarios importados conservan las suyas.
 - Herramientas conectadas: crear una tarjeta desde una idea de un mapa (y volver a la idea desde la tarjeta) y postales que siguen el avance de un tema.
 - Tarjetas ricas: fórmulas (TeX dibujado con MathML, sin bibliotecas), tarjetas de rellenar el hueco e imágenes elegidas o pegadas, con vista previa al escribir.

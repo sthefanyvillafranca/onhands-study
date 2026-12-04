@@ -1,0 +1,635 @@
+/* Los cielos: Hope (cada postal es una estrella) y Flashcards (cada tarjeta es una estrella y
+   cada tema, una constelación). El cielo es oscuro en todos los ambientes. */
+.sky-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.sky {
+  position: relative;
+  height: clamp(440px, 64vh, 700px);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: radial-gradient(ellipse 80% 70% at 50% 40%, #241634 0%, #120b1c 62%, #07040b 100%);
+  box-shadow: inset 0 1px 0 #ffffff26, 0 0 50px -20px var(--glow), 0 24px 48px -26px #000c;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+}
+
+.sky.is-dragging {
+  cursor: grabbing;
+}
+
+.sky-dust,
+.sky-map {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sky-map:focus {
+  outline: none;
+}
+
+.sky-link {
+  stroke: #ffffff;
+  stroke-opacity: .42;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  transition: stroke-opacity .3s;
+}
+
+.sky-link.kind-fecha {
+  stroke-dasharray: .1 5;
+}
+
+.sky-link.kind-lugar {
+  stroke-dasharray: 7 5;
+}
+
+.sky-link.kind-mano {
+  stroke-opacity: .5;
+}
+
+.sky-link.is-lit {
+  stroke-opacity: .85;
+}
+
+.star {
+  cursor: pointer;
+}
+
+.star:focus {
+  outline: none;
+}
+
+.star-hit {
+  fill: transparent;
+}
+
+.star-body {
+  transform: scale(var(--inv, 1));
+}
+
+.star-halo {
+  transition: opacity .4s;
+}
+
+.star-core {
+  fill: #fff;
+}
+
+.star.peach .star-core { fill: #ffe6d3; }
+.star.mint .star-core { fill: #e2fbee; }
+.star.blue .star-core { fill: #e3f2fc; }
+.star.lavender .star-core { fill: #efe9fb; }
+
+.star-ring {
+  fill: none;
+  stroke: #ffe7c2;
+  stroke-width: 1.4;
+  stroke-opacity: .85;
+}
+
+.star-label {
+  fill: #f6eef3;
+  fill-opacity: .78;
+  font-size: 13px;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #0b0612;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.sky.is-far .star-label {
+  display: none;
+}
+
+.sky.is-far .star.is-current .star-label,
+.sky.is-far .star.is-near .star-label,
+.sky.is-far .star.is-hovered .star-label,
+.sky.is-far .star:focus-visible .star-label {
+  display: inline;
+}
+
+.star.is-near .star-label,
+.star.is-hovered .star-label,
+.star:focus-visible .star-label {
+  fill-opacity: 1;
+}
+
+.star.is-current .star-label {
+  fill-opacity: 1;
+  font-weight: 600;
+}
+
+/* La estrella actual lleva un anillo que respira; con movimiento reducido, queda fijo. */
+.star.is-current .star-hit {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.2;
+  stroke-opacity: .8;
+  stroke-dasharray: 2 4;
+  animation: star-orbit 9s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.star.is-hovered .star-hit,
+.star:focus-visible .star-hit {
+  fill: #ffffff14;
+}
+
+@keyframes star-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sky-legend {
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  max-width: calc(100% - 170px);
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: #07040bcc;
+  list-style: none;
+  font-size: 12px;
+  color: #f1e6ee;
+  pointer-events: none;
+}
+
+.sky-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sky-legend svg {
+  overflow: visible;
+}
+
+.sky-legend .sky-link {
+  stroke-opacity: .8;
+  stroke-width: 1.6;
+}
+
+.sky-zoom {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  display: flex;
+  gap: 2px;
+}
+
+.sky-zoom .icon-button {
+  color: #f1e6ee;
+}
+
+.sky-zoom .icon-button:hover {
+  background: #ffffff1f;
+  color: #fff;
+}
+
+.sky-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-height: clamp(440px, 64vh, 700px);
+  padding: 20px;
+  overflow-y: auto;
+}
+
+/* Si el panel no cabe, se desplaza; nada dentro se encoge (la tabla de cifras desaparecería). */
+.sky-panel > * {
+  flex-shrink: 0;
+}
+
+.sky-panel h2 {
+  font-size: 21px;
+  font-weight: 500;
+  letter-spacing: -.4px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.sky-panel h3 {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.sky-panel p {
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.sky-kicker {
+  font-size: 13px;
+  color: var(--soft);
+}
+
+.sky-stats {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.sky-stats div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 12px;
+  background: #ffffff08;
+}
+
+.sky-stats div + div {
+  border-top: 1px solid var(--line);
+}
+
+.sky-stats dt {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.sky-stats dd {
+  margin: 0;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--ink);
+}
+
+.sky-message {
+  padding: 10px 2px;
+  font-family: "Segoe Print", "Bradley Hand", "Ink Free", "Snell Roundhand", cursive;
+  color: var(--ink);
+}
+
+.sky-panel > .button {
+  align-self: flex-start;
+}
+
+.sky-neighbors {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sky-neighbors button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff08;
+  text-align: left;
+}
+
+.sky-neighbors button:hover {
+  border-color: var(--edge);
+  background: #ffffff14;
+}
+
+.sky-neighbors strong {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.sky-neighbors small {
+  font-size: 12px;
+  color: var(--soft);
+}
+
+.sky-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+.sky-hint .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.sky-hint > span {
+  color: var(--soft);
+}
+
+.sky.is-empty .sky-legend,
+.sky.is-empty .sky-zoom {
+  display: none;
+}
+
+html[data-motion=false] .star.is-current .star-hit {
+  animation: none;
+}
+
+.sky-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ——— El cielo de lo que estudias: cada tarjeta es una estrella y cada tema, una constelación.
+   El brillo dice lo consolidada que está una tarjeta: casi apagada si es nueva, cálida mientras
+   se aprende y dorada, con destellos, cuando ya es tuya. ——— */
+.constellation {
+  transition: opacity .35s;
+}
+
+.sky-topics.has-focus .constellation:not(.is-focus) {
+  opacity: .4;
+}
+
+.nebula {
+  pointer-events: none;
+}
+
+.is-knowledge .sky-link {
+  stroke-opacity: .16;
+}
+
+.is-knowledge .constellation.is-focus .sky-link {
+  stroke-opacity: .3;
+}
+
+.is-knowledge .sky-link.is-lit {
+  stroke-opacity: .75;
+}
+
+.card-star .star-core {
+  fill: #ffe9dc;
+}
+
+.card-star.is-new .star-core {
+  fill: #fff;
+  fill-opacity: .5;
+}
+
+.card-star.is-learned .star-core {
+  fill: #fff4df;
+}
+
+.star-spikes {
+  stroke: #ffe7c2;
+  stroke-width: .8;
+  stroke-opacity: .7;
+  stroke-linecap: round;
+}
+
+.star-due {
+  fill: none;
+  stroke: #ffb8c6;
+  stroke-width: 1.3;
+  stroke-dasharray: 3 3;
+  animation: due-pulse 2.6s ease-in-out infinite;
+}
+
+@keyframes due-pulse {
+  50% {
+    stroke-opacity: .35;
+  }
+}
+
+/* Con tantas estrellas, solo se lee la pregunta de la elegida o la señalada. */
+.is-knowledge .card-star:not(.is-current):not(.is-hovered):not(:focus-visible) .star-label {
+  display: none;
+}
+
+.card-star .star-label {
+  font-size: 12px;
+}
+
+.goal-card {
+  fill: #ffe6d3;
+  stroke: #fff;
+  stroke-opacity: .7;
+  stroke-width: .8;
+}
+
+.goal-star.mint .goal-card { fill: #e2fbee; }
+.goal-star.blue .goal-card { fill: #e3f2fc; }
+.goal-star.lavender .goal-card { fill: #efe9fb; }
+
+.goal-stamp {
+  fill: #b85f73;
+  fill-opacity: .75;
+}
+
+.goal-star .star-label {
+  font-size: 12px;
+  font-style: italic;
+}
+
+.topic-hit {
+  fill: transparent;
+}
+
+.topic-name,
+.topic-meta {
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #0b0612;
+  stroke-width: 4px;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.topic-name {
+  fill: #fbeff3;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: .2px;
+}
+
+.topic-meta {
+  fill: #e8d6df;
+  fill-opacity: .8;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.topic-star.is-hovered .topic-hit {
+  fill: #ffffff10;
+}
+
+.topic-star.is-current .topic-hit,
+.topic-star:focus-visible .topic-hit {
+  fill: #ffffff12;
+  stroke: #fff;
+  stroke-opacity: .55;
+  stroke-dasharray: 2 4;
+}
+
+/* De lejos, el nombre corto y sin cifras; de cerca, el nombre entero con su avance. */
+.topic-name.is-short,
+.sky.is-far .topic-name.is-full,
+.sky.is-far .topic-meta {
+  display: none;
+}
+
+.sky.is-far .topic-name.is-short {
+  display: inline;
+}
+
+.sky.is-far .topic-star.is-current .topic-name.is-full,
+.sky.is-far .topic-star.is-hovered .topic-name.is-full,
+.sky.is-far .topic-star:focus-visible .topic-name.is-full {
+  display: inline;
+}
+
+.sky.is-far .topic-star.is-current .topic-name.is-short,
+.sky.is-far .topic-star.is-hovered .topic-name.is-short,
+.sky.is-far .topic-star:focus-visible .topic-name.is-short {
+  display: none;
+}
+
+.legend-new {
+  fill: #fff;
+  fill-opacity: .55;
+}
+
+.legend-learning {
+  fill: #ffd8bf;
+}
+
+.legend-learned {
+  fill: #fff4df;
+}
+
+.legend-spikes {
+  stroke: #ffe7c2;
+  stroke-width: 1;
+}
+
+.legend-due {
+  fill: none;
+  stroke: #ffb8c6;
+  stroke-width: 1.3;
+  stroke-dasharray: 3 3;
+}
+
+.legend-goal {
+  fill: #ffe6d3;
+}
+
+/* Cuánto de lo estudiado está consolidado, aprendiéndose o por empezar: de más a menos luz. */
+.sky-meter {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  border-radius: 4px;
+  background: #ffffff0d;
+  overflow: hidden;
+}
+
+.sky-meter i {
+  min-width: 3px;
+}
+
+.sky-meter .is-learned {
+  background: #ffe2b8;
+}
+
+.sky-meter .is-learning {
+  background: #d9937c;
+}
+
+.sky-meter .is-new {
+  background: #ffffff38;
+}
+
+/* La tarjeta elegida, leída en el panel. */
+.sky-card h2 {
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: -.2px;
+}
+
+.sky-card.is-revealed:not(.is-cloze) h2 {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.sky-card pre {
+  max-width: 100%;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid #dff9e81c;
+  border-radius: 10px;
+  background: #16343c2e;
+  font-size: 13px;
+  color: var(--peach);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sky-card .answer {
+  margin-top: 12px;
+  padding-top: 12px;
+}
+
+.sky-card .answer p {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.sky-card .thinking-mark {
+  display: none;
+}
+
+.sky-card .card-image img {
+  max-height: 150px;
+}
+
+.sky-back {
+  align-self: flex-start;
+}
+
+@media (max-width: 1050px) {
+  .sky-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sky-panel {
+    max-height: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .sky {
+    height: 62vh;
+  }
+
+  .sky-legend {
+    max-width: calc(100% - 140px);
+    font-size: 11px;
+  }
+}

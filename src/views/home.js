@@ -127,7 +127,7 @@ export function mountHome(main, {
         <h1>${esc(status.title)}<br><span>${status.echo}</span></h1>
         <p class="intro-copy">${esc(status.copy)}</p>
         <div class="intro-actions">
-          <button class="button primary" data-go="flashcards">${icon('play')} ${status.action}</button>
+          <button class="button primary" data-study>${icon('play')} ${status.action}</button>
           <button class="button ghost" id="home-guide">Conoce los gestos ${icon('hand')}</button>
         </div>
         <div class="intro-footnote">${icon('key')} También puedes usar ratón y teclado.</div>
@@ -183,11 +183,16 @@ export function mountHome(main, {
       </div>
     </section>`;
   main.querySelectorAll('[data-go]').forEach(b => b.onclick = () => navigate(b.dataset.go));
+  // Empezar el repaso abre Flashcards en «Estudiar», aunque la última vez estuvieras en otra pestaña.
+  const study = () => {
+    location.hash = '#/flashcards?tab=study';
+  };
+  main.querySelector('[data-study]').onclick = study;
   // Elegir un tema lo deja seleccionado y abre directamente su repaso.
   main.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => {
     state.study.topic = b.dataset.topic;
     void persist();
-    navigate('flashcards');
+    study();
   });
   main.querySelector('#home-guide').onclick = help;
   main.querySelector('#gesture-guide').onclick = help;
