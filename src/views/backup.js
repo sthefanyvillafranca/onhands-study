@@ -11,6 +11,10 @@ import {
   openDialog,
   toast
 } from '../ui.js';
+import {
+  localDay,
+  summarize
+} from '../core/study.js';
 
 export function mountBackup(container, {
   state,
@@ -32,7 +36,7 @@ export function mountBackup(container, {
         <div class="backup-counts">
           <span><strong>${state.cards.length}</strong> tarjetas</span>
           <span><strong>${state.diagrams.length}</strong> diagramas propios</span>
-          <span><strong>${state.session.known.length}</strong> aprendidas</span>
+          <span><strong>${summarize(state.cards, state.progress, localDay()).started}</strong> en tu calendario de repaso</span>
         </div>
         <p class="tiny">El contenido no se sube a GitHub ni se comparte con otras personas.</p>
       </section>
@@ -87,7 +91,7 @@ export function mountBackup(container, {
         if (version !== currentVersion || !dialog.open) return;
         pending = parsed;
         message.textContent =
-          `${parsed.cards.length} tarjetas · ${parsed.diagrams.length} diagramas · ${parsed.session.known.length} aprendidas.`;
+          `${parsed.cards.length} tarjetas · ${parsed.diagrams.length} diagramas · ${Object.keys(parsed.progress).length} con calendario de repaso.`;
         confirm.disabled = false;
       } catch (error) {
         if (version !== currentVersion || !dialog.open) return;

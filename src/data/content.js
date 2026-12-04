@@ -239,9 +239,14 @@ export const diagrams = [{
   }
 ];
 
-export function validateCards(value) {
-  return Array.isArray(value) && value.length > 0 && value.length <= 500 && new Set(value.map(v => v?.id)).size ===
-    value.length && value.every(v => v && ['id', 'topic', 'question', 'answer'].every(k => typeof v[k] === 'string' &&
-      v[k].trim().length > 0 && v[k].length <= 4000) && (v.code === undefined || typeof v.code === 'string' && v.code
-      .length <= 4000));
+export const MAX_CARDS = 500;
+
+export function validateCards(value, {
+  min = 1
+} = {}) {
+  const text = (item, key, max) => typeof item[key] === 'string' && item[key].trim().length > 0 && item[key].length <= max;
+  return Array.isArray(value) && value.length >= min && value.length <= MAX_CARDS &&
+    new Set(value.map(item => item?.id)).size === value.length &&
+    value.every(item => item && text(item, 'id', 4000) && text(item, 'topic', 4000) && text(item, 'question', 4000) &&
+      text(item, 'answer', 4000) && (item.code === undefined || typeof item.code === 'string' && item.code.length <= 4000));
 }

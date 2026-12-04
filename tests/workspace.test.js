@@ -7,6 +7,9 @@ import {
   parseBackup
 } from '../src/core/workspace.js';
 import {
+  schedule
+} from '../src/core/study.js';
+import {
   nextWorkspaceRecord,
   WorkspaceConflictError,
   createWorkspaceStore
@@ -14,7 +17,8 @@ import {
 
 test('La copia completa conserva tarjetas, imágenes, progreso y preferencias', () => {
   const workspace = createWorkspace();
-  workspace.session.known.push(workspace.session.queue.shift());
+  workspace.progress[workspace.cards[0].id] = schedule(undefined, 'known', '2026-03-10');
+  workspace.study.topic = workspace.cards[0].topic;
   workspace.diagrams.push({
     id: 'custom-image',
     title: 'Apuntes',
@@ -39,7 +43,7 @@ test('Una copia con versión desconocida o progreso ajeno se rechaza', () => {
     ...backup,
     format: 'otro'
   }));
-  backup.workspace.session.queue[0] = 'missing-card';
+  backup.workspace.progress['missing-card'] = schedule(undefined, 'known', '2026-03-10');
   assert.throws(() => parseBackup(backup));
 });
 test('Los campos no pertenecientes al espacio no se incluyen en la copia', () => {
@@ -54,9 +58,11 @@ test('El estado inicial es independiente entre espacios', () => {
   const first = createWorkspace(),
     second = createWorkspace();
   first.cards[0].answer = 'Otra respuesta';
-  first.session.queue.shift();
+  first.progress[first.cards[0].id] = schedule(undefined, 'known', '2026-03-10');
+  first.study.topic = 'Java';
   assert.notEqual(first.cards[0].answer, second.cards[0].answer);
-  assert.equal(second.session.queue.length, second.cards.length);
+  assert.deepEqual(second.progress, {});
+  assert.equal(second.study.topic, null);
 });
 test('La restauración migra el ambiente anterior y valida las preferencias', () => {
   const workspace = createWorkspace();
@@ -66,6 +72,43 @@ test('La restauración migra el ambiente anterior y valida las preferencias', ()
     ...workspace,
     preferences: {}
   }));
+});
+test('Un espacio guardado con el formato de rondas se abre con el calendario vacío', () => {
+  const current = createWorkspace();
+  const legacy = {
+    cards: current.cards,
+    session: {
+      queue: current.cards.slice(1).map(card => card.id),
+      known: [current.cards[0].id],
+      reviews: 2,
+      revealed: true,
+      total: current.cards.length
+    },
+    diagrams: [],
+    preferences: current.preferences
+  };
+  const migrated = normalizeWorkspace(legacy);
+  assert.deepEqual(migrated.progress, {});
+  assert.deepEqual(migrated.study, {
+    topic: null
+  });
+  assert.equal('session' in migrated, false);
+  assert.deepEqual(parseBackup({
+    format: 'onhands-study',
+    version: 1,
+    workspace: legacy
+  }), migrated);
+});
+test('Un espacio puede quedarse sin tarjetas y olvida un tema que ya no existe', () => {
+  const workspace = createWorkspace();
+  workspace.study.topic = 'Tema borrado';
+  assert.equal(normalizeWorkspace(workspace).study.topic, null);
+  workspace.cards = [];
+  assert.deepEqual(normalizeWorkspace(workspace).cards, []);
+  workspace.progress = {
+    fantasma: schedule(undefined, 'known', '2026-03-10')
+  };
+  assert.throws(() => normalizeWorkspace(workspace));
 });
 test('Cada guardado crea una nueva revisión con una copia validada', () => {
   const workspace = createWorkspace();

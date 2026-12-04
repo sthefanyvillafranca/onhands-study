@@ -149,6 +149,9 @@ function menu(open) {
   document.querySelector('#mobile-shade').hidden = !open;
 }
 
+const slug = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '').slice(0, 40) || 'tema';
+
 function toggleCamera() {
   if (['active', 'loading'].includes(camera.status)) camera.stop();
   else void camera.start();
@@ -194,9 +197,8 @@ function render() {
     state,
     persist,
     help: dialogs.help,
-    newCard: dialogs.newCard,
-    importCards: dialogs.importCards,
-    exportCards: () => downloadJSON(state.cards, 'onhands-tarjetas.json')
+    dialogs,
+    exportCards: (cards, topic) => downloadJSON(cards, `onhands-tarjetas${topic ? `-${slug(topic)}` : ''}.json`)
   });
   else if (route === 'backup') dispose = mountBackup(main, {
     state,
@@ -292,6 +294,7 @@ addEventListener('keydown', event => {
     });
   }
   if (event.key.toLowerCase() === 'r') bus.emit('fist');
+  if (route === 'flashcards' && event.key.toLowerCase() === 'z') bus.emit('undo');
 });
 addEventListener('beforeunload', event => {
   if (!unsaved) return;

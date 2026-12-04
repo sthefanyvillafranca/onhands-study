@@ -3,8 +3,7 @@ import {
   validateCards
 } from '../data/content.js';
 import {
-  createSession,
-  isValidSession
+  validProgress
 } from './study.js';
 import {
   normalizeDiagram,
@@ -12,7 +11,7 @@ import {
 } from './diagrams.js';
 
 export const BACKUP_FORMAT = 'onhands-study';
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 export const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
 export const DEFAULT_PREFERENCES = {
   atmosphere: 'dawn',
@@ -21,12 +20,14 @@ export const DEFAULT_PREFERENCES = {
 };
 
 export function createWorkspace() {
-  const cards = examples.map(card => ({
-    ...card
-  }));
   return {
-    cards,
-    session: createSession(cards),
+    cards: examples.map(card => ({
+      ...card
+    })),
+    progress: {},
+    study: {
+      topic: null
+    },
     diagrams: [],
     preferences: {
       ...DEFAULT_PREFERENCES
@@ -34,14 +35,41 @@ export function createWorkspace() {
   };
 }
 
-export function normalizeWorkspace(value) {
-  if (!value || !validateCards(value.cards)) throw new Error('La colección de tarjetas no es válida.');
-  if (!isValidSession(value.session, value.cards)) throw new Error(
+// Los espacios guardados antes de la repetición espaciada tenían una «ronda» (session) en lugar
+// de un calendario. La ronda no se puede convertir en fechas, así que el calendario empieza vacío.
+function readProgress(value) {
+  if (value.progress === undefined && value.session !== undefined) return {};
+  if (!validProgress(value.progress, value.cards)) throw new Error(
     'El progreso no corresponde a las tarjetas de esta copia.');
+  return Object.fromEntries(Object.entries(value.progress).map(([id, entry]) => [id, {
+    due: entry.due,
+    interval: entry.interval,
+    ease: entry.ease,
+    reps: entry.reps,
+    lapses: entry.lapses,
+    first: entry.first,
+    last: entry.last
+  }]));
+}
+
+function readStudy(value) {
+  const topic = value.study?.topic ?? null;
+  if (topic !== null && typeof topic !== 'string') throw new Error('El tema elegido no es válido.');
+  return {
+    topic: value.cards.some(card => card.topic === topic) ? topic : null
+  };
+}
+
+export function normalizeWorkspace(value) {
+  if (!value || !validateCards(value.cards, {
+      min: 0
+    })) throw new Error('La colección de tarjetas no es válida.');
+  const progress = readProgress(value);
+  const study = readStudy(value);
   if (!validDiagramCollection(value.diagrams)) throw new Error('Revisa los diagramas de la copia.');
   const preferences = value.preferences;
-  if (!preferences || !['dawn', 'dusk', 'forest', 'night'].includes(preferences.atmosphere) || typeof preferences
-    .contrast !== 'boolean' || typeof preferences.motion !== 'boolean') throw new Error(
+  if (!preferences || !['dawn', 'dusk', 'forest', 'night'].includes(preferences.atmosphere) ||
+    typeof preferences.contrast !== 'boolean' || typeof preferences.motion !== 'boolean') throw new Error(
     'La configuración de la copia no es válida.');
   return {
     cards: value.cards.map(({
@@ -59,13 +87,8 @@ export function normalizeWorkspace(value) {
         code
       } : {})
     })),
-    session: {
-      queue: [...value.session.queue],
-      known: [...value.session.known],
-      reviews: value.session.reviews,
-      revealed: value.session.revealed,
-      total: value.session.total
-    },
+    progress,
+    study,
     diagrams: value.diagrams.map(normalizeDiagram),
     preferences: {
       atmosphere: preferences.atmosphere === 'dusk' ? 'dawn' : preferences.atmosphere,
@@ -85,7 +108,7 @@ export function createBackup(workspace, date = new Date()) {
 }
 
 export function parseBackup(value) {
-  if (!value || value.format !== BACKUP_FORMAT || value.version !== BACKUP_VERSION) throw new Error(
+  if (!value || value.format !== BACKUP_FORMAT || ![1, BACKUP_VERSION].includes(value.version)) throw new Error(
     'Elige una copia de Onhands compatible con esta versión.');
   return normalizeWorkspace(value.workspace);
 }

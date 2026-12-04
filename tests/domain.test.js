@@ -1,12 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  createSession,
-  revealCard,
-  gradeCard,
-  isValidSession
-} from '../src/core/study.js';
-import {
   zoomAt
 } from '../src/core/geometry.js';
 import {
@@ -20,50 +14,6 @@ import {
   cards,
   validateCards
 } from '../src/data/content.js';
-const deck = cards.slice(0, 5);
-test('Una tarjeta oculta no se puede clasificar', () => {
-  const s = createSession(deck);
-  assert.equal(gradeCard(s, 'known'), s);
-  assert.equal(gradeCard(s, 'review'), s);
-});
-test('Revelar y acertar retira una sola tarjeta', () => {
-  const s = createSession(deck),
-    n = gradeCard(revealCard(s), 'known');
-  assert.equal(n.queue.length, 4);
-  assert.deepEqual(n.known, [deck[0].id]);
-  assert.equal(n.revealed, false);
-  assert.equal(s.queue.length, 5);
-});
-test('Repasar devuelve la tarjeta tras otras tres', () => {
-  const n = gradeCard(revealCard(createSession(deck)), 'review');
-  assert.equal(n.queue[3], deck[0].id);
-  assert.equal(n.reviews, 1);
-  assert.equal(n.known.length, 0);
-});
-test('Una tarjeta única de repaso no desaparece', () => {
-  const n = gradeCard(revealCard(createSession(deck.slice(0, 1))), 'review');
-  assert.deepEqual(n.queue, [deck[0].id]);
-  assert.equal(n.revealed, false);
-});
-test('La ronda termina sin duplicados', () => {
-  let s = createSession(deck);
-  for (let i = 0; i < deck.length; i++) s = gradeCard(revealCard(s), 'known');
-  assert.equal(s.queue.length, 0);
-  assert.equal(new Set(s.known).size, deck.length);
-  assert.equal(gradeCard(s, 'known'), s);
-});
-test('El estado persistido rechaza identificadores desconocidos y duplicados', () => {
-  const s = createSession(deck);
-  assert.equal(isValidSession(s, deck), true);
-  assert.equal(isValidSession({
-    ...s,
-    queue: ['unknown', ...s.queue.slice(1)]
-  }, deck), false);
-  assert.equal(isValidSession({
-    ...s,
-    known: [s.queue[0]]
-  }, deck), false);
-});
 test('El zoom conserva el punto del mundo bajo el cursor', () => {
   const v = {
       x: 30,
@@ -130,4 +80,8 @@ test('La importación exige tarjetas completas e identificadores únicos', () =>
     answer: ' '
   }]), false);
   assert.equal(validateCards([null]), false);
+  assert.equal(validateCards([]), false);
+  assert.equal(validateCards([], {
+    min: 0
+  }), true);
 });

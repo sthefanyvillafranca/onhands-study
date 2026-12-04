@@ -5,9 +5,10 @@ import {
   openDialog
 } from '../ui.js';
 import {
-  createSession
+  topicsOf
 } from '../core/study.js';
 import {
+  MAX_CARDS,
   validateCards
 } from '../data/content.js';
 
@@ -21,7 +22,7 @@ export function createDialogs({
 }) {
   function help() {
     openDialog('Un gesto, muchas posibilidades.',
-      `<p class="modal-lead">Puedes explorar con las manos, con el ratón o con el teclado. Elige lo que te resulte cómodo.</p><div class="help-grid"><div>${icon('pinch')}<h3>Mueve y acerca</h3><p>Un pinch mueve el diagrama. Dos pinches, uno con cada mano, controlan el zoom.</p><span><kbd>Arrastrar</kbd> <kbd>Rueda</kbd></span></div><div>${icon('hand')}<h3>Abre para descubrir</h3><p>Mantén la palma quieta medio segundo para revelar una tarjeta o entrar en un nodo.</p><kbd>Espacio</kbd></div><div>${icon('swipe')}<h3>Recuerda y continúa</h3><p>Después de revelar, desliza a la derecha si la sabías o a la izquierda para repasarla.</p><span><kbd>←</kbd> <kbd>→</kbd></span></div><div>${icon('focus')}<h3>Vuelve al principio</h3><p>Cierra el puño para centrar el mapa o comenzar otra ronda cuando termines las tarjetas.</p><kbd>R</kbd></div></div><div class="help-footer">${icon('camera')} Para los gestos, activa la cámara y procura que tus manos tengan buena luz.</div>`
+      `<p class="modal-lead">Puedes explorar con las manos, con el ratón o con el teclado. Elige lo que te resulte cómodo.</p><div class="help-grid"><div>${icon('pinch')}<h3>Mueve y acerca</h3><p>Un pinch mueve el diagrama. Dos pinches, uno con cada mano, controlan el zoom.</p><span><kbd>Arrastrar</kbd> <kbd>Rueda</kbd></span></div><div>${icon('hand')}<h3>Abre para descubrir</h3><p>Mantén la palma quieta medio segundo para revelar una tarjeta o entrar en un nodo.</p><kbd>Espacio</kbd></div><div>${icon('swipe')}<h3>Recuerda y continúa</h3><p>Después de revelar, desliza a la derecha si la sabías o a la izquierda para repasarla. Si te equivocas al marcarla, deshaz.</p><span><kbd>←</kbd> <kbd>→</kbd> <kbd>Z</kbd></span></div><div>${icon('focus')}<h3>Vuelve al principio</h3><p>Cierra el puño para centrar el mapa o empezar una práctica libre cuando termines las tarjetas de hoy.</p><kbd>R</kbd></div></div><div class="help-footer">${icon('camera')} Para los gestos, activa la cámara y procura que tus manos tengan buena luz.</div>`
       );
   }
 
@@ -59,11 +60,11 @@ export function createDialogs({
         subtitle: id === 'hope' ? 'En desarrollo' : 'Herramienta',
         route: id
       }));
-      state.cards.forEach(c => items.push({
-        name: c.question,
-        subtitle: c.topic,
+      state.cards.forEach(card => items.push({
+        name: card.question,
+        subtitle: card.topic,
         route: 'flashcards',
-        card: c.id
+        card
       }));
       const found = items.filter(i => normalize(`${i.name} ${i.subtitle}`).includes(q)).slice(0, 8);
       results.innerHTML = found.length ? found.map((i, n) =>
@@ -71,17 +72,9 @@ export function createDialogs({
         ).join('') : '<p class="empty-search">No encuentro esa idea. Prueba con otra palabra.</p>';
       results.querySelectorAll('[data-result]').forEach(b => b.onclick = () => {
         const i = found[Number(b.dataset.result)];
-        if (i.card) {
-          state.session = {
-            ...state.session,
-            known: state.session.known.filter(id => id !== i.card),
-            queue: [i.card, ...state.session.queue.filter(id => id !== i.card)],
-            revealed: false
-          };
-          persist();
-        }
         d.close();
         navigate(i.route);
+        if (i.card) cardForm(i.card);
       });
     }
     input.oninput = update;
@@ -96,42 +89,121 @@ export function createDialogs({
     };
   }
 
-  function newCard() {
-    const d = openDialog('Una nueva idea para recordar.',
-      `<form id="new-card-form"><label class="form-field">Tema<input name="topic" maxlength="80" placeholder="Por ejemplo, Machine Learning" required></label><label class="form-field">Pregunta<textarea name="question" rows="2" maxlength="1000" placeholder="¿Qué te gustaría entender mejor?" required></textarea></label><label class="form-field">Respuesta<textarea name="answer" rows="3" maxlength="4000" placeholder="Explícalo con tus palabras." required></textarea></label><label class="form-field">Código o fórmula <span class="tiny">Opcional</span><input name="code" maxlength="1000" placeholder="w = w − α · derivada(w)"></label><div class="modal-actions"><button class="button primary" type="submit">${icon('plus')} Guardar tarjeta</button></div></form>`
-      );
-    d.querySelector('form').onsubmit = e => {
-      e.preventDefault();
-      if (state.cards.length >= 500) {
-        toast('Esta colección admite hasta 500 tarjetas.');
+  // Un mismo formulario crea una tarjeta o edita una existente. Editar conserva su calendario de repaso.
+  function cardForm(card) {
+    const value = key => esc(card?.[key] ?? '');
+    const d = openDialog(card ? 'Afina esta idea.' : 'Una nueva idea para recordar.', `
+      <form id="card-form">
+        <label class="form-field">Tema
+          <input name="topic" maxlength="80" list="topic-options" placeholder="Por ejemplo, Bases de datos" value="${card ? value('topic') : esc(state.study.topic ?? '')}" required>
+          <datalist id="topic-options">${topicsOf(state.cards).map(topic => `<option value="${esc(topic.name)}">`).join('')}</datalist>
+        </label>
+        <label class="form-field">Pregunta<textarea name="question" rows="2" maxlength="1000" placeholder="¿Qué te gustaría entender mejor?" required>${value('question')}</textarea></label>
+        <label class="form-field">Respuesta<textarea name="answer" rows="4" maxlength="4000" placeholder="Explícalo con tus palabras." required>${value('answer')}</textarea></label>
+        <label class="form-field">Código o fórmula <span class="tiny">Opcional</span><input name="code" maxlength="1000" placeholder="w = w − α · derivada(w)" value="${value('code')}"></label>
+        <div class="modal-actions"><button class="button primary" type="submit">${icon(card ? 'check' : 'plus')} ${card ? 'Guardar cambios' : 'Guardar tarjeta'}</button></div>
+      </form>`);
+    d.querySelector('form').onsubmit = event => {
+      event.preventDefault();
+      if (!card && state.cards.length >= MAX_CARDS) {
+        toast(`Tu espacio admite hasta ${MAX_CARDS} tarjetas.`);
         return;
       }
-      const f = new FormData(e.target),
-        card = {
-          id: crypto.randomUUID(),
-          topic: f.get('topic').trim(),
-          question: f.get('question').trim(),
-          answer: f.get('answer').trim()
-        };
-      if (f.get('code').trim()) card.code = f.get('code').trim();
-      if (!validateCards([card])) {
+      const form = new FormData(event.target);
+      const next = {
+        id: card?.id ?? crypto.randomUUID(),
+        topic: form.get('topic').trim(),
+        question: form.get('question').trim(),
+        answer: form.get('answer').trim()
+      };
+      if (form.get('code').trim()) next.code = form.get('code').trim();
+      if (!validateCards([next])) {
         toast('Completa el tema, la pregunta y la respuesta.');
         return;
       }
-      state.cards.push(card);
-      state.session.queue.push(card.id);
-      state.session.total++;
-      persist();
+      const index = card ? state.cards.findIndex(item => item.id === card.id) : -1;
+      if (index >= 0) state.cards[index] = next;
+      else state.cards.push(next);
+      void persist();
       d.close();
       render();
-      toast('Tu nueva idea ya está en la colección.');
+      toast(card ? 'Tarjeta actualizada.' : 'Tu nueva idea ya está en la colección.');
+    };
+  }
+
+  function removeCards(ids) {
+    state.cards = state.cards.filter(card => !ids.has(card.id));
+    state.progress = Object.fromEntries(Object.entries(state.progress).filter(([id]) => !ids.has(id)));
+    if (!state.cards.some(card => card.topic === state.study.topic)) state.study.topic = null;
+    void persist();
+    render();
+  }
+
+  function deleteCard(id) {
+    const card = state.cards.find(item => item.id === id);
+    if (!card) return;
+    const d = openDialog('¿Eliminar esta tarjeta?', `
+      <p>«${esc(card.question)}»</p>
+      <p class="tiny">Se borrará de este navegador junto con su calendario de repaso. No se puede deshacer.</p>
+      <div class="modal-actions">
+        <button class="button subtle" id="keep-card">Conservar</button>
+        <button class="button danger-solid" id="confirm-delete-card">${icon('trash')} Eliminar tarjeta</button>
+      </div>`);
+    d.querySelector('#keep-card').onclick = () => d.close();
+    d.querySelector('#confirm-delete-card').onclick = () => {
+      removeCards(new Set([id]));
+      d.close();
+      toast('Tarjeta eliminada.');
+    };
+  }
+
+  // Un tema es la etiqueta que comparten sus tarjetas: renombrarlo o eliminarlo actúa sobre todas.
+  function editTopic(name) {
+    const count = state.cards.filter(card => card.topic === name).length;
+    if (!count) return;
+    const d = openDialog('Cuida este tema.', `
+      <form id="topic-form">
+        <label class="form-field">Nombre del tema<input name="topic" maxlength="80" value="${esc(name)}" required></label>
+        <p class="tiny">Si usas el nombre de otro tema, sus tarjetas se juntan.</p>
+        <div class="modal-actions">
+          <button class="text-button danger" id="delete-topic" type="button">${icon('trash')} Eliminar tema y sus ${count} tarjetas</button>
+          <button class="button primary" type="submit">${icon('check')} Guardar nombre</button>
+        </div>
+      </form>`);
+    d.querySelector('form').onsubmit = event => {
+      event.preventDefault();
+      const next = new FormData(event.target).get('topic').trim();
+      if (!next) return;
+      state.cards = state.cards.map(card => card.topic === name ? {
+        ...card,
+        topic: next
+      } : card);
+      if (state.study.topic === name) state.study.topic = next;
+      void persist();
+      d.close();
+      render();
+      toast('Tema actualizado.');
+    };
+    const remove = d.querySelector('#delete-topic');
+    remove.onclick = () => {
+      if (remove.dataset.armed !== 'true') {
+        remove.dataset.armed = 'true';
+        remove.innerHTML = `${icon('trash')} Sí, eliminar ${count} tarjetas para siempre`;
+        return;
+      }
+      removeCards(new Set(state.cards.filter(card => card.topic === name).map(card => card.id)));
+      d.close();
+      toast('Tema eliminado.');
     };
   }
 
   function importCards() {
-    const d = openDialog('Trae tus propias tarjetas.',
-      `<p>Importa un JSON con una lista de tarjetas. Cada una debe tener <code>id</code>, <code>topic</code>, <code>question</code> y <code>answer</code>. <code>code</code> es opcional.</p><p class="tiny">Esto sustituye tu colección actual y empieza una ronda nueva. Exporta primero tus tarjetas si quieres conservarlas.</p><label class="form-field">Archivo de tarjetas<input type="file" id="cards-file" accept=".json,application/json"></label><p id="import-message" role="status"></p><div class="modal-actions"><button class="button primary" id="confirm-import" disabled>Importar colección</button></div>`
-      );
+    const d = openDialog('Trae tus propias tarjetas.', `
+      <p>Importa un JSON con una lista de tarjetas. Cada una necesita <code>topic</code>, <code>question</code> y <code>answer</code>; <code>code</code> es opcional.</p>
+      <p class="tiny">Se añaden a tu colección. Las tarjetas que ya tienes y su calendario se conservan.</p>
+      <label class="form-field">Archivo de tarjetas<input type="file" id="cards-file" accept=".json,application/json"></label>
+      <p id="import-message" role="status"></p>
+      <div class="modal-actions"><button class="button primary" id="confirm-import" disabled>Añadir tarjetas</button></div>`);
     let pending = null,
       importVersion = 0;
     d.addEventListener('close', () => {
@@ -139,49 +211,57 @@ export function createDialogs({
     }, {
       once: true
     });
-    d.querySelector('input').onchange = async e => {
+    d.querySelector('input').onchange = async event => {
       const version = ++importVersion;
       pending = null;
       d.querySelector('#confirm-import').disabled = true;
       try {
-        const file = e.target.files[0];
+        const file = event.target.files[0];
         if (!file) return;
         if (file.size > 3 * 1024 * 1024) throw new Error('El archivo debe pesar menos de 3 MB.');
         const data = JSON.parse(await file.text());
-        if (!validateCards(data)) throw new Error(
-          'Revisa el formato: entre 1 y 500 tarjetas, identificadores únicos y campos de texto completos.');
+        const list = Array.isArray(data) ? data.map(item => item && typeof item === 'object' ? {
+          ...item,
+          id: typeof item.id === 'string' && item.id.trim() ? item.id : crypto.randomUUID()
+        } : item) : data;
+        if (!validateCards(list)) throw new Error(
+          `Revisa el formato: entre 1 y ${MAX_CARDS} tarjetas, con tema, pregunta y respuesta completos.`);
+        if (state.cards.length + list.length > MAX_CARDS) throw new Error(
+          `Tu espacio admite hasta ${MAX_CARDS} tarjetas y ya tienes ${state.cards.length}. Este archivo trae ${list.length}.`);
         if (version !== importVersion || !d.open) return;
-        pending = data.map(({
+        // Un identificador que ya existe recibe uno nuevo: importar nunca pisa una tarjeta ni su progreso.
+        const taken = new Set(state.cards.map(card => card.id));
+        pending = list.map(({
           id,
           topic,
           question,
           answer,
           code
         }) => ({
-          id,
-          topic,
-          question,
-          answer,
+          id: taken.has(id) ? crypto.randomUUID() : id,
+          topic: topic.trim(),
+          question: question.trim(),
+          answer: answer.trim(),
           ...(code ? {
             code
           } : {})
         }));
-        d.querySelector('#import-message').textContent = `${data.length} tarjetas listas para importar.`;
+        d.querySelector('#import-message').textContent =
+          `${pending.length} tarjetas listas en ${topicsOf(pending).length} temas.`;
         d.querySelector('#confirm-import').disabled = false;
-      } catch (err) {
+      } catch (error) {
         if (version !== importVersion || !d.open) return;
-        d.querySelector('#import-message').textContent = err instanceof SyntaxError ?
-          'El archivo no contiene JSON válido.' : err.message;
+        d.querySelector('#import-message').textContent = error instanceof SyntaxError ?
+          'El archivo no contiene JSON válido.' : error.message;
       }
     };
     d.querySelector('#confirm-import').onclick = () => {
       if (!pending) return;
-      state.cards = pending;
-      state.session = createSession(pending);
-      persist();
+      state.cards = [...state.cards, ...pending];
+      void persist();
       d.close();
       render();
-      toast('Colección importada.');
+      toast(`${pending.length} tarjetas añadidas.`);
     };
   }
 
@@ -189,7 +269,9 @@ export function createDialogs({
     help,
     settings,
     search,
-    newCard,
+    cardForm,
+    deleteCard,
+    editTopic,
     importCards
   };
 }

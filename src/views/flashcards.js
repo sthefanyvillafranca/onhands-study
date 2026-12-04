@@ -4,134 +4,332 @@ import {
   toast
 } from '../ui.js';
 import {
+  NEW_PER_DAY,
+  localDay,
+  planDay,
+  summarize,
+  topicsOf,
+  schedule,
   createSession,
+  revealCard,
   gradeCard,
-  revealCard
+  undoGrade,
+  intervalLabel,
+  dueLabel
 } from '../core/study.js';
+
+// La pestaña elegida sobrevive a los redibujados que siguen a crear o editar una tarjeta.
+let lastTab = 'study';
+
+const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+const normalize = text => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 export function mountFlashcards(container, {
   bus,
   state,
   persist,
   help,
-  newCard,
-  importCards,
+  dialogs,
   exportCards
 }) {
-  let busy = false,
+  let tab = lastTab,
+    session = null,
+    busy = false,
     disposed = false,
-    timeout;
+    timeout, filter = '';
   const abort = new AbortController();
-  container.innerHTML =
-    `<div class="page-heading"><div><p class="eyebrow">RECUERDA. REVELA. APRENDE.</p><h1>Una idea a la vez.</h1><p>Haz una pausa. Intenta recordarlo antes de mirar.</p></div><div class="heading-actions"><button class="button subtle" id="add-card">${icon('plus')} Nueva tarjeta</button><button class="icon-button" id="flash-help" aria-label="Ayuda de flashcards">${icon('help')}</button></div></div><div class="study-toolbar"><span class="deck-name">${icon('cards')} Tu colección <span class="tag">${state.cards.length} tarjetas</span></span><div><button class="icon-button" id="import-cards" aria-label="Importar tarjetas" title="Importar JSON">${icon('upload')}</button><button class="icon-button" id="export-cards" aria-label="Exportar tarjetas" title="Exportar JSON">${icon('download')}</button><button class="icon-button" id="focus-study" aria-label="Modo concentración" aria-pressed="false" title="Modo concentración">${icon('expand')}</button></div></div><div class="study-area"><div class="study-progress"><span id="study-count"></span><span id="review-count"></span></div><div class="progress-track"><i id="study-bar"></i></div><div class="card-stack" id="card-stack"></div><div class="study-actions" id="study-actions"></div><p class="study-hint" id="study-hint" aria-live="polite"></p></div>`;
-  const on = (id, fn) => container.querySelector(id).addEventListener('click', fn, {
+  const listen = (target, type, handler) => target.addEventListener(type, handler, {
     signal: abort.signal
   });
-  on('#add-card', newCard);
-  on('#flash-help', help);
-  on('#import-cards', importCards);
-  on('#export-cards', exportCards);
-  on('#focus-study', () => {
-    document.body.classList.toggle('focus-mode');
-    container.querySelector('#focus-study').setAttribute('aria-pressed', String(document.body.classList.contains(
-      'focus-mode')));
-  });
+  const $ = selector => container.querySelector(selector);
+  const topic = () => state.study.topic;
+  const scope = () => topic() === null ? state.cards : state.cards.filter(card => card.topic === topic());
+  const blocked = () => busy || Boolean(document.querySelector('dialog[open]'));
 
-  function render() {
-    const s = state.session,
-      c = state.cards.find(c => c.id === s.queue[0]);
-    container.querySelector('#study-count').textContent = `${s.known.length} de ${s.total} aprendidas`;
-    container.querySelector('#review-count').textContent = `${s.reviews} ${s.reviews === 1 ? 'repaso' : 'repasos'}`;
-    container.querySelector('#study-bar').style.width = `${s.known.length/s.total*100}%`;
-    const stack = container.querySelector('#card-stack');
-    if (!c) {
-      stack.innerHTML =
-        `<article class="flash-card complete-card"><span class="complete-icon">${icon('check')}</span><p class="eyebrow">RONDA COMPLETADA</p><h2>Un poco más cerca<br>de entenderlo todo.</h2><p>${s.total} ideas aprendidas, a tu ritmo.</p><button class="button primary" id="restart-study">${icon('repeat')} Empezar otra ronda</button></article>`;
-      container.querySelector('#study-actions').innerHTML = '';
-      container.querySelector('#study-hint').textContent = 'Cierra el puño o pulsa R para volver a empezar.';
-      container.querySelector('#restart-study').onclick = restart;
+  container.innerHTML = `
+    <div class="page-heading">
+      <div>
+        <p class="eyebrow">RECUERDA. REVELA. APRENDE.</p>
+        <h1>Una idea a la vez.</h1>
+        <p>Cada tarjeta vuelve justo cuando empiezas a olvidarla.</p>
+      </div>
+      <div class="heading-actions">
+        <button class="button subtle" id="add-card">${icon('plus')} Nueva tarjeta</button>
+        <button class="icon-button" id="flash-help" aria-label="Ayuda de flashcards">${icon('help')}</button>
+      </div>
+    </div>
+    <div class="study-toolbar">
+      <label class="select-wrap topic-select">${icon('cards')}<select id="topic-select" aria-label="Tema que quieres estudiar"></select></label>
+      <div class="segmented study-tabs" role="tablist" aria-label="Vista de flashcards">
+        <button role="tab" data-tab="study" id="tab-study">Estudiar</button>
+        <button role="tab" data-tab="cards" id="tab-cards">Mis tarjetas</button>
+      </div>
+      <div class="study-tools">
+        <button class="icon-button" id="import-cards" aria-label="Importar tarjetas" title="Importar JSON">${icon('upload')}</button>
+        <button class="icon-button" id="export-cards" aria-label="Exportar tarjetas" title="Exportar JSON">${icon('download')}</button>
+        <button class="icon-button" id="focus-study" aria-label="Modo concentración" aria-pressed="false" title="Modo concentración">${icon('expand')}</button>
+      </div>
+    </div>
+    <div class="study-area" id="study-panel" role="tabpanel" aria-labelledby="tab-study">
+      <div class="study-progress"><span id="study-count"></span><span class="study-progress-side"><button class="text-button undo-button" id="undo-grade" hidden>${icon('repeat')} Deshacer <kbd>Z</kbd></button><span id="study-mode"></span></span></div>
+      <div class="progress-track"><i id="study-bar"></i></div>
+      <div class="card-stack" id="card-stack"></div>
+      <div class="study-actions" id="study-actions"></div>
+      <p class="study-hint" id="study-hint" aria-live="polite"></p>
+    </div>
+    <div class="cards-panel" id="cards-panel" role="tabpanel" aria-labelledby="tab-cards" hidden>
+      <label class="command-input cards-filter">${icon('search')}<input id="cards-filter" placeholder="Busca en tus tarjetas…" autocomplete="off" maxlength="100" aria-label="Buscar en tus tarjetas"></label>
+      <div id="cards-list"></div>
+    </div>`;
+
+  function begin(mode = 'due', extraNew = 0) {
+    const queue = mode === 'free' ? scope().map(card => card.id) : planDay(state.cards, state.progress, localDay(), {
+      topic: topic(),
+      extraNew
+    }).queue;
+    session = createSession(queue, mode);
+  }
+
+  function renderTopics() {
+    const day = localDay();
+    const option = (value, name) => {
+      const summary = summarize(state.cards, state.progress, day, value);
+      const note = summary.due ? `${summary.due} hoy` : plural(summary.total, 'tarjeta', 'tarjetas');
+      return `<option value="${esc(value ?? '')}" ${value === topic() ? 'selected' : ''}>${esc(name)} · ${note}</option>`;
+    };
+    $('#topic-select').innerHTML = option(null, 'Todos los temas') + topicsOf(state.cards).map(item => option(item.name,
+      item.name)).join('');
+  }
+
+  function renderDone() {
+    const summary = summarize(state.cards, state.progress, localDay(), topic());
+    const stack = $('#card-stack');
+    const actions = $('#study-actions');
+    const hint = $('#study-hint');
+    if (!summary.total) {
+      stack.innerHTML = `<article class="flash-card complete-card"><span class="complete-icon">${icon('plus')}</span>
+        <h2>${topic() === null ? 'Tu colección está vacía.' : 'Este tema no tiene tarjetas.'}</h2>
+        <p>Escribe tu primera pregunta o trae un archivo de tarjetas.</p>
+        <button class="button primary" id="empty-add">${icon('plus')} Nueva tarjeta</button></article>`;
+      actions.innerHTML = '';
+      hint.textContent = '';
+      $('#empty-add').onclick = () => dialogs.cardForm();
       return;
     }
-    stack.innerHTML =
-      `<div class="stack-sheet sheet-two" aria-hidden="true"></div><div class="stack-sheet sheet-one" aria-hidden="true"></div><article class="flash-card ${s.revealed ? 'is-revealed' : ''}" id="active-card"><div class="flash-card-top"><span class="topic">${icon(s.revealed ? 'eye' : 'spark')}${esc(c.topic)}</span><span class="tiny">${s.revealed ? 'RESPUESTA' : 'PREGUNTA'}</span></div><div class="flash-content"><h2>${esc(c.question)}</h2>${c.code ? `<pre><code>${esc(c.code)}</code></pre>` : ''}${s.revealed ? `<div class="answer"><span class="answer-label">ASÍ FUNCIONA</span><p>${esc(c.answer)}</p></div>` : '<div class="thinking-mark" aria-hidden="true"><i></i><i></i><i></i></div>'}</div><div class="flash-card-bottom"><span>${icon('leaf')} Sin prisa, con sentido.</span><span>${s.total-s.queue.length+1} / ${s.total}</span></div></article>`;
-    container.querySelector('#study-actions').innerHTML = s.revealed ?
-      `<button class="button review-button" id="grade-review">${icon('repeat')} Quiero repasarla <kbd>←</kbd></button><button class="button primary" id="grade-known">${icon('check')} La sabía <kbd>→</kbd></button>` :
+    const free = session.mode === 'free';
+    const next = summary.nextDay ?
+      `Tu próximo repaso es ${dueLabel({ due: summary.nextDay }, localDay())}: ${plural(summary.nextCount, 'tarjeta', 'tarjetas')}.` :
+      'No hay repasos pendientes.';
+    stack.innerHTML = `<article class="flash-card complete-card"><span class="complete-icon">${icon('check')}</span>
+      <p class="eyebrow">${free ? 'PRÁCTICA TERMINADA' : 'HECHO POR HOY'}</p>
+      <h2>${free ? 'Una vuelta más,<br>un poco más tuyo.' : session.total || summary.doneToday ? 'Un poco hoy.<br>Mucho mañana.' : 'Hoy no toca nada.'}</h2>
+      <p>${next}</p>
+      <div class="complete-actions">
+        ${!free && summary.waitingNew ? `<button class="button primary" id="more-new">${icon('plus')} Aprender ${Math.min(NEW_PER_DAY, summary.waitingNew)} nuevas más</button>` : ''}
+        ${free && summary.due ? `<button class="button primary" id="back-due">${icon('play')} Volver al repaso de hoy</button>` : ''}
+        <button class="button ${!free && summary.waitingNew || free && summary.due ? 'subtle' : 'primary'}" id="free-practice">${icon('repeat')} ${free ? 'Otra vuelta' : 'Práctica libre'}</button>
+      </div></article>`;
+    actions.innerHTML = '';
+    hint.textContent = 'La práctica libre recorre todo el tema sin mover tu calendario. Cierra el puño o pulsa R para empezarla.';
+    $('#free-practice').onclick = startFree;
+    if ($('#more-new')) $('#more-new').onclick = () => {
+      begin('due', NEW_PER_DAY);
+      render();
+    };
+    if ($('#back-due')) $('#back-due').onclick = () => {
+      begin();
+      render();
+    };
+  }
+
+  function renderStudy() {
+    const card = state.cards.find(item => item.id === session.queue[0]);
+    const free = session.mode === 'free';
+    $('#study-count').textContent = session.total ? `${session.done} de ${session.total} ${free ? 'repasadas' : 'hoy'}` : '';
+    $('#study-mode').textContent = free ? 'Práctica libre' : 'Repaso de hoy';
+    $('#study-bar').style.width = `${session.total ? session.done / session.total * 100 : 0}%`;
+    $('#undo-grade').hidden = !session.undo;
+    if (!card) {
+      renderDone();
+      return;
+    }
+    const entry = state.progress[card.id];
+    const status = !entry ? 'Nueva' : entry.interval === 0 ? 'Aprendiendo' : 'Repaso';
+    $('#card-stack').innerHTML = `
+      <div class="stack-sheet sheet-two" aria-hidden="true"></div>
+      <div class="stack-sheet sheet-one" aria-hidden="true"></div>
+      <article class="flash-card ${session.revealed ? 'is-revealed' : ''}" id="active-card">
+        <div class="flash-card-top">
+          <span class="topic">${icon(session.revealed ? 'eye' : 'spark')}${esc(card.topic)}</span>
+          <span class="tiny">${session.revealed ? 'RESPUESTA' : 'PREGUNTA'}</span>
+        </div>
+        <div class="flash-content">
+          <h2>${esc(card.question)}</h2>
+          ${card.code ? `<pre><code>${esc(card.code)}</code></pre>` : ''}
+          ${session.revealed ? `<div class="answer"><span class="answer-label">ASÍ FUNCIONA</span><p>${esc(card.answer)}</p></div>` : '<div class="thinking-mark" aria-hidden="true"><i></i><i></i><i></i></div>'}
+        </div>
+        <div class="flash-card-bottom">
+          <span>${icon('leaf')} ${status}</span>
+          <span>${plural(session.queue.length, 'pendiente', 'pendientes')}</span>
+        </div>
+      </article>`;
+    const later = free ? '' : `<small>${intervalLabel(schedule(entry, 'known', localDay()).interval)}</small>`;
+    const soon = free ? '' : '<small>vuelve hoy</small>';
+    $('#study-actions').innerHTML = session.revealed ?
+      `<button class="button review-button" id="grade-review">${icon('repeat')}<span class="grade-label">Quiero repasarla${soon}</span><kbd>←</kbd></button>
+       <button class="button primary" id="grade-known">${icon('check')}<span class="grade-label">La sabía${later}</span><kbd>→</kbd></button>` :
       `<button class="button primary reveal-button" id="reveal-card">${icon('hand')} Revelar respuesta <kbd>Espacio</kbd></button>`;
-    container.querySelector('#study-hint').innerHTML = s.revealed ?
+    $('#study-hint').innerHTML = session.revealed ?
       `${icon('swipe')} Desliza la mano a la izquierda para repasar, a la derecha si la sabías.` :
       `${icon('hand')} O abre la palma y mantenla quieta un momento.`;
-    if (s.revealed) {
-      container.querySelector('#grade-review').onclick = () => grade('review');
-      container.querySelector('#grade-known').onclick = () => grade('known');
-    } else container.querySelector('#reveal-card').onclick = reveal;
+    if (session.revealed) {
+      $('#grade-review').onclick = () => grade('review');
+      $('#grade-known').onclick = () => grade('known');
+    } else $('#reveal-card').onclick = reveal;
+  }
+
+  function renderCards() {
+    const day = localDay();
+    const query = normalize(filter.trim());
+    const matches = card => !query || normalize(`${card.question} ${card.answer} ${card.topic}`).includes(query);
+    const groups = topicsOf(scope()).map(item => ({
+      ...item,
+      cards: scope().filter(card => card.topic === item.name && matches(card))
+    })).filter(group => group.cards.length);
+    $('#cards-list').innerHTML = groups.length ? groups.map(group => `
+      <section class="card-group glass">
+        <header class="card-group-head">
+          <h2>${esc(group.name)} <span class="tag">${plural(group.count, 'tarjeta', 'tarjetas')}</span></h2>
+          <button class="text-button" data-topic-edit="${esc(group.name)}">${icon('settings')} Editar tema</button>
+        </header>
+        <ul class="card-rows">${group.cards.map(card => `
+          <li class="card-row">
+            <span class="card-row-text"><strong>${esc(card.question)}</strong><small>${esc(card.answer)}</small></span>
+            <span class="tag card-row-due">${dueLabel(state.progress[card.id], day)}</span>
+            <button class="icon-button" data-card-edit="${esc(card.id)}" aria-label="Editar tarjeta" title="Editar">${icon('edit')}</button>
+            <button class="icon-button" data-card-delete="${esc(card.id)}" aria-label="Eliminar tarjeta" title="Eliminar">${icon('trash')}</button>
+          </li>`).join('')}
+        </ul>
+      </section>`).join('') : `<p class="cards-empty">${state.cards.length ? 'Ninguna tarjeta coincide con esa búsqueda.' : 'Todavía no hay tarjetas. Crea la primera con «Nueva tarjeta».'}</p>`;
+  }
+
+  function render() {
+    renderTopics();
+    container.querySelectorAll('[data-tab]').forEach(button => button.setAttribute('aria-selected', String(button.dataset
+      .tab === tab)));
+    $('#study-panel').hidden = tab !== 'study';
+    $('#cards-panel').hidden = tab !== 'cards';
+    if (tab === 'study') renderStudy();
+    else renderCards();
   }
 
   function reveal() {
-    if (busy || document.querySelector('dialog[open]') || state.session.revealed || !state.session.queue.length) return;
-    state.session = revealCard(state.session);
-    persist();
+    if (tab !== 'study' || blocked() || session.revealed || !session.queue.length) return;
+    session = revealCard(session);
     render();
   }
 
   function grade(value) {
-    if (busy || !state.session.queue.length || document.querySelector('dialog[open]')) return;
-    if (!state.session.revealed) {
+    if (tab !== 'study' || blocked() || !session.queue.length) return;
+    if (!session.revealed) {
       toast('Primero revela la respuesta; después decide si la sabías.');
       return;
     }
     busy = true;
-    container.querySelector('#active-card')?.classList.add(value === 'known' ? 'leave-right' : 'leave-left');
-    container.querySelectorAll('#study-actions button').forEach(b => {
-      b.disabled = true;
+    $('#active-card')?.classList.add(value === 'known' ? 'leave-right' : 'leave-left');
+    container.querySelectorAll('#study-actions button').forEach(button => {
+      button.disabled = true;
     });
     timeout = setTimeout(() => {
       if (disposed) return;
-      state.session = gradeCard(state.session, value);
-      persist();
+      const next = gradeCard(session, state.progress, value, localDay());
+      session = next.session;
+      state.progress = next.progress;
+      void persist();
       busy = false;
       render();
     }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260);
   }
 
-  function restart() {
-    if (state.session.queue.length || document.querySelector('dialog[open]')) return;
-    state.session = createSession(state.cards);
-    persist();
+  function undo() {
+    if (tab !== 'study' || blocked() || !session.undo) return;
+    const previous = undoGrade(session, state.progress);
+    session = previous.session;
+    state.progress = previous.progress;
+    void persist();
     render();
   }
-  const unsub = [bus.on('palm', reveal), bus.on('swipe', d => grade(d.direction === 'right' ? 'known' : 'review')), bus
-    .on('fist', restart)
-  ];
-  let start;
-  const stack = container.querySelector('#card-stack');
-  stack.addEventListener('pointerdown', e => {
-    if (!e.target.closest('button')) start = {
-      x: e.clientX,
-      y: e.clientY
-    };
-  }, {
-    signal: abort.signal
+
+  function startFree() {
+    if (tab !== 'study' || blocked() || session.queue.length || !scope().length) return;
+    begin('free');
+    render();
+  }
+
+  listen($('#add-card'), 'click', () => dialogs.cardForm());
+  listen($('#flash-help'), 'click', help);
+  listen($('#import-cards'), 'click', dialogs.importCards);
+  listen($('#export-cards'), 'click', () => exportCards(scope(), topic()));
+  listen($('#undo-grade'), 'click', undo);
+  listen($('#focus-study'), 'click', () => {
+    document.body.classList.toggle('focus-mode');
+    $('#focus-study').setAttribute('aria-pressed', String(document.body.classList.contains('focus-mode')));
   });
-  stack.addEventListener('pointerup', e => {
+  listen($('#topic-select'), 'change', event => {
+    state.study.topic = event.target.value || null;
+    void persist();
+    begin();
+    render();
+  });
+  container.querySelectorAll('[data-tab]').forEach(button => listen(button, 'click', () => {
+    tab = lastTab = button.dataset.tab;
+    render();
+  }));
+  listen($('#cards-filter'), 'input', event => {
+    filter = event.target.value;
+    renderCards();
+  });
+  listen($('#cards-list'), 'click', event => {
+    const edit = event.target.closest('[data-card-edit]');
+    const remove = event.target.closest('[data-card-delete]');
+    const topicEdit = event.target.closest('[data-topic-edit]');
+    if (edit) dialogs.cardForm(state.cards.find(card => card.id === edit.dataset.cardEdit));
+    else if (remove) dialogs.deleteCard(remove.dataset.cardDelete);
+    else if (topicEdit) dialogs.editTopic(topicEdit.dataset.topicEdit);
+  });
+
+  let start;
+  const stack = $('#card-stack');
+  listen(stack, 'pointerdown', event => {
+    if (!event.target.closest('button')) start = {
+      x: event.clientX,
+      y: event.clientY
+    };
+  });
+  listen(stack, 'pointerup', event => {
     if (!start) return;
-    const dx = e.clientX - start.x,
-      dy = e.clientY - start.y;
+    const dx = event.clientX - start.x,
+      dy = event.clientY - start.y;
     start = null;
     if (Math.abs(dx) > 80 && Math.abs(dy) < 70) grade(dx > 0 ? 'known' : 'review');
-  }, {
-    signal: abort.signal
   });
-  stack.addEventListener('pointercancel', () => {
+  listen(stack, 'pointercancel', () => {
     start = null;
-  }, {
-    signal: abort.signal
   });
+
+  const unsubscribe = [
+    bus.on('palm', reveal),
+    bus.on('swipe', detail => grade(detail.direction === 'right' ? 'known' : 'review')),
+    bus.on('fist', startFree),
+    bus.on('undo', undo)
+  ];
+  begin();
   render();
   return () => {
     disposed = true;
     clearTimeout(timeout);
     abort.abort();
-    unsub.forEach(fn => fn());
+    unsubscribe.forEach(off => off());
     document.body.classList.remove('focus-mode');
   };
 }

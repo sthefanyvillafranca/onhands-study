@@ -8,7 +8,7 @@ Un espacio personal de estudio: conectar ideas con diagramas, practicar con flas
 
 1. Organiza un tema en un diagrama o importa un mapa que ya tengas.
 2. Convierte sus ideas en preguntas y responde antes de revelar cada tarjeta.
-3. Marca lo que recuerdas y devuelve a la cola lo que necesitas repasar.
+3. Marca lo que recuerdas. Cada tarjeta vuelve cuando toca: mañana, a los tres días y después cada vez más tarde.
 4. Descarga una copia para conservar tus materiales y tu progreso.
 
 La interfaz utiliza cristal esmerilado, un ambiente de atardecer y movimiento suave. También ofrece más contraste, movimiento reducido y navegación con teclado.
@@ -18,12 +18,23 @@ La interfaz utiliza cristal esmerilado, un ambiente de atardecer y movimiento su
 | Herramienta | Uso |
 | --- | --- |
 | Diagramas | Mover, ampliar y explorar mapas con detalle progresivo. |
-| Contenido propio | Importar PNG, JPG, WebP o mapas JSON; crear e importar flashcards. |
-| Repaso | Revelar antes de clasificar y recuperar las tarjetas pendientes. |
+| Contenido propio | Importar PNG, JPG, WebP o mapas JSON; crear, editar, eliminar e importar flashcards, organizadas por temas. |
+| Repaso | Repetición espaciada: cada día aparecen los repasos pendientes y hasta 10 tarjetas nuevas. |
 | Tu copia | Descargar y restaurar materiales, progreso y preferencias. |
 | Gestos opcionales | Mover con un pinch, ampliar con dos manos y revelar con la palma. |
 
 El ratón y el teclado permiten usar las herramientas sin activar la cámara. Las imágenes se pueden mover y ampliar; los nodos interactivos pertenecen a los mapas JSON.
+
+## Cómo funciona el repaso
+
+- Al acertar una tarjeta, se aleja: un día, tres días y luego un intervalo cada vez mayor (hasta un año).
+- Al fallarla, sigue pendiente ese mismo día. Si ya estaba aprendida, sus siguientes intervalos se acortan.
+- Cada día entran como máximo 10 tarjetas nuevas entre todos los temas; puedes pedir más al terminar.
+- **Deshacer** (tecla `Z`) recupera la última respuesta si te equivocaste al marcarla.
+- La **práctica libre** recorre un tema entero sin mover el calendario, útil antes de un examen.
+- Importar tarjetas las añade a tu colección; no sustituye las que tienes ni su calendario.
+
+Las reglas están en `src/core/study.js` y sus pruebas en `tests/study.test.js`.
 
 ## Dónde se guardan mis datos
 
@@ -69,7 +80,7 @@ La compilación genera `dist/` para alojamiento estático y `Onhands.html` como 
 - `src/motor/`: cámara e interpretación gestual.
 - `src/data/`: contenido de ejemplo.
 - `scripts/`: servidor local, comprobaciones y compilación.
-- `tests/`: reglas de estudio, importación, copias y conflictos de guardado.
+- `tests/`: reglas de estudio y repetición espaciada, importación, copias, migración y conflictos de guardado.
 
 Las vistas reciben sus dependencias y escuchan acciones mediante un bus. La persistencia guarda una instantánea validada en una transacción. Los archivos importados tienen límites y su contenido textual se representa escapado.
 
@@ -78,3 +89,7 @@ Las vistas reciben sus dependencias y escuchan acciones mediante un bus. La pers
 GitHub Actions comprueba el código, ejecuta las pruebas y compila antes de publicar `dist/` en GitHub Pages. Las propuestas de cambios ejecutan las comprobaciones sin desplegar. Las acciones están fijadas a revisiones concretas y el permiso de publicación se limita al trabajo de despliegue.
 
 En **Settings → Pages**, la fuente debe ser **GitHub Actions**. Los archivos de entorno, las copias personales y los resultados de compilación quedan fuera del control de versiones.
+
+## Próximos pasos
+
+Lo pendiente está en [ROADMAP.md](ROADMAP.md).

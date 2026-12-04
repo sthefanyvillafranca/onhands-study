@@ -13,6 +13,7 @@ const paths = {
   "off": "<path d=\"m3 3 18 18M10 6h3a3 3 0 0 1 3 3v2l5-3v10l-3-2M6 6a3 3 0 0 0-3 3v7a3 3 0 0 0 3 3h7a3 3 0 0 0 3-3\"/>",
   "play": "<path d=\"m8 5 11 7-11 7Z\"/>",
   "open": "<path d=\"M7 17 17 7M9 7h8v8\"/>",
+  "edit": "<path d=\"M4 20h4L19 9l-4-4L4 16v4ZM13 7l4 4\"/>",
   "plus": "<path d=\"M12 5v14M5 12h14\"/>",
   "minus": "<path d=\"M5 12h14\"/>",
   "close": "<path d=\"m6 6 12 12M6 18 18 6\"/>",
