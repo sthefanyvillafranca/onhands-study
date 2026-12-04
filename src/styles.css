@@ -4919,3 +4919,62 @@ html[data-atmosphere=dawn][data-contrast=true] .frosted-pocket>span:not(.pocket-
     justify-self: start
   }
 }
+
+/* Diagramas en pantalla grande: el mapa ocupa la ventana y el resto de la interfaz se aparta. */
+.diagram-expanded .sidebar,
+.diagram-expanded .topbar,
+.diagram-expanded .workspace-footer,
+.diagram-expanded .storage-warning,
+.diagram-expanded .page-heading {
+  display: none
+}
+
+.diagram-expanded .app-shell {
+  grid-template-columns: 1fr;
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+  border: 0;
+  border-radius: 0
+}
+
+.diagram-expanded .workspace main {
+  display: flex;
+  padding: 12px
+}
+
+.diagram-expanded .diagram-shell {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 24px);
+  min-width: 0
+}
+
+.diagram-expanded .diagram-viewport {
+  flex: 1;
+  height: auto;
+  min-height: 0
+}
+
+/* La explicación del nodo flota sobre el mapa en lugar de quedar debajo. */
+.diagram-expanded .diagram-note {
+  position: fixed;
+  right: 30px;
+  bottom: 72px;
+  z-index: 5;
+  width: min(400px, calc(100% - 60px));
+  max-height: 45dvh;
+  overflow: auto;
+  margin: 0;
+  padding: 16px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--panel-strong);
+  box-shadow: inset 0 1px 0 #ffffff33, 0 18px 40px -16px #12081ccc
+}
+
+.diagram-expanded .diagram-note p {
+  font-size: 14px
+}

@@ -17,7 +17,7 @@ La interfaz utiliza cristal esmerilado, un ambiente de atardecer y movimiento su
 
 | Herramienta | Uso |
 | --- | --- |
-| Diagramas | Mover, ampliar y explorar mapas con detalle progresivo. |
+| Diagramas | Mover, ampliar y explorar mapas con detalle progresivo; pantalla grande con la tecla `F`. |
 | Contenido propio | Importar PNG, JPG, WebP o mapas JSON; crear, editar, eliminar e importar flashcards, organizadas por temas. |
 | Repaso | Repetición espaciada: cada día aparecen los repasos pendientes y hasta 10 tarjetas nuevas. |
 | Tu copia | Descargar y restaurar materiales, progreso y preferencias. |

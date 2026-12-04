@@ -20,6 +20,7 @@ const paths = {
   "check": "<path d=\"m5 12 4 4L19 6\"/>",
   "repeat": "<path d=\"M20 7H7a4 4 0 0 0-4 4m17-4-3-3m3 3-3 3M4 17h13a4 4 0 0 0 4-4M4 17l3 3m-3-3 3-3\"/>",
   "expand": "<path d=\"M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5\"/>",
+  "shrink": "<path d=\"M3 8h5V3m13 5h-5V3M3 16h5v5m13-5h-5v5\"/>",
   "focus": "<path d=\"M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
   "help": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9.5 9a2.5 2.5 0 1 1 4 2c-1.5 1-1.5 1.5-1.5 2.5M12 17h.01\"/>",
   "settings": "<path d=\"M4 7h16M4 17h16\"/><circle cx=\"9\" cy=\"7\" r=\"3\"/><circle cx=\"16\" cy=\"17\" r=\"3\"/>",

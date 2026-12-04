@@ -33,7 +33,7 @@ export function mountDiagrams(container, {
     view, fitted, hovered, dragging, activeDialog;
   const abort = new AbortController();
   container.innerHTML =
-    `<div class="page-heading"><div><p class="eyebrow">EXPLORA LAS CONEXIONES</p><h1>Un mapa para tus ideas.</h1><p>Al acercarte, descubres un poco más.</p></div><div class="heading-actions"><button class="button subtle" id="add-diagram">${icon('plus')} Añadir diagrama</button><button class="icon-button" id="diagram-help" aria-label="Guía de gestos" title="Guía de gestos">${icon('help')}</button></div></div><div class="diagram-shell glass"><div class="diagram-toolbar"><label class="select-wrap">${icon('nodes')}<select id="diagram-select" aria-label="Elegir diagrama"></select></label><span class="tiny" id="diagram-count"></span><div class="diagram-file-actions"><button class="icon-button" id="export-diagram" aria-label="Exportar diagrama" title="Exportar diagrama JSON">${icon('download')}</button><button class="icon-button" id="delete-diagram" aria-label="Eliminar mi diagrama" title="Eliminar mi diagrama" hidden>${icon('trash')}</button><button class="icon-button" id="reset-view" aria-label="Centrar diagrama" title="Centrar · R">${icon('focus')}</button></div></div><div class="diagram-viewport" id="diagram-viewport" tabindex="0" aria-label="Lienzo de ideas. Arrastra para mover, usa la rueda para acercar, R para centrar."><div class="diagram-world" id="diagram-world"></div><div class="map-instruction">${icon('pinch')} Arrastra para explorar <span>·</span> Acércate para descubrir</div></div><div class="map-footer"><span id="semantic-level">Visión general</span><div class="zoom-controls"><button class="icon-button" id="zoom-out" aria-label="Alejar">${icon('minus')}</button><output id="zoom-value">100%</output><button class="icon-button" id="zoom-in" aria-label="Acercar">${icon('plus')}</button></div></div></div><div class="diagram-note" id="diagram-note"></div>`;
+    `<div class="page-heading"><div><p class="eyebrow">EXPLORA LAS CONEXIONES</p><h1>Un mapa para tus ideas.</h1><p>Al acercarte, descubres un poco más.</p></div><div class="heading-actions"><button class="button subtle" id="add-diagram">${icon('plus')} Añadir diagrama</button><button class="icon-button" id="diagram-help" aria-label="Guía de gestos" title="Guía de gestos">${icon('help')}</button></div></div><div class="diagram-shell glass"><div class="diagram-toolbar"><label class="select-wrap">${icon('nodes')}<select id="diagram-select" aria-label="Elegir diagrama"></select></label><span class="tiny" id="diagram-count"></span><div class="diagram-file-actions"><button class="icon-button" id="export-diagram" aria-label="Exportar diagrama" title="Exportar diagrama JSON">${icon('download')}</button><button class="icon-button" id="delete-diagram" aria-label="Eliminar mi diagrama" title="Eliminar mi diagrama" hidden>${icon('trash')}</button><button class="icon-button" id="reset-view" aria-label="Centrar diagrama" title="Centrar · R">${icon('focus')}</button><button class="icon-button" id="expand-diagram" aria-label="Ver en pantalla grande" aria-pressed="false" title="Pantalla grande · F">${icon('expand')}</button></div></div><div class="diagram-viewport" id="diagram-viewport" tabindex="0" aria-label="Lienzo de ideas. Arrastra para mover, usa la rueda para acercar, R para centrar."><div class="diagram-world" id="diagram-world"></div><div class="map-instruction">${icon('pinch')} Arrastra para explorar <span>·</span> Acércate para descubrir</div></div><div class="map-footer"><span id="semantic-level">Visión general</span><div class="zoom-controls"><button class="icon-button" id="zoom-out" aria-label="Alejar">${icon('minus')}</button><output id="zoom-value">100%</output><button class="icon-button" id="zoom-in" aria-label="Acercar">${icon('plus')}</button></div></div></div><div class="diagram-note" id="diagram-note"></div>`;
   const viewport = container.querySelector('#diagram-viewport'),
     world = container.querySelector('#diagram-world');
   const select = container.querySelector('#diagram-select');
@@ -170,6 +170,24 @@ export function mountDiagrams(container, {
     draw();
   });
   on(container.querySelector('#reset-view'), 'click', fit);
+  // Pantalla grande: el diagrama ocupa toda la ventana y el resto de la interfaz se aparta.
+  const expandButton = container.querySelector('#expand-diagram');
+
+  function expand(open) {
+    document.body.classList.toggle('diagram-expanded', open);
+    expandButton.setAttribute('aria-pressed', String(open));
+    expandButton.setAttribute('aria-label', open ? 'Salir de pantalla grande' : 'Ver en pantalla grande');
+    expandButton.title = open ? 'Salir · Esc' : 'Pantalla grande · F';
+    expandButton.innerHTML = icon(open ? 'shrink' : 'expand');
+  }
+  on(expandButton, 'click', () => expand(!document.body.classList.contains('diagram-expanded')));
+  on(window, 'keydown', event => {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]') ||
+      event.target.closest?.('input,textarea,select,[contenteditable="true"]')) return;
+    const open = document.body.classList.contains('diagram-expanded');
+    if (event.key.toLowerCase() === 'f') expand(!open);
+    else if (event.key === 'Escape' && open) expand(false);
+  });
   on(container.querySelector('#zoom-in'), 'click', () => zoom(1.3));
   on(container.querySelector('#zoom-out'), 'click', () => zoom(1 / 1.3));
   on(world, 'click', e => {
@@ -241,6 +259,7 @@ export function mountDiagrams(container, {
   observer.observe(viewport);
   return () => {
     abort.abort();
+    document.body.classList.remove('diagram-expanded');
     observer.disconnect();
     unsub.forEach(fn => fn());
     if (activeDialog?.open) activeDialog.close();
