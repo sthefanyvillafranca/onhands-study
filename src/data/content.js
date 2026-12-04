@@ -4,6 +4,9 @@ import {
 import {
   validImageData
 } from '../core/images.js';
+import {
+  validLink
+} from '../core/links.js';
 
 export const cards = [{
     "id": "active",
@@ -251,7 +254,8 @@ export const MAX_CARD_IMAGE_BYTES = 300 * 1024;
 export const IMAGE_SIDES = ['question', 'answer'];
 
 // Una tarjeta es de pregunta y respuesta o, con type 'cloze', de rellenar el hueco: su pregunta
-// lleva al menos un {{hueco}} y la respuesta es una nota opcional.
+// lleva al menos un {{hueco}} y la respuesta es una nota opcional. Si nació de una idea de un
+// mapa, link guarda de cuál ({diagram, node}).
 export function validateCards(value, {
   min = 1
 } = {}) {
@@ -263,7 +267,8 @@ export function validateCards(value, {
     const answer = item.type === 'cloze' ? optional(item, 'answer', 4000) && hasGap(item.question) : text(item, 'answer',
       4000);
     return answer && optional(item, 'code', 4000) && (item.image === undefined || validImageData(item.image,
-      MAX_CARD_IMAGE_BYTES)) && (item.imageOn === undefined || IMAGE_SIDES.includes(item.imageOn));
+      MAX_CARD_IMAGE_BYTES)) && (item.imageOn === undefined || IMAGE_SIDES.includes(item.imageOn)) && (item.link ===
+      undefined || validLink(item.link));
   };
   return Array.isArray(value) && value.length >= min && value.length <= MAX_CARDS &&
     new Set(value.map(item => item?.id)).size === value.length && value.every(valid);
@@ -278,7 +283,8 @@ export function normalizeCard({
   code,
   type,
   image,
-  imageOn
+  imageOn,
+  link
 }) {
   return {
     id,
@@ -296,6 +302,12 @@ export function normalizeCard({
       ...(imageOn === 'answer' ? {
         imageOn
       } : {})
+    } : {}),
+    ...(link ? {
+      link: {
+        diagram: link.diagram,
+        node: link.node
+      }
     } : {})
   };
 }

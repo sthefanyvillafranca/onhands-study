@@ -943,6 +943,16 @@ merror {
   margin-top: 14px;
 }
 
+.card-map-link {
+  font-size: 12px;
+  padding: 2px 0;
+}
+
+.card-map-link .icon {
+  width: 13px;
+  height: 13px;
+}
+
 .row-mark {
   margin-right: 10px;
   color: var(--soft);

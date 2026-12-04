@@ -168,6 +168,9 @@ export function cardsFromList(data, makeId) {
       } : {}),
       ...(item.imageOn !== undefined ? {
         imageOn: item.imageOn
+      } : {}),
+      ...(item.link !== undefined ? {
+        link: item.link
       } : {})
     };
   });

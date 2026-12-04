@@ -5,8 +5,12 @@ import {
   toast
 } from '../ui.js';
 import {
-  localDay
+  localDay,
+  topicsOf
 } from '../core/study.js';
+import {
+  topicProgress
+} from '../core/links.js';
 import {
   MAX_GOALS,
   MAX_STEPS,
@@ -61,6 +65,20 @@ export function mountHope(main, {
     <div class="postcards" id="postcards" role="tabpanel"></div>`;
   const list = main.querySelector('#postcards');
 
+  // Si la postal sigue un tema, muestra cuánto llevas consolidado y lleva a repasarlo.
+  function topicChip(topic) {
+    const done = topicProgress(state.cards, state.progress, topic);
+    const label = done ? `Repasar ${topic}: ${done.learned} de ${done.total} tarjetas consolidadas` : `${topic}: ya no tiene tarjetas`;
+    return `
+      <button type="button" class="postcard-chip chip-topic" data-study-topic="${esc(topic)}" aria-label="${esc(label)}" ${done ? '' : 'disabled'}>
+        <span class="chip-label">Tarjetas</span>
+        <strong>${esc(topic)}</strong>
+        <small>${done ? `${done.learned} de ${done.total} consolidadas · ${done.seen} vistas` : 'Este tema ya no tiene tarjetas'}</small>
+        <span class="chip-share" aria-hidden="true">${done ? `${done.share}%` : '—'}</span>
+        <span class="chip-meter" aria-hidden="true"><i style="width:${done ? done.share : 0}%"></i></span>
+      </button>`;
+  }
+
   function postcard(goal, day) {
     const progress = goalProgress(goal);
     const dueDay = goal.due ? Number(goal.due.slice(8)) : '∞';
@@ -85,6 +103,7 @@ export function mountHope(main, {
               <small>${progress.total ? `${progress.done} de ${progress.total} paradas` : 'sin paradas'}</small>
               <span class="chip-pin" aria-hidden="true">${icon(goal.kind === 'estudio' ? 'cards' : 'nodes')}</span>
             </div>
+            ${goal.topic ? topicChip(goal.topic) : ''}
           </div>
         </div>
         <div class="postcard-side postcard-back">
@@ -146,6 +165,12 @@ export function mountHope(main, {
           <label class="form-field">Para cuándo <span class="tiny">Opcional</span><input type="date" name="due" value="${value('due')}"></label>
         </div>
         <label class="form-field">Dónde <span class="tiny">Opcional</span><input name="area" maxlength="80" placeholder="La universidad, tu trabajo, un proyecto personal…" value="${value('area')}"></label>
+        <label class="form-field">Sigue un tema de tarjetas <span class="tiny">Opcional · la postal mostrará cuánto llevas consolidado</span>
+          <select name="topic">
+            <option value="">Ninguno</option>
+            ${[...new Set([...topicsOf(state.cards).map(item => item.name), ...(goal?.topic ? [goal.topic] : [])])].map(name => `<option value="${esc(name)}" ${goal?.topic === name ? 'selected' : ''}>${esc(name)}</option>`).join('')}
+          </select>
+        </label>
         <label class="form-field">Escríbete unas líneas <span class="tiny">Como si ya hubieras llegado</span><textarea name="message" rows="3" maxlength="400" placeholder="Lo conseguiste. ¿Te acuerdas de cuando parecía tan lejos?">${value('message')}</textarea></label>
         <label class="form-field">Paradas del camino <span class="tiny">Una por línea, hasta ${MAX_STEPS}</span><textarea name="steps" rows="3" maxlength="800" placeholder="Hacer el esquema del tema 1&#10;Resolver los exámenes de otros años">${esc((goal?.steps ?? []).map(step => step.text).join('\n'))}</textarea></label>
         <fieldset class="choice-field"><legend>Color del papel</legend>${GOAL_COLORS.map(name => `<label class="swatch-option"><input type="radio" name="color" value="${name}" ${name === color ? 'checked' : ''}><span class="swatch ${name}" title="${COLOR_NAMES[name]}"></span><span class="sr-only">${COLOR_NAMES[name]}</span></label>`).join('')}</fieldset>
@@ -200,6 +225,13 @@ export function mountHope(main, {
   list.addEventListener('click', event => {
     if (event.target.closest('[data-new]')) {
       form();
+      return;
+    }
+    const study = event.target.closest('[data-study-topic]');
+    if (study) {
+      state.study.topic = study.dataset.studyTopic;
+      void persist();
+      location.hash = '#/flashcards';
       return;
     }
     const card = event.target.closest('[data-goal]');

@@ -25,7 +25,8 @@ export function validGoals(list) {
         .area) && GOAL_KINDS.includes(goal.kind) && (goal.due === null || isDay(goal.due)) && text(goal.message,
         LIMITS.message) && GOAL_COLORS.includes(goal.color) && isDay(goal.created) && (goal.achieved === null ||
         isDay(goal.achieved)) && Array.isArray(goal.steps) && goal.steps.length <= MAX_STEPS && goal.steps.every(
-        step => step && text(step.text, LIMITS.step, true) && typeof step.done === 'boolean'));
+        step => step && text(step.text, LIMITS.step, true) && typeof step.done === 'boolean') && (goal.topic ===
+        undefined || goal.topic === null || text(goal.topic, LIMITS.area, true)));
 }
 
 export function normalizeGoal(goal) {
@@ -42,7 +43,8 @@ export function normalizeGoal(goal) {
       done: step.done
     })),
     created: goal.created,
-    achieved: goal.achieved
+    achieved: goal.achieved,
+    topic: goal.topic ?? null
   };
 }
 
@@ -70,7 +72,9 @@ function readFields(fields, previous) {
     due,
     message: clean(fields.message, LIMITS.message),
     color: GOAL_COLORS.includes(fields.color) ? fields.color : 'peach',
-    steps: readSteps(fields.steps, previous?.steps)
+    steps: readSteps(fields.steps, previous?.steps),
+    // El tema de tarjetas que sigue esta postal; vacío si no sigue ninguno.
+    topic: clean(fields.topic, LIMITS.area) || null
   };
 }
 

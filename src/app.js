@@ -13,6 +13,9 @@ import {
   validDiagramCollection
 } from './core/diagrams.js';
 import {
+  cardFromNode
+} from './core/links.js';
+import {
   GestureRules
 } from './motor/rules.js';
 import {
@@ -197,7 +200,12 @@ function render() {
     bus,
     help: dialogs.help,
     customDiagrams: state.diagrams,
-    saveDiagrams
+    saveDiagrams,
+    cards: () => state.cards,
+    cardFromIdea: (diagram, node, onSaved) => dialogs.cardForm(null, {
+      preset: cardFromNode(diagram, node, state.cards),
+      onSaved
+    })
   });
   else if (route === 'flashcards') dispose = mountFlashcards(main, {
     bus,

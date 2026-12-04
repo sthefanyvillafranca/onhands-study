@@ -45,6 +45,12 @@ El ratón y el teclado permiten usar las herramientas sin activar la cámara. La
 
 El formulario muestra una vista previa de las dos caras mientras escribes.
 
+### Herramientas conectadas
+
+- **Del mapa a la tarjeta.** Al elegir una idea de un mapa aparece **Crear tarjeta de esta idea**: el formulario llega relleno con la idea como pregunta y su explicación como respuesta, en el tema que encaja con el mapa. La idea muestra cuántas tarjetas salen de ella.
+- **De la tarjeta al mapa.** Una tarjeta nacida de una idea muestra **Ver «…» en su mapa**, que abre ese mapa acercado a la idea. Si el mapa o la idea se borran, el enlace desaparece sin más.
+- **Postales que siguen un tema.** Una postal de Hope puede seguir un tema de tarjetas: muestra cuántas llevas consolidadas y, al pulsarlo, abre su repaso.
+
 ### Importar un temario
 
 Además de una lista de tarjetas (`topic`, `question`, `answer`, `code`; también se aceptan las claves cortas `tema`, `p`, `r`, `c`), **Importar** admite un temario completo: un JSON con `modulos[]`, cada uno con `lecciones[]` (que traen `flashcards` y `ejercicios`), un `diagrama` opcional y un `glosario` general. De él salen:

@@ -357,6 +357,16 @@ textarea::placeholder {
   font-size: 12px;
 }
 
+.form-field select {
+  width: 100%;
+  padding: 12px 13px;
+  background: var(--form-field-input-background);
+  border: 1px solid var(--form-field-input-border-color);
+  border-radius: 9px;
+  color: var(--ink);
+  font-size: 14px;
+}
+
 html[data-motion=false] *,
 html[data-motion=false] *:before,
 html[data-motion=false] *:after {

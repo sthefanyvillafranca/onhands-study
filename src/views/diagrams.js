@@ -9,6 +9,9 @@ import {
   MAX_CUSTOM_DIAGRAMS
 } from '../core/diagrams.js';
 import {
+  linkCounts
+} from '../core/links.js';
+import {
   downloadJSON
 } from '../core/storage.js';
 import {
@@ -59,7 +62,9 @@ export function mountDiagrams(container, {
   bus,
   help,
   customDiagrams = [],
-  saveDiagrams
+  saveDiagrams,
+  cards = () => [],
+  cardFromIdea = null
 }) {
   let own = [...customDiagrams],
     collection = [...diagrams, ...own];
@@ -71,7 +76,9 @@ export function mountDiagrams(container, {
     nodeDrag = null,
     saveTimer = 0,
     dirty = false,
-    expandedBefore = false;
+    expandedBefore = false,
+    counts = new Map(),
+    fittedSize = '';
   const abort = new AbortController();
   container.innerHTML =
     `<div class="page-heading"><div><p class="eyebrow">EXPLORA LAS CONEXIONES</p><h1>Un mapa para tus ideas.</h1><p>Al acercarte, descubres un poco más.</p></div><div class="heading-actions"><button class="button subtle" id="new-map">${icon('plus')} Nuevo mapa</button><button class="button subtle" id="add-diagram">${icon('upload')} Importar</button><button class="icon-button" id="diagram-help" aria-label="Guía de gestos" title="Guía de gestos">${icon('help')}</button></div></div><div class="diagram-shell glass"><div class="diagram-toolbar"><label class="select-wrap">${icon('nodes')}<select id="diagram-select" aria-label="Elegir diagrama"></select></label><span class="tiny" id="diagram-count"></span><div class="diagram-file-actions"><button class="icon-button" id="edit-diagram" aria-label="Editar mapa" aria-pressed="false" title="Editar mapa">${icon('edit')}</button><button class="icon-button" id="export-diagram" aria-label="Exportar diagrama" title="Exportar diagrama JSON">${icon('download')}</button><button class="icon-button" id="delete-diagram" aria-label="Eliminar mi diagrama" title="Eliminar mi diagrama" hidden>${icon('trash')}</button><button class="icon-button" id="reset-view" aria-label="Centrar diagrama" title="Centrar · R">${icon('focus')}</button><button class="icon-button" id="expand-diagram" aria-label="Ver en pantalla grande" aria-pressed="false" title="Pantalla grande · F">${icon('expand')}</button></div></div><div class="diagram-viewport" id="diagram-viewport" tabindex="0" aria-label="Lienzo de ideas. Arrastra para mover, usa la rueda para acercar, R para centrar."><div class="diagram-world" id="diagram-world"></div><div class="map-edit-bar" id="map-edit-bar" hidden><button class="button primary" id="add-node">${icon('plus')} Añadir idea</button><button class="button subtle" id="done-editing">${icon('check')} Listo</button></div><div class="map-instruction">${icon('pinch')} Arrastra para explorar <span>·</span> Acércate para descubrir</div></div><div class="map-footer"><span id="semantic-level">Visión general</span><div class="zoom-controls"><button class="icon-button" id="zoom-out" aria-label="Alejar">${icon('minus')}</button><output id="zoom-value">100%</output><button class="icon-button" id="zoom-in" aria-label="Acercar">${icon('plus')}</button></div></div></div><div class="diagram-note" id="diagram-note"></div>`;
@@ -84,7 +91,7 @@ export function mountDiagrams(container, {
   });
 
   const nodeMarkup = n =>
-    `<button class="graph-node ${n.color}${n.id === selected ? ' selected' : ''}" data-node="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px;width:${n.w}px;min-height:${n.h}px"><span class="node-icon">${icon(n.icon)}</span><strong>${esc(n.title)}</strong><span class="node-subtitle">${esc(n.subtitle)}</span><span class="node-detail">${esc(n.detail)}</span></button>`;
+    `<button class="graph-node ${n.color}${n.id === selected ? ' selected' : ''}" data-node="${esc(n.id)}" style="left:${n.x}px;top:${n.y}px;width:${n.w}px;min-height:${n.h}px"><span class="node-icon">${icon(n.icon)}</span><strong>${esc(n.title)}</strong><span class="node-subtitle">${esc(n.subtitle)}</span><span class="node-detail">${esc(n.detail)}</span>${counts.get(n.id) ? `<span class="node-cards" title="${counts.get(n.id)} ${counts.get(n.id) === 1 ? 'tarjeta sale' : 'tarjetas salen'} de esta idea">${icon('cards')}${counts.get(n.id)}</span>` : ''}</button>`;
   const edgesMarkup = () => `${diagram.edges.map(([from,to]) => {
         const a = diagram.nodes.find(n => n.id === from), b = diagram.nodes.find(n => n.id === to), down = Math.abs(b.y-a.y) > 160;
         const x1 = down ? a.x+a.w/2 : a.x+(b.x>a.x ? a.w:0), y1 = down ? a.y+(b.y>a.y ? a.h:0) : a.y+a.h/2;
@@ -105,6 +112,7 @@ export function mountDiagrams(container, {
   }
 
   function fit() {
+    fittedSize = `${viewport.clientWidth}x${viewport.clientHeight}`;
     fitted = fitView(viewport.clientWidth, viewport.clientHeight, diagram.width, diagram.height, 30);
     view = {
       ...fitted
@@ -121,6 +129,7 @@ export function mountDiagrams(container, {
   }
 
   function draw(keepView = false) {
+    counts = diagram.type === 'image' ? new Map() : linkCounts(cards(), diagram.id);
     hovered = null;
     dragging = null;
     viewport.classList.remove('dragging');
@@ -164,8 +173,9 @@ export function mountDiagrams(container, {
       y: viewport.clientHeight / 2 - (n.y + 105) * scale
     };
     world.querySelectorAll('[data-node]').forEach(el => el.classList.toggle('selected', el.dataset.node === id));
+    const count = counts.get(n.id) ?? 0;
     container.querySelector('#diagram-note').innerHTML =
-      `<span class="note-icon ${n.color}">${icon(n.icon)}</span><div><h3>${esc(n.title)}</h3><p>${esc(n.detail)}</p></div>`;
+      `<span class="note-icon ${n.color}">${icon(n.icon)}</span><div><h3>${esc(n.title)}</h3><p>${esc(n.detail)}</p>${cardFromIdea ? `<div class="note-actions"><button class="button subtle" data-card-from-node="${esc(n.id)}">${icon('plus')} Crear tarjeta de esta idea</button>${count ? `<span class="tiny">${icon('cards')} ${count} ${count === 1 ? 'tarjeta sale' : 'tarjetas salen'} de aquí</span>` : ''}</div>` : ''}</div>`;
     apply();
   }
 
@@ -623,9 +633,37 @@ export function mountDiagrams(container, {
       if (!document.querySelector('dialog[open]')) fit();
     })
   ];
-  const observer = new ResizeObserver(fit);
+  // Una tarjeta nueva desde la idea elegida. Al guardarla, la idea muestra su contador.
+  on(container.querySelector('#diagram-note'), 'click', event => {
+    const button = event.target.closest('[data-card-from-node]');
+    if (!button || editing || !cardFromIdea) return;
+    const node = diagram.nodes?.find(item => item.id === button.dataset.cardFromNode);
+    if (!node) return;
+    const mapId = diagram.id;
+    activeDialog = cardFromIdea(diagram, node, () => {
+      if (abort.signal.aborted || diagram.id !== mapId) return;
+      draw(true);
+      focusNode(node.id);
+    });
+  });
+  // Solo se reencuadra si el lienzo cambia de tamaño de verdad (no al empezar a observarlo),
+  // para no deshacer el acercamiento a una idea abierta desde una tarjeta.
+  const observer = new ResizeObserver(() => {
+    if (`${viewport.clientWidth}x${viewport.clientHeight}` !== fittedSize) fit();
+  });
   draw();
   observer.observe(viewport);
+  // Desde una tarjeta se llega con #/diagrams?map=…&node=…: se abre ese mapa en esa idea.
+  const target = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  if (target.has('map')) {
+    history.replaceState(null, '', '#/diagrams');
+    const map = collection.find(item => item.id === target.get('map'));
+    if (map) {
+      diagram = map;
+      draw();
+      if (map.nodes?.some(item => item.id === target.get('node'))) focusNode(target.get('node'));
+    } else toast('Ese mapa ya no existe.');
+  }
   return () => {
     abort.abort();
     void flush();

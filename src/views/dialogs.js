@@ -118,8 +118,15 @@ export function createDialogs({
     '$\\sum_{i=1}^{m}$', '$\\mathbf{w}$'
   ];
 
-  function cardForm(card) {
-    const value = key => esc(card?.[key] ?? '');
+  // preset rellena una tarjeta nueva (por ejemplo, desde una idea de un mapa) y onSaved deja que
+  // quien abrió el formulario se actualice sin redibujar toda la pantalla.
+  function cardForm(card, {
+    preset = null,
+    onSaved = null
+  } = {}) {
+    const source = card ?? preset;
+    const value = key => esc(source?.[key] ?? '');
+    const link = card?.link ?? preset?.link ?? null;
     let type = card?.type === 'cloze' ? 'cloze' : 'basic',
       image = card?.image ?? null,
       imageOn = card?.imageOn ?? 'question';
@@ -130,7 +137,7 @@ export function createDialogs({
           <label class="choice-pill"><input type="radio" name="type" value="cloze" ${type === 'cloze' ? 'checked' : ''}> Rellenar el hueco</label>
         </fieldset>
         <label class="form-field">Tema
-          <input name="topic" maxlength="80" list="topic-options" placeholder="Por ejemplo, Bases de datos" value="${card ? value('topic') : esc(state.study.topic ?? '')}" required>
+          <input name="topic" maxlength="80" list="topic-options" placeholder="Por ejemplo, Bases de datos" value="${source?.topic ? value('topic') : esc(state.study.topic ?? '')}" required>
           <datalist id="topic-options">${topicsOf(state.cards).map(topic => `<option value="${esc(topic.name)}">`).join('')}</datalist>
         </label>
         <label class="form-field"><span data-question-label></span><textarea name="question" rows="2" maxlength="1000" required>${value('question')}</textarea><span class="tiny" data-question-hint></span></label>
@@ -175,6 +182,9 @@ export function createDialogs({
           ...(imageOn === 'answer' ? {
             imageOn
           } : {})
+        } : {}),
+        ...(link ? {
+          link
         } : {})
       };
     };
@@ -271,9 +281,11 @@ export function createDialogs({
       else state.cards.push(clean);
       void persist();
       d.close();
-      render();
+      if (onSaved) onSaved(clean);
+      else render();
       toast(card ? 'Tarjeta actualizada.' : 'Tu nueva idea ya está en la colección.');
     };
+    return d;
   }
 
   function removeCards(ids) {

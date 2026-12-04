@@ -460,6 +460,45 @@
   grid-template-columns: 1fr;
 }
 
+.node-cards {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  background: #ffffff24;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.node-cards .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 12px;
+}
+
+.note-actions .button {
+  min-height: 36px;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+.note-actions .tiny .icon {
+  width: 13px;
+  height: 13px;
+  vertical-align: -2px;
+}
+
 @media (max-width: 760px) {
   .diagram-toolbar {
     padding: 8px 11px;

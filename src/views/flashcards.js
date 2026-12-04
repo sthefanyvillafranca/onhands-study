@@ -8,6 +8,9 @@ import {
   recordAnswer
 } from '../core/stats.js';
 import {
+  diagrams as exampleDiagrams
+} from '../data/content.js';
+import {
   cardContent,
   cardLine,
   isCloze
@@ -58,6 +61,16 @@ export function mountFlashcards(container, {
   const topic = () => state.study.topic;
   const scope = () => topic() === null ? state.cards : state.cards.filter(card => card.topic === topic());
   const blocked = () => busy || Boolean(document.querySelector('dialog[open]'));
+  // La idea de la que nació una tarjeta, si su mapa y su idea siguen existiendo.
+  const linkedIdea = card => {
+    if (!card?.link) return null;
+    const diagram = [...exampleDiagrams, ...state.diagrams].find(item => item.id === card.link.diagram);
+    const node = diagram?.nodes?.find(item => item.id === card.link.node);
+    return node ? {
+      diagram,
+      node
+    } : null;
+  };
 
   container.innerHTML = `
     <div class="page-heading">
@@ -181,6 +194,7 @@ export function mountFlashcards(container, {
         <div class="flash-content">${cardContent(card, session.revealed)}</div>
         <div class="flash-card-bottom">
           <span>${icon('leaf')} ${status}</span>
+          ${linkedIdea(card) ? `<button type="button" class="text-button card-map-link" data-open-idea>${icon('nodes')} Ver «${esc(linkedIdea(card).node.title)}» en su mapa</button>` : ''}
           <span>${plural(session.queue.length, 'pendiente', 'pendientes')}</span>
         </div>
       </article>`;
@@ -215,7 +229,7 @@ export function mountFlashcards(container, {
         </header>
         <ul class="card-rows">${group.cards.map(card => `
           <li class="card-row">
-            <span class="card-row-text"><strong>${cardLine(card).question}</strong><small>${isCloze(card) ? `<span class="row-mark">${icon('edit')} hueco</span>` : ''}${card.image ? `<span class="row-mark">${icon('eye')} imagen</span>` : ''}${cardLine(card).answer}</small></span>
+            <span class="card-row-text"><strong>${cardLine(card).question}</strong><small>${linkedIdea(card) ? `<span class="row-mark">${icon('nodes')} mapa</span>` : ''}${isCloze(card) ? `<span class="row-mark">${icon('edit')} hueco</span>` : ''}${card.image ? `<span class="row-mark">${icon('eye')} imagen</span>` : ''}${cardLine(card).answer}</small></span>
             <span class="tag card-row-due">${dueLabel(state.progress[card.id], day)}</span>
             <button class="icon-button" data-card-edit="${esc(card.id)}" aria-label="Editar tarjeta" title="Editar">${icon('edit')}</button>
             <button class="icon-button" data-card-delete="${esc(card.id)}" aria-label="Eliminar tarjeta" title="Eliminar">${icon('trash')}</button>
@@ -324,8 +338,15 @@ export function mountFlashcards(container, {
 
   let start;
   const stack = $('#card-stack');
-  // Una imagen de la tarjeta se puede ver a tamaño completo.
+  // Una imagen de la tarjeta se puede ver a tamaño completo; una tarjeta nacida de un mapa
+  // lleva de vuelta a su idea.
   listen(stack, 'click', event => {
+    if (event.target.closest('[data-open-idea]')) {
+      const card = state.cards.find(item => item.id === session.queue[0]);
+      const idea = card && linkedIdea(card);
+      if (idea) location.hash = `#/diagrams?map=${encodeURIComponent(idea.diagram.id)}&node=${encodeURIComponent(idea.node.id)}`;
+      return;
+    }
     const zoom = event.target.closest('[data-zoom-image]');
     if (!zoom) return;
     const dialog = openDialog('La imagen de la tarjeta', '<div class="image-zoom"></div>', 'image-dialog');

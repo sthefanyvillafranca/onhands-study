@@ -297,6 +297,53 @@
   height: 17px;
 }
 
+.chip-topic {
+  display: block;
+  width: 100%;
+  padding-bottom: 16px;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chip-topic:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px #ffffffd9, 0 0 0 2px color-mix(in srgb, var(--accent) 55%, #c0607c), 0 8px 18px -12px #2a143099;
+}
+
+.chip-topic:disabled {
+  opacity: .7;
+  cursor: default;
+}
+
+.chip-share {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transform: translateY(-50%);
+}
+
+.chip-meter {
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  left: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: #332a3a1f;
+  overflow: hidden;
+}
+
+.chip-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--accent) 45%, #8a3f5c);
+}
+
 .postcard-stamp {
   float: right;
   display: grid;
