@@ -276,6 +276,122 @@ dialog code {
   margin-top: 23px;
 }
 
+/* Un enlace a otro diálogo («¿Tienes muchas? Pégalas») va a la izquierda de la acción principal. */
+.modal-actions .form-switch {
+  margin-right: auto;
+  text-align: left;
+}
+
+/* Pegar varias tarjetas: el texto se escribe en letra de ancho fijo para ver separadores y
+   tabuladores, y la vista previa enseña qué saldrá antes de guardar. */
+.paste-dialog {
+  width: min(760px, calc(100% - 36px));
+}
+
+.paste-form textarea {
+  min-height: 220px;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  tab-size: 4;
+  white-space: pre-wrap;
+}
+
+.paste-form textarea::placeholder {
+  color: var(--soft);
+  opacity: .5;
+}
+
+.paste-help ul {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding-left: 18px;
+  line-height: 1.6;
+}
+
+.paste-preview {
+  margin-top: 16px;
+}
+
+.paste-preview:empty {
+  display: none;
+}
+
+.paste-summary {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.paste-summary strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.paste-warn {
+  color: var(--peach);
+}
+
+.paste-problems {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.paste-problems q {
+  color: var(--soft);
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.paste-cards {
+  display: grid;
+  gap: 2px;
+  max-height: 290px;
+  margin: 10px 0 0;
+  padding: 0;
+  overflow: auto;
+  border-radius: 12px;
+  list-style: none;
+}
+
+.paste-cards li {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px;
+  background: #ffffff0a;
+}
+
+.paste-cards li.is-repeated {
+  opacity: .5;
+}
+
+.paste-topic {
+  font-size: 11px;
+  letter-spacing: .3px;
+  color: var(--mint);
+}
+
+.paste-cards strong {
+  font-size: 14px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.paste-cards small {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 12.5px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 .danger-solid {
   background: #e9b5a9;
   color: #432622;

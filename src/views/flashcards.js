@@ -98,6 +98,7 @@ export function mountFlashcards(container, {
         <p>Cada tarjeta vuelve justo cuando empiezas a olvidarla.</p>
       </div>
       <div class="heading-actions">
+        <button class="button subtle" id="paste-cards">${icon('paste')} Pegar varias</button>
         <button class="button subtle" id="add-card">${icon('plus')} Nueva tarjeta</button>
         <button class="icon-button" id="flash-help" aria-label="Ayuda de flashcards">${icon('help')}</button>
       </div>
@@ -157,11 +158,15 @@ export function mountFlashcards(container, {
     if (!summary.total) {
       stack.innerHTML = `<article class="flash-card complete-card"><span class="complete-icon">${icon('plus')}</span>
         <h2>${topic() === null ? 'Tu colección está vacía.' : 'Este tema no tiene tarjetas.'}</h2>
-        <p>Escribe tu primera pregunta o trae un archivo de tarjetas.</p>
-        <button class="button primary" id="empty-add">${icon('plus')} Nueva tarjeta</button></article>`;
+        <p>Escribe tu primera pregunta o pega muchas de una vez, desde tus apuntes.</p>
+        <div class="complete-actions">
+          <button class="button primary" id="empty-add">${icon('plus')} Nueva tarjeta</button>
+          <button class="button subtle" id="empty-paste">${icon('paste')} Pegar varias</button>
+        </div></article>`;
       actions.innerHTML = '';
       hint.textContent = '';
       $('#empty-add').onclick = () => dialogs.cardForm();
+      $('#empty-paste').onclick = () => dialogs.pasteCards();
       return;
     }
     const free = session.mode === 'free';
@@ -355,6 +360,7 @@ export function mountFlashcards(container, {
   }
 
   listen($('#add-card'), 'click', () => dialogs.cardForm());
+  listen($('#paste-cards'), 'click', () => dialogs.pasteCards());
   listen($('#flash-help'), 'click', help);
   listen($('#import-cards'), 'click', dialogs.importCards);
   listen($('#export-cards'), 'click', () => exportCards(scope(), topic()));

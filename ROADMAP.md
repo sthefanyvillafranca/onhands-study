@@ -19,6 +19,7 @@ Lo que falta, en el orden previsto. Cada punto se hace y se prueba por separado.
 - Progreso: racha, respuestas por día, acierto, repasos que vienen y resumen por tema.
 - Hope como constelación: las postales son estrellas unidas por tema, fechas cercanas, lugar o a mano, y se viaja entre ellas con el ratón, el teclado o los gestos.
 - El cielo de lo que estudias: en Flashcards, cada tarjeta es una estrella que brilla según lo consolidada que está y cada tema, una constelación; enlazado con las postales de Hope que siguen cada tema.
+- Pegar varias tarjetas a la vez: por líneas, en bloques o desde una hoja de cálculo, con temas, huecos, vista previa y aviso de las repetidas.
 - Sin cajas incrustadas: los cielos y el lienzo de los diagramas se funden con la página y sus controles flotan encima; los cielos se abren a pantalla completa (F); la tarjeta de estudio es un mazo que adelgaza a medida que avanzas.
 - Editor de mapas completo: deshacer y rehacer (Ctrl+Z, Ctrl+Mayús+Z), flechas con sentido y texto en las conexiones; los temarios importados conservan las suyas.
 - Herramientas conectadas: crear una tarjeta desde una idea de un mapa (y volver a la idea desde la tarjeta) y postales que siguen el avance de un tema.
@@ -29,15 +30,14 @@ Lo que falta, en el orden previsto. Cada punto se hace y se prueba por separado.
 
 Para usarlo a diario:
 
-1. **Pegar tarjetas en bloque.** Escribir o pegar varias de una vez (una línea por pregunta y respuesta), además de importar archivos.
-2. **Móvil.** Instalable, uso sin conexión y zoom con dos dedos en los diagramas.
-3. **Recordatorio de repaso.**
-4. **Sincronizar entre dispositivos.** Necesita servidor y cuentas; decidir antes si compensa.
+1. **Móvil.** Instalable, uso sin conexión y zoom con dos dedos en los diagramas.
+2. **Recordatorio de repaso.**
+3. **Sincronizar entre dispositivos.** Necesita servidor y cuentas; decidir antes si compensa.
 
 Por dentro:
 
-5. **Guardado más ligero.** Cada respuesta reescribe todo el espacio, imágenes incluidas.
-6. **Pruebas de la interfaz** y revisión de accesibilidad con lector de pantalla.
+4. **Guardado más ligero.** Cada respuesta reescribe todo el espacio, imágenes incluidas.
+5. **Pruebas de la interfaz** y revisión de accesibilidad con lector de pantalla.
 
 ## Decisiones
 

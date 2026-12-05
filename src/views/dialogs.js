@@ -19,8 +19,13 @@ import {
 } from '../core/rich.js';
 import {
   cardContent,
+  cardLine,
   cardSummary
 } from './card-content.js';
+import {
+  cardsFromText,
+  findDuplicates
+} from '../core/paste.js';
 import {
   readCardImage
 } from './card-image.js';
@@ -34,6 +39,19 @@ import {
   MAX_CUSTOM_DIAGRAMS,
   validDiagramCollection
 } from '../core/diagrams.js';
+
+// Lo que enseña la caja de pegar antes de escribir: los tres formatos más comunes.
+const PASTE_EXAMPLE = [
+  '¿Qué es una clave primaria? | La columna que identifica cada fila',
+  '¿Qué hace un JOIN? | Une filas de dos tablas',
+  '',
+  '¿Qué es la normalización?',
+  'Organizar las tablas para no repetir datos.',
+  'Se hace por pasos: 1FN, 2FN, 3FN.',
+  '',
+  'Una clave {{foránea}} apunta a otra tabla'
+].join('\n');
+const shorten = (text, max) => text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 
 export function createDialogs({
   state,
@@ -157,8 +175,15 @@ export function createDialogs({
           <div><span class="tiny">Vista previa · respuesta</span><div class="flash-content preview-face is-revealed" id="preview-back"></div></div>
         </section>
         <p id="card-form-status" class="tiny" role="status"></p>
-        <div class="modal-actions"><button class="button primary" type="submit">${icon(card ? 'check' : 'plus')} ${card ? 'Guardar cambios' : 'Guardar tarjeta'}</button></div>
+        <div class="modal-actions">
+          ${source ? '' : `<button type="button" class="text-button form-switch" id="to-paste">${icon('paste')} ¿Tienes muchas? Pégalas de una vez</button>`}
+          <button class="button primary" type="submit">${icon(card ? 'check' : 'plus')} ${card ? 'Guardar cambios' : 'Guardar tarjeta'}</button>
+        </div>
       </form>`);
+    d.querySelector('#to-paste')?.addEventListener('click', () => {
+      d.close();
+      pasteCards();
+    });
     const form = d.querySelector('form');
     const status = d.querySelector('#card-form-status');
     const field = d.querySelector('#card-image-field');
@@ -364,7 +389,14 @@ export function createDialogs({
       <label class="form-field">Archivo<input type="file" id="cards-file" accept=".json,application/json"></label>
       <p id="import-message" role="status"></p>
       <div id="import-options"></div>
-      <div class="modal-actions"><button class="button primary" id="confirm-import" disabled>Añadir tarjetas</button></div>`);
+      <div class="modal-actions">
+        <button type="button" class="text-button form-switch" id="to-paste">${icon('paste')} ¿Las tienes en texto? Pégalas</button>
+        <button class="button primary" id="confirm-import" disabled>Añadir tarjetas</button>
+      </div>`);
+    d.querySelector('#to-paste').onclick = () => {
+      d.close();
+      pasteCards();
+    };
     const message = d.querySelector('#import-message');
     const options = d.querySelector('#import-options');
     const confirm = d.querySelector('#confirm-import');
@@ -453,6 +485,136 @@ export function createDialogs({
     };
   }
 
+  // Pegar varias tarjetas a la vez: de tus apuntes, de una lista o de dos columnas de una hoja de
+  // cálculo. La vista previa enseña qué saldrá antes de guardar nada.
+  function pasteCards() {
+    const exampleIds = new Set(examples.map(card => card.id));
+    const leftovers = state.cards.filter(card => exampleIds.has(card.id)).length;
+    const d = openDialog('Pega varias tarjetas a la vez.', `
+      <form id="paste-form" class="paste-form" novalidate>
+        <label class="form-field">Tema <span class="tiny">Para las que no traigan el suyo</span>
+          <input name="topic" maxlength="80" list="paste-topics" placeholder="Por ejemplo, Bases de datos" value="${esc(state.study.topic ?? '')}">
+          <datalist id="paste-topics">${topicsOf(state.cards).map(topic => `<option value="${esc(topic.name)}">`).join('')}</datalist>
+        </label>
+        <label class="form-field">Tus tarjetas
+          <textarea name="text" rows="10" spellcheck="false" placeholder="${esc(PASTE_EXAMPLE)}"></textarea>
+        </label>
+        <details class="import-details paste-help">
+          <summary>Formatos que entiendo</summary>
+          <ul>
+            <li><strong>Una por línea:</strong> la pregunta y la respuesta separadas con <code>|</code>, <code>::</code> o un tabulador. Dos columnas copiadas de una hoja de cálculo valen tal cual; con tres, la primera es el tema.</li>
+            <li><strong>En bloques:</strong> la pregunta en una línea y la respuesta debajo, en las líneas que quieras. Deja una línea en blanco entre tarjetas. También con <code>P:</code> y <code>R:</code>.</li>
+            <li><strong>Temas:</strong> una línea <code># Bases de datos</code> o <code>Tema: Bases de datos</code> cambia el tema de las que siguen.</li>
+            <li><strong>Huecos:</strong> una línea con <code>{{…}}</code> es una tarjeta de rellenar el hueco. Las fórmulas van entre <code>$…$</code>.</li>
+            <li>Las viñetas (<code>-</code>, <code>1.</code>) se ignoran: sirve una lista de tus apuntes o la que te prepare otra persona.</li>
+          </ul>
+        </details>
+        <section class="paste-preview" id="paste-preview" aria-live="polite"></section>
+        ${leftovers ? `<label class="restore-consent"><input type="checkbox" name="drop-examples" checked> Quitar las ${leftovers} tarjetas de ejemplo.</label>` : ''}
+        <p id="paste-status" class="tiny" role="status"></p>
+        <div class="modal-actions"><button class="button primary" type="submit" disabled>${icon('plus')} Añadir tarjetas</button></div>
+      </form>`, 'paste-dialog');
+    const form = d.querySelector('form');
+    const preview = d.querySelector('#paste-preview');
+    const status = d.querySelector('#paste-status');
+    const submit = form.querySelector('[type=submit]');
+    let ready = [],
+      timer = 0;
+
+    function read() {
+      const text = form.text.value;
+      const topic = form.topic.value.trim();
+      const {
+        cards,
+        problems
+      } = cardsFromText(text, {
+        topic
+      });
+      const repeated = findDuplicates(cards, state.cards);
+      const fresh = cards.filter((_, index) => !repeated.has(index));
+      const lines = text.replace(/\r\n?/g, '\n').split('\n');
+      const untitled = fresh.filter(card => !card.topic).length;
+      ready = untitled ? [] : fresh;
+      status.textContent = '';
+      submit.disabled = !ready.length;
+      submit.innerHTML = `${icon('plus')} ${ready.length ? `Añadir ${ready.length === 1 ? '1 tarjeta' : `${ready.length} tarjetas`}` : 'Añadir tarjetas'}`;
+      if (!text.trim()) {
+        preview.innerHTML = '';
+        return;
+      }
+      const topics = new Set(fresh.map(card => card.topic || '—'));
+      const notes = [
+        `<strong>${fresh.length === 1 ? '1 tarjeta' : `${fresh.length} tarjetas`}</strong>${fresh.length ? ` en ${topics.size === 1 ? '1 tema' : `${topics.size} temas`}` : ''}`,
+        repeated.size ? `${repeated.size === 1 ? '1 ya la tenías' : `${repeated.size} ya las tenías`}: no se repiten` : '',
+        untitled ? `<span class="paste-warn">${untitled === 1 ? '1 necesita' : `${untitled} necesitan`} un tema: escríbelo arriba</span>` : '',
+        problems.length ? `<span class="paste-warn">${problems.length === 1 ? '1 línea por revisar' : `${problems.length} líneas por revisar`}</span>` : ''
+      ].filter(Boolean);
+      const shown = cards.slice(0, 40);
+      preview.innerHTML = `
+        <p class="paste-summary">${notes.join(' · ')}</p>
+        ${problems.length ? `<ul class="paste-problems">${problems.slice(0, 8).map(problem => `<li><span class="tag">Línea ${problem.line}</span> ${esc(problem.reason)} <q>${esc(shorten(lines[problem.line - 1]?.trim() ?? '', 70))}</q></li>`).join('')}</ul>` : ''}
+        ${shown.length ? `<ol class="paste-cards">${shown.map((card, index) => {
+          const line = cardLine(card);
+          return `<li class="${repeated.has(index) ? 'is-repeated' : ''}"><span class="paste-topic">${esc(card.topic || 'Sin tema')}${repeated.has(index) ? ' · ya la tienes' : ''}</span><strong>${line.question}</strong><small>${line.answer}</small></li>`;
+        }).join('')}</ol>${cards.length > shown.length ? `<p class="tiny">Y ${cards.length - shown.length} más.</p>` : ''}` : ''}`;
+    }
+
+    form.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = setTimeout(read, 120);
+    });
+    // Ctrl+Intro añade las tarjetas sin salir del texto.
+    form.text.addEventListener('keydown', event => {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        form.requestSubmit();
+      }
+    });
+    form.onsubmit = event => {
+      event.preventDefault();
+      clearTimeout(timer);
+      read();
+      if (!ready.length) {
+        status.textContent = form.text.value.trim() ? 'Revisa el tema o las líneas marcadas.' : 'Pega o escribe tus tarjetas.';
+        return;
+      }
+      const dropExamples = Boolean(form.elements['drop-examples']?.checked);
+      const kept = dropExamples ? state.cards.filter(card => !exampleIds.has(card.id)) : state.cards;
+      if (kept.length + ready.length > MAX_CARDS) {
+        status.textContent =
+          `Tu espacio admite hasta ${MAX_CARDS} tarjetas: tendrías ${kept.length + ready.length}. Pega menos o elimina algún tema antes.`;
+        return;
+      }
+      const added = ready.map(({
+        topic,
+        question,
+        answer,
+        type
+      }) => normalizeCard({
+        id: crypto.randomUUID(),
+        topic,
+        question,
+        answer,
+        type
+      }));
+      if (!validateCards(added)) {
+        status.textContent = 'Alguna tarjeta no se pudo leer. Revisa las líneas marcadas.';
+        return;
+      }
+      if (dropExamples) {
+        state.progress = Object.fromEntries(Object.entries(state.progress).filter(([id]) => !exampleIds.has(id)));
+        if (!kept.some(card => card.topic === state.study.topic)) state.study.topic = null;
+      }
+      state.cards = [...kept, ...added];
+      void persist();
+      d.close();
+      render();
+      toast(added.length === 1 ? 'Tarjeta añadida.' : `${added.length} tarjetas añadidas.`);
+    };
+    form.text.focus();
+    return d;
+  }
+
   return {
     help,
     settings,
@@ -460,6 +622,7 @@ export function createDialogs({
     cardForm,
     deleteCard,
     editTopic,
-    importCards
+    importCards,
+    pasteCards
   };
 }

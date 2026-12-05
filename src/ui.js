@@ -32,6 +32,7 @@ const paths = {
   "sun": "<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4\"/>",
   "download": "<path d=\"M12 3v12m-4-4 4 4 4-4M4 16v5h16v-5\"/>",
   "upload": "<path d=\"M12 16V4m-4 4 4-4 4 4M4 16v5h16v-5\"/>",
+  "paste": "<rect x=\"5\" y=\"4\" width=\"14\" height=\"17\" rx=\"3\"/><path d=\"M9 4.5V3h6v1.5M9 10h6M9 14h6M9 18h3\"/>",
   "eye": "<path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
   "trash": "<path d=\"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7\"/>",
   "leaf": "<path d=\"M20 3C10 2 3 6 3 13a7 7 0 0 0 14 0c0-4 1-7 3-10ZM4 21 14 10\"/>",

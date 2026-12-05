@@ -37,6 +37,16 @@ El ratón y el teclado permiten usar las herramientas sin activar la cámara. La
 - Importar tarjetas las añade a tu colección; no sustituye las que tienes ni su calendario.
 - La pestaña **Progreso** muestra la racha, las respuestas de las dos últimas semanas, el acierto de los últimos 30 días, los repasos ya programados y un resumen por tema. Cuenta el repaso real, no la práctica libre, y empieza a registrar desde esta versión.
 
+### Pegar varias tarjetas
+
+**Pegar varias** (en Flashcards, o desde el formulario de una tarjeta nueva y desde Importar) crea muchas de una vez a partir de un texto: tus apuntes, una lista o dos columnas copiadas de una hoja de cálculo. Una vista previa enseña qué tarjetas saldrán, cuáles ya tenías (no se repiten) y qué líneas no se entendieron, antes de guardar nada.
+
+- **Una por línea:** pregunta y respuesta separadas con `|`, `::` o un tabulador. Con tres columnas de una hoja de cálculo, la primera es el tema. Una línea sin separador sigue la respuesta anterior.
+- **En bloques:** la pregunta en una línea y la respuesta debajo, en las líneas que quieras, con una línea en blanco entre tarjetas. También con `P:` y `R:`, incluso en negrita (`**P:**`).
+- **Temas:** `# Bases de datos` o `Tema: Bases de datos` cambia el tema de las que siguen; las demás usan el tema escrito arriba.
+- **Huecos y fórmulas:** una línea con `{{…}}` es una tarjeta de rellenar el hueco; las fórmulas van entre `$…$`.
+- Las viñetas (`-`, `*`, `1.`) se ignoran. La lectura del texto está en `src/core/paste.js`.
+
 ### Fórmulas, huecos e imágenes
 
 - **Fórmulas.** Dentro de la pregunta o la respuesta, una fórmula entre `$…$` se dibuja en la línea y entre `$$…$$` ocupa su propia línea: `$\frac{1}{2m}\sum_{i=1}^{m}(\hat{y}^{(i)} - y^{(i)})^2$`. Se admite un subconjunto de TeX (índices, fracciones, raíces, letras griegas, acentos, sumatorios, `\mathbf`, `\mathbb`, `\left(`…`\right)`, `\text`) que `src/core/math.js` convierte en MathML, sin bibliotecas externas. Un `$` suelto, como en «129.000 $», sigue siendo texto; `\$` escribe un dólar.
