@@ -64,6 +64,9 @@ export function renderShell(container) {
           <span id="storage-warning-text"></span>
           <button class="text-button" id="storage-backup">Ir a mis copias</button>
         </div>
+        <div id="offline-notice" class="storage-warning update-notice" role="status" hidden>
+          <span>Sin conexión. Todo sigue funcionando y guardándose en este dispositivo, salvo la cámara.</span>
+        </div>
         <div id="update-notice" class="storage-warning update-notice" role="status" hidden>
           <span>Hay una versión nueva de Onhands.</span>
           <button class="text-button" id="update-reload">Actualizar ahora</button>
@@ -74,6 +77,7 @@ export function renderShell(container) {
           <span>Aprender también es explorar ${icon('spark')}</span>
         </footer>
       </div>
+      <div id="gesture-status" class="gesture-status" aria-hidden="true">A la espera de tu mano</div>
       <button class="mobile-shade" id="mobile-shade" aria-label="Cerrar navegación" hidden></button>
     </div>`;
 }

@@ -432,7 +432,7 @@
 }
 
 .focus-mode .page-heading {
-  padding-top: 5px;
+  display: none;
 }
 
 .mobile-shade {
@@ -461,6 +461,52 @@
 #hand-cursors i.pinched {
   background: #c5efdca0;
   box-shadow: 0 0 0 7px #c5efdc15;
+}
+
+/* Mientras sostienes la palma o el puño, un anillo se llena alrededor de la mano: se ve cuánto
+   falta para que el gesto cuente. */
+#hand-cursors i::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  background: conic-gradient(var(--mint) calc(var(--hold, 0) * 1turn), #ffffff24 0);
+  -webkit-mask-image: radial-gradient(circle, transparent 60%, #000 62%);
+  mask-image: radial-gradient(circle, transparent 60%, #000 62%);
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+#hand-cursors i.holding::after {
+  opacity: 1;
+}
+
+/* El gesto que se está leyendo. La cámara y su texto viven en la barra lateral; cuando no se ve
+   (modo concentración, pantalla grande, móvil) se muestra aquí. */
+.gesture-status {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 80;
+  display: none;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: var(--panel-strong);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.camera-on.focus-mode .gesture-status,
+.camera-on.sky-expanded .gesture-status,
+.camera-on.diagram-expanded .gesture-status {
+  display: block;
+}
+
+.camera-on.diagram-expanded .gesture-status {
+  top: 58px;
 }
 
 .storage-warning {
@@ -590,6 +636,12 @@ body.sky-expanded .workspace main {
 }
 
 @media (max-width: 760px) {
+  .camera-on .gesture-status {
+    display: block;
+    top: auto;
+    bottom: 14px;
+  }
+
   .app-shell {
     margin: 0;
     width: 100%;

@@ -147,3 +147,20 @@ export function diagramTemplate() {
     ]
   };
 }
+
+// Al acercarse (zoom de detalle) cada idea crece para enseñar su explicación. Crece solo hasta
+// donde empieza la idea que tiene debajo: así un mapa con ideas juntas no se amontona. Devuelve,
+// por idea, la altura mínima con detalle y la máxima (null si no tiene ninguna debajo).
+export const DETAIL_HEIGHT = 215;
+
+export function detailHeights(nodes, gap = 16) {
+  return new Map(nodes.map(node => {
+    const below = nodes.filter(other => other !== node && other.y > node.y && other.x < node.x + node.w && node
+      .x < other.x + other.w);
+    const max = below.length ? Math.max(node.h, Math.min(...below.map(other => other.y)) - node.y - gap) : null;
+    return [node.id, {
+      min: Math.max(node.h, Math.min(DETAIL_HEIGHT, max ?? DETAIL_HEIGHT)),
+      max
+    }];
+  }));
+}

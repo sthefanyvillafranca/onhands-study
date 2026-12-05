@@ -5,14 +5,26 @@ import {
   openDialog
 } from '../ui.js';
 import {
-  topicsOf
+  topicsOf,
+  sectionsOf,
+  assignSection,
+  NEW_PER_DAY_OPTIONS
 } from '../core/study.js';
 import {
   MAX_CARDS,
   cards as examples,
+  diagrams as exampleDiagrams,
   validateCards,
   normalizeCard
 } from '../data/content.js';
+import {
+  MAX_TABLES,
+  MAX_TABLE_NAME,
+  createTable,
+  updateTable,
+  removeTable,
+  renameTopic
+} from '../core/tables.js';
 import {
   renderRich,
   hasGap
@@ -25,6 +37,10 @@ import {
 import {
   withoutCards
 } from '../core/reviews.js';
+import {
+  installState,
+  install
+} from './install.js';
 import {
   cardsFromText,
   findDuplicates
@@ -70,10 +86,24 @@ export function createDialogs({
       );
   }
 
+  // Cómo instalar Onhands en este dispositivo, según lo que permita el navegador.
+  function installText() {
+    const state = installState();
+    if (state === 'installed') return '<p>Ya la tienes instalada: se abre como una app y funciona sin conexión (la cámara necesita internet).</p>';
+    if (state === 'ready') return `<p>Instálala para abrirla como una app, desde tu pantalla de inicio, también sin conexión.</p><button class="button primary" type="button" id="install-app">${icon('download')} Instalar Onhands</button>`;
+    if (state === 'ios') return '<p>En iPhone o iPad, ábrela en Safari, toca <strong>Compartir</strong> y después <strong>Añadir a pantalla de inicio</strong>. Se abrirá como una app, también sin conexión.</p>';
+    return '<p>Ábrela desde su web en Chrome o Edge (en el móvil, Chrome o Safari) y podrás instalarla como una app que funciona sin conexión.</p>';
+  }
+
   function settings() {
     const d = openDialog('Haz espacio a tu manera.',
-      `<p class="modal-lead">Un ambiente que acompañe a tus ideas.</p><fieldset class="setting-field"><legend>La luz de tu espacio</legend><div class="theme-options">${[['dawn','Atardecer'],['forest','Bosque'],['night','Noche']].map(([id,label]) => `<button class="theme-swatch ${id}" data-theme="${id}" aria-pressed="${state.preferences.atmosphere === id}"><span></span>${label}</button>`).join('')}</div></fieldset><label class="setting-toggle"><span><strong>Más contraste</strong><small>Paneles más sólidos y bordes más visibles.</small></span><input type="checkbox" id="contrast-toggle" ${state.preferences.contrast ? 'checked' : ''}></label><label class="setting-toggle"><span><strong>Movimiento suave</strong><small>Animaciones y transiciones del espacio.</small></span><input type="checkbox" id="motion-toggle" ${state.preferences.motion ? 'checked' : ''}></label><div class="help-footer">${icon('lock')} Tus tarjetas, diagramas y progreso se guardan en este navegador. En «Tu copia» puedes descargarlos para conservarlos o trasladarlos a otro equipo.</div>`
+      `<p class="modal-lead">Un ambiente que acompañe a tus ideas.</p><fieldset class="setting-field"><legend>La luz de tu espacio</legend><div class="theme-options">${[['dawn','Atardecer'],['forest','Bosque'],['night','Noche']].map(([id,label]) => `<button class="theme-swatch ${id}" data-theme="${id}" aria-pressed="${state.preferences.atmosphere === id}"><span></span>${label}</button>`).join('')}</div></fieldset><label class="setting-toggle"><span><strong>Más contraste</strong><small>Paneles más sólidos y bordes más visibles.</small></span><input type="checkbox" id="contrast-toggle" ${state.preferences.contrast ? 'checked' : ''}></label><label class="setting-toggle"><span><strong>Movimiento suave</strong><small>Animaciones y transiciones del espacio.</small></span><input type="checkbox" id="motion-toggle" ${state.preferences.motion ? 'checked' : ''}></label><label class="setting-toggle"><span><strong>Tarjetas nuevas al día</strong><small>Cuántas tarjetas sin ver entran cada día, entre todos los temas. Los repasos pendientes no cuentan.</small></span><select id="new-per-day" aria-label="Tarjetas nuevas al día">${[...new Set([...NEW_PER_DAY_OPTIONS, state.preferences.newPerDay])].sort((a, b) => a - b).map(amount => `<option value="${amount}" ${amount === state.preferences.newPerDay ? 'selected' : ''}>${amount}</option>`).join('')}</select></label><section class="install-field" aria-labelledby="install-title"><h3 id="install-title">Llévalo contigo</h3>${installText()}</section><div class="help-footer">${icon('lock')} Tus tarjetas, diagramas y progreso se guardan en este navegador. En «Tu copia» puedes descargarlos para conservarlos o trasladarlos a otro equipo.</div>`
       );
+    d.querySelector('#install-app')?.addEventListener('click', async () => {
+      const accepted = await install();
+      if (!d.open) return;
+      d.querySelector('.install-field').innerHTML = `<h3 id="install-title">Llévalo contigo</h3>${accepted ? '<p>Instalándose: la encontrarás junto a tus apps.</p>' : installText()}`;
+    });
     d.querySelectorAll('[data-theme]').forEach(b => b.onclick = () => {
       state.preferences.atmosphere = b.dataset.theme;
       applyPreferences();
@@ -86,6 +116,14 @@ export function createDialogs({
     d.querySelector('#motion-toggle').onchange = e => {
       state.preferences.motion = e.target.checked;
       applyPreferences();
+    };
+    // El cupo cambia lo que toca hoy: la pantalla de detrás se pone al día al cerrar.
+    d.querySelector('#new-per-day').onchange = e => {
+      state.preferences.newPerDay = Number(e.target.value);
+      applyPreferences();
+      d.addEventListener('close', () => render(), {
+        once: true
+      });
     };
   }
 
@@ -161,6 +199,10 @@ export function createDialogs({
           <input name="topic" maxlength="80" list="topic-options" placeholder="Por ejemplo, Bases de datos" value="${source?.topic ? value('topic') : esc(state.study.topic ?? '')}" required>
           <datalist id="topic-options">${topicsOf(state.cards).map(topic => `<option value="${esc(topic.name)}">`).join('')}</datalist>
         </label>
+        <label class="form-field">Sección <span class="tiny">Opcional · una parte del tema, para repasarla por separado</span>
+          <input name="section" maxlength="80" list="section-options" placeholder="Por ejemplo, Claves y relaciones" value="${source ? value('section') : esc(state.study.section ?? '')}" autocomplete="off">
+          <datalist id="section-options"></datalist>
+        </label>
         <label class="form-field"><span data-question-label></span><textarea name="question" rows="2" maxlength="1000" required>${value('question')}</textarea><span class="tiny" data-question-hint></span></label>
         <label class="form-field"><span data-answer-label></span><textarea name="answer" rows="4" maxlength="4000">${value('answer')}</textarea></label>
         <label class="form-field">Código <span class="tiny">Opcional · se muestra tal cual, sin formato</span><input name="code" maxlength="1000" placeholder="w = w - alpha * dj_dw" value="${value('code')}"></label>
@@ -197,6 +239,9 @@ export function createDialogs({
       return {
         id: card?.id ?? 'borrador',
         topic: String(data.get('topic') ?? '').trim(),
+        ...(String(data.get('section') ?? '').trim() ? {
+          section: String(data.get('section')).trim()
+        } : {}),
         question: String(data.get('question') ?? '').trim(),
         answer: String(data.get('answer') ?? '').trim(),
         ...(String(data.get('code') ?? '').trim() ? {
@@ -241,6 +286,9 @@ export function createDialogs({
       form.answer.placeholder = cloze ? 'Algo que quieras leer al revelar.' : 'Explícalo con tus palabras.';
       form.answer.required = !cloze;
       const preview = draft();
+      // Las secciones que se ofrecen son las del tema escrito.
+      d.querySelector('#section-options').innerHTML = sectionsOf(state.cards, preview.topic).map(item =>
+        `<option value="${esc(item.name)}">`).join('');
       d.querySelector('#preview-front').innerHTML = preview.question ? cardContent(preview, false) :
         '<p class="tiny">Escribe la pregunta para verla aquí.</p>';
       d.querySelector('#preview-back').innerHTML = preview.question ? cardContent(preview, true) : '';
@@ -365,6 +413,7 @@ export function createDialogs({
         topic: next
       } : card);
       if (state.study.topic === name) state.study.topic = next;
+      state.tables = renameTopic(state.tables, name, next);
       void persist();
       d.close();
       render();
@@ -381,6 +430,91 @@ export function createDialogs({
       d.close();
       toast('Tema eliminado.');
     };
+  }
+
+  // Repartir un tema en secciones: se marcan varias tarjetas y se les pone (o se les quita) la
+  // sección de una vez. El diálogo sigue abierto para repetirlo con otras; cada paso se guarda.
+  function topicSections(name) {
+    if (!state.cards.some(card => card.topic === name)) return null;
+    const d = openDialog('Reparte este tema en secciones.', `
+      <form id="sections-form">
+        <p class="tiny">Marca tarjetas de «${esc(name)}» y ponles una sección. Repítelo con otras: cada paso se guarda.</p>
+        <div class="pick-chips" id="section-chips"></div>
+        <div class="pick-list tall" id="section-cards"></div>
+        <label class="form-field">Sección para las marcadas
+          <input name="section" maxlength="80" list="bulk-section-options" placeholder="Por ejemplo, Claves y relaciones" autocomplete="off">
+          <datalist id="bulk-section-options"></datalist>
+        </label>
+        <p id="sections-status" class="tiny" role="status"></p>
+        <div class="modal-actions">
+          <button type="button" class="text-button form-switch" id="clear-section">${icon('minus')} Quitar su sección</button>
+          <button class="button primary" type="submit">${icon('check')} Poner sección</button>
+        </div>
+      </form>`, 'sections-dialog');
+    const form = d.querySelector('form');
+    const status = d.querySelector('#sections-status');
+    const list = d.querySelector('#section-cards');
+    const own = () => state.cards.filter(card => card.topic === name);
+    const marked = () => new Set([...list.querySelectorAll('input:checked')].map(input => input.value));
+    let changed = false;
+
+    function draw(keep = new Set()) {
+      const cards = own();
+      const sections = sectionsOf(state.cards, name);
+      const loose = cards.filter(card => !card.section).length;
+      d.querySelector('#section-chips').innerHTML = `
+        <span class="tiny">Marcar:</span>
+        ${loose ? `<button type="button" data-pick="">Sin sección · ${loose}</button>` : ''}
+        ${sections.map(section => `<button type="button" data-pick="${esc(section.name)}">${esc(section.name)} · ${section.count}</button>`).join('')}
+        <button type="button" data-pick-all>Todas</button>
+        <button type="button" data-pick-none>Ninguna</button>`;
+      list.innerHTML = cards.map(card => `
+        <label class="pick"><input type="checkbox" name="card" value="${esc(card.id)}" data-section="${esc(card.section ?? '')}" ${keep.has(card.id) ? 'checked' : ''}><span>${cardLine(card).question}</span><small>${esc(card.section ?? 'sin sección')}</small></label>`).join('');
+      d.querySelector('#bulk-section-options').innerHTML = sections.map(section => `<option value="${esc(section.name)}">`).join('');
+    }
+
+    function apply(section) {
+      const ids = marked();
+      if (!ids.size) {
+        status.textContent = 'Marca al menos una tarjeta.';
+        return;
+      }
+      state.cards = assignSection(state.cards, ids, section).map(normalizeCard);
+      changed = true;
+      void persist();
+      form.section.value = '';
+      draw();
+      const count = ids.size === 1 ? '1 tarjeta' : `${ids.size} tarjetas`;
+      status.textContent = section ? `${count} en «${section}».` : `${count} sin sección.`;
+    }
+
+    d.querySelector('#section-chips').onclick = event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      list.querySelectorAll('input').forEach(input => {
+        input.checked = 'pickAll' in button.dataset ? true : 'pickNone' in button.dataset ? false : input.dataset
+          .section === button.dataset.pick;
+      });
+      status.textContent = '';
+    };
+    form.onsubmit = event => {
+      event.preventDefault();
+      const section = form.section.value.trim();
+      if (!section) {
+        status.textContent = 'Escribe el nombre de la sección.';
+        return;
+      }
+      apply(section);
+    };
+    d.querySelector('#clear-section').onclick = () => apply('');
+    // La pantalla de detrás se pone al día una vez, al cerrar.
+    d.addEventListener('close', () => {
+      if (changed) render();
+    }, {
+      once: true
+    });
+    draw();
+    return d;
   }
 
   // Importar añade tarjetas: acepta una lista de tarjetas o un temario completo, del que salen
@@ -440,16 +574,25 @@ export function createDialogs({
         const maps = syllabus ? diagramsFromSyllabus(data, () => crypto.randomUUID()).filter(diagram => !titles.has(
           diagram.title)) : [];
         const leftovers = state.cards.filter(card => exampleIds.has(card.id));
-        if (!cards.length && !maps.length) throw new Error('Ya tienes todo lo que trae este archivo.');
+        // Las tarjetas de un temario importado antes de existir las secciones reciben la suya
+        // (la lección de la que salieron); una sección puesta a mano no se toca.
+        const lessons = new Map(syllabus ? source.cards.filter(card => card.section).map(card => [card.id, card
+          .section]) : []);
+        const sections = new Map(state.cards.filter(card => !card.section && lessons.has(card.id)).map(card => [card.id,
+          lessons.get(card.id)
+        ]));
+        if (!cards.length && !maps.length && !sections.size) throw new Error('Ya tienes todo lo que trae este archivo.');
         pending = {
           cards,
           maps,
-          leftovers
+          leftovers,
+          sections
         };
         const parts = syllabus ?
           `${source.counts.flashcards} del temario, ${source.counts.exercises} ejercicios y ${source.counts.glossary} términos del glosario` :
           (topicsOf(cards).length === 1 ? '1 tema' : `${topicsOf(cards).length} temas`);
-        message.textContent = `${cards.length} tarjetas nuevas (${parts}).`;
+        message.textContent = `${cards.length} tarjetas nuevas (${parts}).${sections.size ? ` ${sections.size} que ya tenías reciben su sección.` : ''}`;
+        confirm.textContent = cards.length || !sections.size ? 'Añadir tarjetas' : 'Poner las secciones';
         options.innerHTML = `
           ${maps.length ? `<label class="restore-consent"><input type="checkbox" id="import-maps" checked> Añadir también ${maps.length} mapas a Diagramas, uno por módulo.</label>` : ''}
           ${leftovers.length ? `<label class="restore-consent"><input type="checkbox" id="drop-examples" checked> Quitar las ${leftovers.length} tarjetas de ejemplo.</label>` : ''}`;
@@ -480,13 +623,16 @@ export function createDialogs({
         state.reviews = withoutCards(state.reviews, exampleIds);
         if (!kept.some(card => card.topic === state.study.topic)) state.study.topic = null;
       }
-      state.cards = [...kept, ...pending.cards];
+      state.cards = [...kept.map(card => pending.sections.has(card.id) && !card.section ? {
+        ...card,
+        section: pending.sections.get(card.id)
+      } : card), ...pending.cards];
       state.diagrams = diagrams;
       void persist();
       d.close();
       render();
       const skipped = withMaps ? pending.maps.length - maps.length : 0;
-      toast(`${pending.cards.length} tarjetas añadidas${maps.length ? ` y ${maps.length} mapas` : ''}.${skipped ? ` ${skipped} mapas no cabían: el límite es ${MAX_CUSTOM_DIAGRAMS}.` : ''}`);
+      toast(!pending.cards.length && !maps.length ? `${pending.sections.size} tarjetas ya tienen su sección.` : `${pending.cards.length} tarjetas añadidas${maps.length ? ` y ${maps.length} mapas` : ''}.${skipped ? ` ${skipped} mapas no cabían: el límite es ${MAX_CUSTOM_DIAGRAMS}.` : ''}`);
     };
   }
 
@@ -510,6 +656,7 @@ export function createDialogs({
             <li><strong>Una por línea:</strong> la pregunta y la respuesta separadas con <code>|</code>, <code>::</code> o un tabulador. Dos columnas copiadas de una hoja de cálculo valen tal cual; con tres, la primera es el tema.</li>
             <li><strong>En bloques:</strong> la pregunta en una línea y la respuesta debajo, en las líneas que quieras. Deja una línea en blanco entre tarjetas. También con <code>P:</code> y <code>R:</code>.</li>
             <li><strong>Temas:</strong> una línea <code># Bases de datos</code> o <code>Tema: Bases de datos</code> cambia el tema de las que siguen.</li>
+            <li><strong>Secciones:</strong> una línea <code>## Claves</code> o <code>Sección: Claves</code> abre una parte del tema, para repasarla por separado.</li>
             <li><strong>Huecos:</strong> una línea con <code>{{…}}</code> es una tarjeta de rellenar el hueco. Las fórmulas van entre <code>$…$</code>.</li>
             <li>Las viñetas (<code>-</code>, <code>1.</code>) se ignoran: sirve una lista de tus apuntes o la que te prepare otra persona.</li>
           </ul>
@@ -560,7 +707,7 @@ export function createDialogs({
         ${problems.length ? `<ul class="paste-problems">${problems.slice(0, 8).map(problem => `<li><span class="tag">Línea ${problem.line}</span> ${esc(problem.reason)} <q>${esc(shorten(lines[problem.line - 1]?.trim() ?? '', 70))}</q></li>`).join('')}</ul>` : ''}
         ${shown.length ? `<ol class="paste-cards">${shown.map((card, index) => {
           const line = cardLine(card);
-          return `<li class="${repeated.has(index) ? 'is-repeated' : ''}"><span class="paste-topic">${esc(card.topic || 'Sin tema')}${repeated.has(index) ? ' · ya la tienes' : ''}</span><strong>${line.question}</strong><small>${line.answer}</small></li>`;
+          return `<li class="${repeated.has(index) ? 'is-repeated' : ''}"><span class="paste-topic">${esc(card.topic || 'Sin tema')}${card.section ? ` · ${esc(card.section)}` : ''}${repeated.has(index) ? ' · ya la tienes' : ''}</span><strong>${line.question}</strong><small>${line.answer}</small></li>`;
         }).join('')}</ol>${cards.length > shown.length ? `<p class="tiny">Y ${cards.length - shown.length} más.</p>` : ''}` : ''}`;
     }
 
@@ -592,12 +739,14 @@ export function createDialogs({
       }
       const added = ready.map(({
         topic,
+        section,
         question,
         answer,
         type
       }) => normalizeCard({
         id: crypto.randomUUID(),
         topic,
+        section,
         question,
         answer,
         type
@@ -621,6 +770,76 @@ export function createDialogs({
     return d;
   }
 
+  // Una mesa reúne temas de tarjetas, mapas y postales bajo un nombre. El formulario sirve para
+  // crearla y para cambiarla; quitarla no borra nada de lo que reunía.
+  function tableForm(table = null, {
+    onSaved,
+    onRemoved
+  } = {}) {
+    if (!table && state.tables.length >= MAX_TABLES) {
+      toast(`Puedes tener hasta ${MAX_TABLES} mesas. Quita alguna para hacer sitio.`);
+      return null;
+    }
+    const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+    const option = (group, value, label, note) => `
+      <label class="pick"><input type="checkbox" name="${group}" value="${esc(value)}" ${table?.[group].includes(value) ? 'checked' : ''}><span>${esc(label)}</span><small>${esc(note)}</small></label>`;
+    const group = (legend, items, empty) => `
+      <fieldset class="pick-field"><legend>${legend}</legend>${items.length ? `<div class="pick-list">${items.join('')}</div>` : `<p class="tiny">${empty}</p>`}</fieldset>`;
+    const maps = [...exampleDiagrams, ...state.diagrams];
+    const d = openDialog(table ? 'Cuida esta mesa.' : 'Una mesa para una materia.', `
+      <form id="table-form">
+        <label class="form-field">Nombre de la mesa<input name="name" maxlength="${MAX_TABLE_NAME}" placeholder="Por ejemplo, Machine Learning" value="${esc(table?.name ?? '')}" autocomplete="off" required></label>
+        <p class="tiny">Elige qué va en ella. La mesa solo reúne: nada se mueve ni se copia, y lo mismo puede estar en varias.</p>
+        ${group('Temas de tarjetas', topicsOf(state.cards).map(topic => option('topics', topic.name, topic.name, plural(topic.count, 'tarjeta', 'tarjetas'))), 'Todavía no tienes tarjetas.')}
+        ${group('Mapas', maps.map(map => option('diagrams', map.id, map.title, map.type === 'image' ? 'imagen' : plural(map.nodes?.length ?? 0, 'idea', 'ideas'))), 'Todavía no tienes mapas.')}
+        ${group('Postales de Hope', state.goals.map(goal => option('goals', goal.id, goal.title, goal.achieved ? 'cumplida' : 'en camino')), 'Todavía no has escrito ninguna postal.')}
+        <div class="modal-actions">
+          ${table ? `<button class="text-button danger form-switch" id="delete-table" type="button">${icon('trash')} Quitar esta mesa</button>` : ''}
+          <button class="button primary" type="submit">${icon('check')} ${table ? 'Guardar mesa' : 'Crear mesa'}</button>
+        </div>
+      </form>`, 'table-dialog');
+    const form = d.querySelector('form');
+    form.onsubmit = event => {
+      event.preventDefault();
+      const data = new FormData(form);
+      const fields = {
+        name: data.get('name'),
+        topics: data.getAll('topics'),
+        diagrams: data.getAll('diagrams'),
+        goals: data.getAll('goals')
+      };
+      let next;
+      try {
+        next = table ? updateTable(table, fields) : createTable(fields, crypto.randomUUID());
+      } catch (error) {
+        toast(error.message);
+        return;
+      }
+      state.tables = table ? state.tables.map(item => item.id === table.id ? next : item) : [...state.tables, next];
+      void persist();
+      d.close();
+      onSaved?.(next);
+      render();
+      toast(table ? 'Mesa actualizada.' : 'Tu mesa ya está puesta.');
+    };
+    const remove = d.querySelector('#delete-table');
+    if (remove) remove.onclick = () => {
+      if (remove.dataset.armed !== 'true') {
+        remove.dataset.armed = 'true';
+        remove.innerHTML = `${icon('trash')} Sí, quitarla (su contenido se queda)`;
+        return;
+      }
+      state.tables = removeTable(state.tables, table.id);
+      void persist();
+      d.close();
+      onRemoved?.(table);
+      render();
+      toast('Mesa quitada. Tus tarjetas, mapas y postales siguen donde estaban.');
+    };
+    if (!table) form.name.focus();
+    return d;
+  }
+
   return {
     help,
     settings,
@@ -629,6 +848,8 @@ export function createDialogs({
     deleteCard,
     editTopic,
     importCards,
-    pasteCards
+    pasteCards,
+    tableForm,
+    topicSections
   };
 }

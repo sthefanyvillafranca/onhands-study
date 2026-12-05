@@ -111,6 +111,7 @@ test('Del temario salen las flashcards, los ejercicios de palabra y el glosario'
   assert.deepEqual(cards[0], {
     id: 'tm-l05-1',
     topic: 'M1 · Regresión lineal',
+    section: 'L05',
     question: '¿Qué representan w y b?',
     answer: 'La pendiente y el desplazamiento.\nw = 2; b = 1',
     code: 'f(x) = w * x + b'

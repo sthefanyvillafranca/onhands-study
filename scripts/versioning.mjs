@@ -27,6 +27,26 @@ export function stampStyles(css, version) {
   return css.replace(/url\("((?:\.\.\/)+assets\/[^"?]+)"\)/g, (_, target) => `url("${target}?v=${version}")`);
 }
 
+// Lo que el service worker guarda para abrir la app sin conexión: la página, el manifiesto y cada
+// archivo tal como se pide (los de código y estilos, con su versión; los iconos del manifiesto,
+// sin ella). El dibujo original del icono no se usa en la app.
+export function precacheList(names, version) {
+  const files = ['./index.html', './manifest.webmanifest'];
+  for (const name of names) {
+    if (['index.html', 'manifest.webmanifest', 'sw.js', 'assets/icon.svg'].includes(name)) continue;
+    if (name.endsWith('.png')) files.push(`./${name}`);
+    else if (/\.(js|css|svg|webp)$/.test(name)) files.push(`./${name}?v=${version}`);
+  }
+  return files;
+}
+
+export function serviceWorkerSource(template, version, files) {
+  if (!template.includes("'__VERSION__'") || !template.includes("['__FILES__']")) throw new Error(
+    'La plantilla del service worker no tiene sus marcas.');
+  return template.replace("'__VERSION__'", JSON.stringify(version)).replace("['__FILES__']", JSON.stringify(files, null,
+    2));
+}
+
 export function stampHtml(html, version) {
   const stamped = html
     .replace(/(href="\.\/src\/styles\/[\w-]+\.css)"/g, `$1?v=${version}"`)

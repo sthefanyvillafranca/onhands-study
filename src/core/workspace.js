@@ -1,10 +1,16 @@
 import {
   cards as examples,
+  diagrams as exampleDiagrams,
   validateCards,
   normalizeCard
 } from '../data/content.js';
 import {
-  validProgress
+  validTables,
+  normalizeTable
+} from './tables.js';
+import {
+  validProgress,
+  NEW_PER_DAY
 } from './study.js';
 import {
   normalizeDiagram,
@@ -29,7 +35,8 @@ export const MAX_BACKUP_BYTES = 64 * 1024 * 1024;
 export const DEFAULT_PREFERENCES = {
   atmosphere: 'dawn',
   contrast: false,
-  motion: true
+  motion: true,
+  newPerDay: NEW_PER_DAY
 };
 
 export function createWorkspace() {
@@ -41,10 +48,12 @@ export function createWorkspace() {
     history: {},
     reviews: [],
     study: {
-      topic: null
+      topic: null,
+      section: null
     },
     diagrams: [],
     goals: [],
+    tables: [],
     preferences: {
       ...DEFAULT_PREFERENCES
     }
@@ -71,8 +80,14 @@ function readProgress(value) {
 function readStudy(value) {
   const topic = value.study?.topic ?? null;
   if (topic !== null && typeof topic !== 'string') throw new Error('El tema elegido no es válido.');
+  // La sección elegida solo vale dentro de su tema y mientras alguna tarjeta la lleve.
+  const section = value.study?.section ?? null;
+  if (section !== null && typeof section !== 'string') throw new Error('La sección elegida no es válida.');
+  const known = value.cards.some(card => card.topic === topic) ? topic : null;
   return {
-    topic: value.cards.some(card => card.topic === topic) ? topic : null
+    topic: known,
+    section: known !== null && section !== null && value.cards.some(card => card.topic === known && card
+      .section === section) ? section : null
   };
 }
 
@@ -92,6 +107,15 @@ export function normalizeWorkspace(value) {
   // Y con el registro de cada repaso, que empezó con el modelo de tu memoria.
   const reviews = value.reviews ?? [];
   if (!validReviews(reviews)) throw new Error('Revisa el registro de repasos de la copia.');
+  // Las mesas llegaron después: un espacio anterior no tiene ninguna. Lo que una mesa reunía y
+  // ya no existe (un tema sin tarjetas, un mapa o una postal borrados) se suelta sin más.
+  const tables = value.tables ?? [];
+  if (!validTables(tables)) throw new Error('Revisa las mesas de la copia.');
+  const known = {
+    topics: new Set(value.cards.map(card => card.topic)),
+    diagrams: new Set([...exampleDiagrams, ...value.diagrams].map(diagram => diagram.id)),
+    goals: new Set(goals.map(goal => goal.id))
+  };
   const preferences = value.preferences;
   if (!preferences || !['dawn', 'dusk', 'forest', 'night'].includes(preferences.atmosphere) ||
     typeof preferences.contrast !== 'boolean' || typeof preferences.motion !== 'boolean') throw new Error(
@@ -104,10 +128,14 @@ export function normalizeWorkspace(value) {
     study,
     diagrams: value.diagrams.map(normalizeDiagram),
     goals: goals.map(normalizeGoal),
+    tables: tables.map(table => normalizeTable(table, known)),
     preferences: {
       atmosphere: preferences.atmosphere === 'dusk' ? 'dawn' : preferences.atmosphere,
       contrast: preferences.contrast,
-      motion: preferences.motion
+      motion: preferences.motion,
+      // Un espacio anterior al ajuste, o un valor fuera de rango, se queda con el cupo de siempre.
+      newPerDay: Number.isInteger(preferences.newPerDay) && preferences.newPerDay >= 1 && preferences
+        .newPerDay <= 50 ? preferences.newPerDay : NEW_PER_DAY
     }
   };
 }

@@ -26,11 +26,11 @@ import {
   mountKnowledgeSky
 } from './knowledge-sky.js';
 import {
-  NEW_PER_DAY,
   localDay,
   planDay,
   summarize,
   topicsOf,
+  sectionsOf,
   schedule,
   createSession,
   revealCard,
@@ -81,7 +81,12 @@ export function mountFlashcards(container, {
   });
   const $ = selector => container.querySelector(selector);
   const topic = () => state.study.topic;
-  const scope = () => topic() === null ? state.cards : state.cards.filter(card => card.topic === topic());
+  const newLimit = () => state.preferences.newPerDay;
+  // La sección elegida solo cuenta mientras alguna tarjeta del tema la lleve.
+  const sections = () => topic() === null ? [] : sectionsOf(state.cards, topic());
+  const section = () => sections().some(item => item.name === state.study.section) ? state.study.section : null;
+  const scope = () => state.cards.filter(card => (topic() === null || card.topic === topic()) && (section() ===
+    null || card.section === section()));
   const blocked = () => busy || Boolean(document.querySelector('dialog[open]'));
   // La idea de la que nació una tarjeta, si su mapa y su idea siguen existiendo.
   const linkedIdea = card => {
@@ -95,7 +100,7 @@ export function mountFlashcards(container, {
   };
 
   container.innerHTML = `
-    <div class="page-heading">
+    <div class="page-heading compact">
       <div>
         <p class="eyebrow">RECUERDA. REVELA. APRENDE.</p>
         <h1>Una idea a la vez.</h1>
@@ -108,13 +113,14 @@ export function mountFlashcards(container, {
       </div>
     </div>
     <div class="study-toolbar">
-      <label class="select-wrap topic-select">${icon('cards')}<select id="topic-select" aria-label="Tema que quieres estudiar"></select></label>
       <div class="segmented study-tabs" role="tablist" aria-label="Vista de flashcards">
         <button role="tab" data-tab="study" id="tab-study">Estudiar</button>
         <button role="tab" data-tab="cards" id="tab-cards">Mis tarjetas</button>
         <button role="tab" data-tab="stats" id="tab-stats">Progreso</button>
         <button role="tab" data-tab="sky" id="tab-sky">Cielo</button>
       </div>
+      <label class="select-wrap topic-select">${icon('cards')}<select id="topic-select" aria-label="Tema que quieres estudiar"></select></label>
+      <label class="select-wrap topic-select section-select" hidden>${icon('leaf')}<select id="section-select" aria-label="Sección del tema"></select></label>
       <div class="study-tools">
         <button class="icon-button" id="import-cards" aria-label="Importar tarjetas" title="Importar JSON">${icon('upload')}</button>
         <button class="icon-button" id="export-cards" aria-label="Exportar tarjetas" title="Exportar JSON">${icon('download')}</button>
@@ -138,6 +144,8 @@ export function mountFlashcards(container, {
   function begin(mode = 'due', extraNew = 0) {
     const queue = mode === 'free' ? scope().map(card => card.id) : planDay(state.cards, state.progress, localDay(), {
       topic: topic(),
+      section: section(),
+      newLimit: newLimit(),
       extraNew
     }).queue;
     session = createSession(queue, mode);
@@ -146,16 +154,21 @@ export function mountFlashcards(container, {
   function renderTopics() {
     const day = localDay();
     const option = (value, name) => {
-      const summary = summarize(state.cards, state.progress, day, value);
+      const summary = summarize(state.cards, state.progress, day, value, null, newLimit());
       const note = summary.due ? `${summary.due} hoy` : plural(summary.total, 'tarjeta', 'tarjetas');
       return `<option value="${esc(value ?? '')}" ${value === topic() ? 'selected' : ''}>${esc(name)} · ${note}</option>`;
     };
     $('#topic-select').innerHTML = option(null, 'Todos los temas') + topicsOf(state.cards).map(item => option(item.name,
       item.name)).join('');
+    // Un tema con secciones deja elegir una: el repaso y la lista se quedan en esa parte.
+    $('#section-select').innerHTML = `<option value="">Todo el tema</option>${sections().map(item => {
+      const summary = summarize(state.cards, state.progress, day, topic(), item.name, newLimit());
+      return `<option value="${esc(item.name)}" ${item.name === section() ? 'selected' : ''}>${esc(item.name)} · ${summary.due ? `${summary.due} hoy` : plural(summary.total, 'tarjeta', 'tarjetas')}</option>`;
+    }).join('')}`;
   }
 
   function renderDone() {
-    const summary = summarize(state.cards, state.progress, localDay(), topic());
+    const summary = summarize(state.cards, state.progress, localDay(), topic(), section(), newLimit());
     const stack = $('#card-stack');
     const actions = $('#study-actions');
     const hint = $('#study-hint');
@@ -182,7 +195,7 @@ export function mountFlashcards(container, {
       <h2>${free ? 'Una vuelta más,<br>un poco más tuyo.' : session.total || summary.doneToday ? 'Un poco hoy.<br>Mucho mañana.' : 'Hoy no toca nada.'}</h2>
       <p>${next}</p>
       <div class="complete-actions">
-        ${!free && summary.waitingNew ? `<button class="button primary" id="more-new">${icon('plus')} Aprender ${Math.min(NEW_PER_DAY, summary.waitingNew)} nuevas más</button>` : ''}
+        ${!free && summary.waitingNew ? `<button class="button primary" id="more-new">${icon('plus')} Aprender ${Math.min(newLimit(), summary.waitingNew)} nuevas más</button>` : ''}
         ${free && summary.due ? `<button class="button primary" id="back-due">${icon('play')} Volver al repaso de hoy</button>` : ''}
         <button class="button ${!free && summary.waitingNew || free && summary.due ? 'subtle' : 'primary'}" id="free-practice">${icon('repeat')} ${free ? 'Otra vuelta' : 'Práctica libre'}</button>
       </div></article>`;
@@ -190,7 +203,7 @@ export function mountFlashcards(container, {
     hint.textContent = 'La práctica libre recorre todo el tema sin mover tu calendario. Cierra el puño o pulsa R para empezarla.';
     $('#free-practice').onclick = startFree;
     if ($('#more-new')) $('#more-new').onclick = () => {
-      begin('due', NEW_PER_DAY);
+      begin('due', newLimit());
       render();
     };
     if ($('#back-due')) $('#back-due').onclick = () => {
@@ -218,7 +231,7 @@ export function mountFlashcards(container, {
       ${session.queue.length > 1 ? '<div class="stack-sheet sheet-one" aria-hidden="true"></div>' : ''}
       <article class="flash-card${session.revealed ? ' is-revealed' : ''}${isCloze(card) ? ' is-cloze' : ''}" id="active-card">
         <div class="flash-card-top">
-          <span class="topic">${icon(session.revealed ? 'eye' : 'spark')}${esc(card.topic)}</span>
+          <span class="topic">${icon(session.revealed ? 'eye' : 'spark')}${esc(card.topic)}${card.section ? ` · ${esc(card.section)}` : ''}</span>
           <span class="tiny">${isCloze(card) ? (session.revealed ? 'COMPLETA' : 'RELLENA EL HUECO') : session.revealed ? 'RESPUESTA' : 'PREGUNTA'}</span>
         </div>
         <div class="flash-content">${cardContent(card, session.revealed)}</div>
@@ -236,7 +249,7 @@ export function mountFlashcards(container, {
       `<button class="button primary reveal-button" id="reveal-card">${icon('hand')} Revelar respuesta <kbd>Espacio</kbd></button>`;
     $('#study-hint').innerHTML = session.revealed ?
       `${icon('swipe')} Desliza la mano a la izquierda para repasar, a la derecha si la sabías.` :
-      `${icon('hand')} O abre la palma y mantenla quieta un momento.`;
+      `${icon('hand')} También puedes tocar la tarjeta, o abrir la palma y mantenerla quieta un momento.`;
     if (session.revealed) {
       $('#grade-review').onclick = () => grade('review');
       $('#grade-known').onclick = () => grade('known');
@@ -255,11 +268,14 @@ export function mountFlashcards(container, {
       <section class="card-group glass">
         <header class="card-group-head">
           <h2>${esc(group.name)} <span class="tag">${plural(group.count, 'tarjeta', 'tarjetas')}</span></h2>
-          <button class="text-button" data-topic-edit="${esc(group.name)}">${icon('settings')} Editar tema</button>
+          <span class="card-group-actions">
+            <button class="text-button" data-topic-sections="${esc(group.name)}">${icon('leaf')} Secciones</button>
+            <button class="text-button" data-topic-edit="${esc(group.name)}">${icon('settings')} Editar tema</button>
+          </span>
         </header>
         <ul class="card-rows">${group.cards.map(card => `
           <li class="card-row">
-            <span class="card-row-text"><strong>${cardLine(card).question}</strong><small>${linkedIdea(card) ? `<span class="row-mark">${icon('nodes')} mapa</span>` : ''}${isCloze(card) ? `<span class="row-mark">${icon('edit')} hueco</span>` : ''}${card.image ? `<span class="row-mark">${icon('eye')} imagen</span>` : ''}${cardLine(card).answer}</small></span>
+            <span class="card-row-text"><strong>${cardLine(card).question}</strong><small>${card.section ? `<span class="row-mark">${icon('leaf')} ${esc(card.section)}</span>` : ''}${linkedIdea(card) ? `<span class="row-mark">${icon('nodes')} mapa</span>` : ''}${isCloze(card) ? `<span class="row-mark">${icon('edit')} hueco</span>` : ''}${card.image ? `<span class="row-mark">${icon('eye')} imagen</span>` : ''}${cardLine(card).answer}</small></span>
             <span class="tag card-row-due">${dueLabel(state.progress[card.id], day)}</span>
             <button class="icon-button" data-card-edit="${esc(card.id)}" aria-label="Editar tarjeta" title="Editar">${icon('edit')}</button>
             <button class="icon-button" data-card-delete="${esc(card.id)}" aria-label="Eliminar tarjeta" title="Eliminar">${icon('trash')}</button>
@@ -276,8 +292,9 @@ export function mountFlashcards(container, {
     $('#cards-panel').hidden = tab !== 'cards';
     $('#stats-panel').hidden = tab !== 'stats';
     $('#sky-panel').hidden = tab !== 'sky';
-    // El progreso y el cielo muestran todo tu estudio: ahí el selector de tema no aplica.
-    $('.topic-select').hidden = tab === 'stats' || tab === 'sky';
+    // El progreso y el cielo muestran todo tu estudio: ahí los selectores de tema y sección no aplican.
+    $('#topic-select').parentElement.hidden = tab === 'stats' || tab === 'sky';
+    $('#section-select').parentElement.hidden = tab === 'stats' || tab === 'sky' || !sections().length;
     if (tab !== 'sky') {
       sky?.dispose();
       sky = null;
@@ -305,6 +322,7 @@ export function mountFlashcards(container, {
   // Desde el cielo: elegir un tema y ponerse a repasarlo.
   function studyTopic(name) {
     state.study.topic = name;
+    state.study.section = null;
     void persist();
     tab = lastTab = 'study';
     begin();
@@ -374,12 +392,32 @@ export function mountFlashcards(container, {
   listen($('#import-cards'), 'click', dialogs.importCards);
   listen($('#export-cards'), 'click', () => exportCards(scope(), topic()));
   listen($('#undo-grade'), 'click', undo);
-  listen($('#focus-study'), 'click', () => {
-    document.body.classList.toggle('focus-mode');
-    $('#focus-study').setAttribute('aria-pressed', String(document.body.classList.contains('focus-mode')));
+  // Modo concentración: queda la tarjeta y este botón, que pasa a ser el de salir.
+  function setFocus(open) {
+    const button = $('#focus-study');
+    document.body.classList.toggle('focus-mode', open);
+    button.setAttribute('aria-pressed', String(open));
+    button.setAttribute('aria-label', open ? 'Salir del modo concentración' : 'Modo concentración');
+    button.title = open ? 'Salir · Esc' : 'Modo concentración';
+    button.innerHTML = icon(open ? 'shrink' : 'expand');
+    if (open && tab !== 'study') {
+      tab = lastTab = 'study';
+      render();
+    }
+  }
+  listen($('#focus-study'), 'click', () => setFocus(!document.body.classList.contains('focus-mode')));
+  listen(document, 'keydown', event => {
+    if (event.key === 'Escape' && document.body.classList.contains('focus-mode')) setFocus(false);
   });
   listen($('#topic-select'), 'change', event => {
     state.study.topic = event.target.value || null;
+    state.study.section = null;
+    void persist();
+    begin();
+    render();
+  });
+  listen($('#section-select'), 'change', event => {
+    state.study.section = event.target.value || null;
     void persist();
     begin();
     render();
@@ -396,9 +434,11 @@ export function mountFlashcards(container, {
     const edit = event.target.closest('[data-card-edit]');
     const remove = event.target.closest('[data-card-delete]');
     const topicEdit = event.target.closest('[data-topic-edit]');
+    const topicSections = event.target.closest('[data-topic-sections]');
     if (edit) dialogs.cardForm(state.cards.find(card => card.id === edit.dataset.cardEdit));
     else if (remove) dialogs.deleteCard(remove.dataset.cardDelete);
     else if (topicEdit) dialogs.editTopic(topicEdit.dataset.topicEdit);
+    else if (topicSections) dialogs.topicSections(topicSections.dataset.topicSections);
   });
 
   let start;
@@ -430,6 +470,9 @@ export function mountFlashcards(container, {
       dy = event.clientY - start.y;
     start = null;
     if (Math.abs(dx) > 80 && Math.abs(dy) < 70) grade(dx > 0 ? 'known' : 'review');
+    // Un toque sin arrastrar sobre la tarjeta la revela (no si se estaba seleccionando texto).
+    else if (Math.hypot(dx, dy) < 8 && event.button === 0 && event.target.closest('#active-card') &&
+      !event.target.closest('button,a,[data-zoom-image]') && !String(getSelection()).trim()) reveal();
   });
   listen(stack, 'pointercancel', () => {
     start = null;

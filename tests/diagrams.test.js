@@ -132,3 +132,39 @@ test('Una imagen grande cabe completa al centrarla en una pantalla pequeña', ()
   assert.ok(1000 * view.scale <= 340);
   assert.ok(view.x >= 30 && view.y >= 30);
 });
+
+test('Al acercarse, una idea crece solo hasta donde empieza la que tiene debajo', async () => {
+  const {
+    detailHeights,
+    DETAIL_HEIGHT
+  } = await import('../src/core/diagrams.js');
+  const node = (id, x, y, h = 120) => ({
+    id,
+    x,
+    y,
+    w: 240,
+    h
+  });
+  const heights = detailHeights([node('arriba', 0, 0), node('debajo', 100, 180), node('lejos', 0, 600), node('al-lado',
+    400, 20), node('alta', 800, 0, 300)]);
+  // «debajo» empieza en 180: «arriba» puede llegar hasta 164 (180 menos el aire entre ambas).
+  assert.deepEqual(heights.get('arriba'), {
+    min: 164,
+    max: 164
+  });
+  // Con sitio de sobra crece hasta la altura de detalle y tiene como tope la siguiente idea.
+  assert.deepEqual(heights.get('debajo'), {
+    min: DETAIL_HEIGHT,
+    max: 404
+  });
+  // Sin nada debajo no tiene tope; una idea a un lado no cuenta.
+  assert.deepEqual(heights.get('lejos'), {
+    min: DETAIL_HEIGHT,
+    max: null
+  });
+  assert.equal(heights.get('al-lado').max, null);
+  // Una idea más alta que el detalle no encoge.
+  assert.equal(heights.get('alta').min, 300);
+  // Dos ideas que ya se pisaban en el mapa no encogen por debajo de su tamaño.
+  assert.equal(detailHeights([node('a', 0, 0), node('b', 0, 50)]).get('a').max, 120);
+});

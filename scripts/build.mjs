@@ -14,7 +14,9 @@ import {
   versionOf,
   stampImports,
   stampStyles,
-  stampHtml
+  stampHtml,
+  precacheList,
+  serviceWorkerSource
 } from './versioning.mjs';
 
 const root =path.resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -27,16 +29,24 @@ await rm(output, {
 await mkdir(output, {
   recursive: true
 });
-for (const item of ['index.html', 'src', 'assets']) await cp(path.join(root, item), path.join(output, item), {
+for (const item of ['index.html', 'manifest.webmanifest', 'src', 'assets']) await cp(path.join(root, item), path.join(output, item), {
   recursive: true
 });
 await writeFile(path.join(output, '.nojekyll'), '');
 
 // Lo que se publica lleva la versión en su dirección, para que tras publicar el navegador
 // pida los archivos nuevos en lugar de reutilizar los que tenía guardados.
+// La plantilla del service worker cuenta para la versión: si cambia, cambia la versión.
+const swTemplate = await readFile(path.join(root, 'scripts/sw-template.js'), 'utf8');
 const published = [{
   name: 'index.html',
   content: await readFile(path.join(root, 'index.html'))
+}, {
+  name: 'manifest.webmanifest',
+  content: await readFile(path.join(root, 'manifest.webmanifest'))
+}, {
+  name: 'sw.js',
+  content: Buffer.from(swTemplate)
 }];
 for (const folder of ['src', 'assets']) {
   for (const entry of await readdir(path.join(root, folder), {
@@ -60,6 +70,9 @@ for (const file of published) {
   if (stamped !== null) await writeFile(path.join(output, file.name), stamped, 'utf8');
 }
 await writeFile(path.join(output, 'version.json'), `${JSON.stringify({ version })}\n`, 'utf8');
+// Sin conexión: el service worker guarda exactamente los archivos de esta versión.
+await writeFile(path.join(output, 'sw.js'), serviceWorkerSource(swTemplate, version, precacheList(published.map(file => file
+  .name), version)), 'utf8');
 
 const imports = {};
 const files = (await readdir(path.join(root, 'src'), {
@@ -89,7 +102,10 @@ if (css.includes('url("../')) throw new Error('Queda una ruta relativa sin incru
 sheets.forEach((sheet, index) => {
   html = html.replace(sheet[0], () => index === 0 ? `<style>${css}</style>\n  ` : '');
 });
+// La edición portátil se abre como archivo: ni se instala ni usa manifiesto.
 html = html
+  .replace(/\s*<link rel="manifest"[^>]*>/, '')
+  .replace(/\s*<link rel="apple-touch-icon"[^>]*>/, '')
   .replace('href="./assets/mark.svg"', `href="data:image/svg+xml;base64,${mark.toString('base64')}"`)
   .replace('<script type="module" src="./src/app.js"></script>', () =>
     `<script type="importmap">${JSON.stringify({ imports })}</script><script type="module">import 'onhands/src/app.js';</script>`

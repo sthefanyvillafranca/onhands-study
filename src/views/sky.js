@@ -10,6 +10,9 @@ import {
   neighborsOf,
   starInDirection
 } from '../core/constellation.js';
+import {
+  createTouches
+} from '../core/pinch.js';
 
 const ARROWS = {
   ArrowLeft: 'left',
@@ -414,9 +417,19 @@ export function mountSky(host, {
       focus: false
     });
   });
+  // Con dos dedos (en el móvil) se acerca, se aleja y se mueve el cielo.
+  const touches = createTouches();
   listen(svg, 'pointerdown', event => {
     if (event.button !== 0) return;
     cancelAnimationFrame(animation);
+    if (touches.down(event) >= 2) {
+      // El segundo dedo convierte el gesto en pellizco: lo que empezó el primero no elige estrella.
+      dragging = {
+        moved: true
+      };
+      sky.classList.remove('is-dragging');
+      return;
+    }
     dragging = {
       x: event.clientX,
       y: event.clientY,
@@ -424,7 +437,16 @@ export function mountSky(host, {
     };
   });
   listen(svg, 'pointermove', event => {
-    if (!dragging) return;
+    const pinch = touches.move(event);
+    if (pinch) {
+      const box = sky.getBoundingClientRect();
+      view.x += pinch.dx;
+      view.y += pinch.dy;
+      zoom(pinch.factor, pinch.cx - box.left, pinch.cy - box.top);
+      drawDust();
+      return;
+    }
+    if (!dragging || touches.count >= 2 || dragging.x === undefined) return;
     const dx = event.clientX - dragging.x,
       dy = event.clientY - dragging.y;
     if (!dragging.moved && Math.hypot(dx, dy) < 4) return;
@@ -437,7 +459,8 @@ export function mountSky(host, {
     sky.classList.add('is-dragging');
     apply();
   });
-  const release = () => {
+  const release = event => {
+    touches.up(event);
     sky.classList.remove('is-dragging');
     // El clic que sigue a un arrastre no debe elegir estrella.
     setTimeout(() => {

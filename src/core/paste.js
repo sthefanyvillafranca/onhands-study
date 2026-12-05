@@ -7,13 +7,16 @@ import {
 
 export const LIMITS = {
   topic: 80,
+  section: 80,
   question: 1000,
   answer: 4000,
   text: 200000
 };
 
 // Un tema para las tarjetas que siguen: «# Bases de datos» o «Tema: Bases de datos».
-const HEADING = /^(?:#{1,6}\s+|tema\s*:\s*)(.+)$/i;
+const HEADING = /^(?:#\s+|tema\s*:\s*)(.+)$/i;
+// Una sección dentro del tema: «## Claves» o «Sección: Claves». Un tema nuevo la cierra.
+const SECTION = /^(?:#{2,6}\s+|secci[oó]n\s*:\s*)(.+)$/i;
 // Pregunta y respuesta con etiqueta: «P: …» y «R: …» (también Q:/A:, Pregunta:/Respuesta:).
 const QUESTION_LABEL = /^(?:p|q|pregunta|question)\s*:\s*/i;
 const ANSWER_LABEL = /^(?:r|a|respuesta|answer)\s*:\s*/i;
@@ -36,7 +39,8 @@ export function cardsFromText(text, {
 } = {}) {
   const cards = [];
   const problems = [];
-  let current = clip(topic, LIMITS.topic);
+  let current = clip(topic, LIMITS.topic),
+    section = '';
   const lines = String(text ?? '').slice(0, LIMITS.text).replace(/\r\n?/g, '\n').split('\n');
 
   const add = (line, fields) => {
@@ -46,6 +50,8 @@ export function cardsFromText(text, {
       question: fields.question.trim(),
       answer: fields.answer.trim()
     };
+    // La sección es del tema escrito arriba: una fila que trae su propio tema no la hereda.
+    if (section && card.topic === current) card.section = section;
     if (!card.question) return problems.push({
       line,
       reason: 'Falta la pregunta.'
@@ -75,9 +81,14 @@ export function cardsFromText(text, {
   lines.forEach((raw, index) => {
     const line = raw.trimEnd();
     const heading = line.trim().match(HEADING);
+    const part = line.trim().match(SECTION);
     if (heading) {
       flush();
       current = clip(heading[1], LIMITS.topic);
+      section = '';
+    } else if (part) {
+      flush();
+      section = clip(part[1], LIMITS.section);
     } else if (!line.trim()) flush();
     else block.push({
       line: index + 1,

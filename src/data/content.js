@@ -255,7 +255,8 @@ export const IMAGE_SIDES = ['question', 'answer'];
 
 // Una tarjeta es de pregunta y respuesta o, con type 'cloze', de rellenar el hueco: su pregunta
 // lleva al menos un {{hueco}} y la respuesta es una nota opcional. Si nació de una idea de un
-// mapa, link guarda de cuál ({diagram, node}).
+// mapa, link guarda de cuál ({diagram, node}). section, opcional, es la parte del tema a la que
+// pertenece, para repasarla por separado.
 export function validateCards(value, {
   min = 1
 } = {}) {
@@ -266,7 +267,7 @@ export function validateCards(value, {
     if (item.type !== undefined && item.type !== 'cloze') return false;
     const answer = item.type === 'cloze' ? optional(item, 'answer', 4000) && hasGap(item.question) : text(item, 'answer',
       4000);
-    return answer && optional(item, 'code', 4000) && (item.image === undefined || validImageData(item.image,
+    return answer && optional(item, 'code', 4000) && optional(item, 'section', 120) && (item.image === undefined || validImageData(item.image,
       MAX_CARD_IMAGE_BYTES)) && (item.imageOn === undefined || IMAGE_SIDES.includes(item.imageOn)) && (item.link ===
       undefined || validLink(item.link));
   };
@@ -284,11 +285,15 @@ export function normalizeCard({
   type,
   image,
   imageOn,
-  link
+  link,
+  section
 }) {
   return {
     id,
     topic,
+    ...(section?.trim() ? {
+      section: section.trim()
+    } : {}),
     question,
     answer: answer ?? '',
     ...(type === 'cloze' ? {

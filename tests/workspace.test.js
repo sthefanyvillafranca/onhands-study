@@ -90,7 +90,8 @@ test('Un espacio guardado con el formato de rondas se abre con el calendario vac
   const migrated = normalizeWorkspace(legacy);
   assert.deepEqual(migrated.progress, {});
   assert.deepEqual(migrated.study, {
-    topic: null
+    topic: null,
+    section: null
   });
   assert.equal('session' in migrated, false);
   assert.deepEqual(parseBackup({

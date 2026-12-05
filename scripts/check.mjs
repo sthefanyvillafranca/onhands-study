@@ -41,4 +41,8 @@ const present = (await readdir(path.join(root, 'src/styles'))).filter(name => na
 for (const name of linked) await access(path.join(root, 'src/styles', name));
 const orphan = present.filter(name => !linked.includes(name));
 if (!linked.length || orphan.length) throw new Error(`Stylesheets not linked from index.html: ${orphan.join(', ') || 'none found'}`);
-console.log(`${count} archivos JavaScript e importaciones verificados. ${linked.length} hojas de estilo enlazadas.`);
+// La app instalable: el manifiesto enlazado se lee y cada icono que nombra existe.
+if (!html.includes('<link rel="manifest" href="./manifest.webmanifest">')) throw new Error('Missing web app manifest link.');
+const manifest = JSON.parse(await readFile(path.join(root, 'manifest.webmanifest'), 'utf8'));
+for (const icon of manifest.icons ?? []) await access(path.join(root, icon.src));
+console.log(`${count} archivos JavaScript e importaciones verificados. ${linked.length} hojas de estilo enlazadas. Manifiesto con ${manifest.icons.length} iconos.`);

@@ -299,6 +299,34 @@ kbd {
   font-size: 16px;
 }
 
+/* En las herramientas (mapas, tarjetas, cielos) el titular cabe en una línea y deja la pantalla
+   al trabajo: el título, su frase al lado y las acciones. */
+.page-heading.compact {
+  padding: 0 0 16px;
+}
+
+.page-heading.compact>div:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 16px;
+  min-width: 0;
+}
+
+.page-heading.compact .eyebrow {
+  display: none;
+}
+
+.page-heading.compact h1 {
+  font-size: 26px;
+  margin: 0;
+}
+
+.page-heading.compact p:not(.eyebrow) {
+  font-size: 14px;
+  color: var(--muted);
+}
+
 .heading-actions {
   display: flex;
   align-items: center;
@@ -443,6 +471,15 @@ html[data-atmosphere=dawn] select optgroup {
 
   .page-heading .eyebrow {
     font-size: 12px;
+  }
+
+  /* En el móvil el titular compacto se queda en el título: cada línea cuenta. */
+  .page-heading.compact {
+    padding-bottom: 14px;
+  }
+
+  .page-heading.compact p:not(.eyebrow) {
+    display: none;
   }
 
   .heading-actions .button {

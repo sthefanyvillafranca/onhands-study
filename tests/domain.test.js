@@ -85,3 +85,124 @@ test('La importación exige tarjetas completas e identificadores únicos', () =>
     min: 0
   }), true);
 });
+
+// Una mano de 21 puntos. Abierta: las puntas quedan lejos de la muñeca; cerrada, más cerca que
+// los nudillos. El pulgar va apartado para que no se lea como pinch.
+function hand(x, open = true) {
+  const points = Array.from({
+    length: 21
+  }, () => ({
+    x,
+    y: .6,
+    z: 0
+  }));
+  points[0] = {
+    x,
+    y: .9,
+    z: 0
+  };
+  points[4] = {
+    x: x - .25,
+    y: .7,
+    z: 0
+  };
+  for (const [tip, pip] of [
+      [8, 6],
+      [12, 10],
+      [16, 14],
+      [20, 18]
+    ]) {
+    points[pip] = {
+      x,
+      y: .6,
+      z: 0
+    };
+    points[tip] = {
+      x,
+      y: open ? .3 : .75,
+      z: 0
+    };
+  }
+  return points;
+}
+
+function watch(events = ['palm', 'fist', 'swipe']) {
+  const bus = createBus();
+  const seen = [];
+  let last = null;
+  events.forEach(name => bus.on(name, () => seen.push(name)));
+  bus.on('hands', detail => {
+    last = detail;
+  });
+  const rules = new GestureRules(bus, () => ({
+    width: 1000,
+    height: 800
+  }));
+  // Sostiene una postura quieta durante un rato, a 25 fotogramas por segundo.
+  const hold = (from, ms, points) => {
+    for (let time = from; time <= from + ms; time += 40) rules.process(points, [], time);
+    return from + ms;
+  };
+  return {
+    rules,
+    seen,
+    hold,
+    last: () => last
+  };
+}
+
+test('La palma sostenida revela una vez y avisa de cuánto falta', () => {
+  const {
+    rules,
+    seen,
+    hold,
+    last
+  } = watch();
+  rules.process([hand(.5)], [], 0);
+  rules.process([hand(.5)], [], 250);
+  assert.equal(last().hold.name, 'palm');
+  assert.equal(last().hold.progress, .5);
+  hold(290, 600, [hand(.5)]);
+  assert.deepEqual(seen, ['palm']);
+  assert.equal(last().hold, null);
+});
+
+test('Tras deslizar, la palma abierta no revela la siguiente tarjeta hasta que la mano cambia', () => {
+  const {
+    rules,
+    seen,
+    hold,
+    last
+  } = watch();
+  // La mirada del espejo: moverse hacia x menores en la imagen es deslizar a la derecha.
+  rules.process([hand(.7)], [], 0);
+  rules.process([hand(.55)], [], 100);
+  rules.process([hand(.4)], [], 200);
+  assert.deepEqual(seen, ['swipe']);
+  // La mano se queda abierta y quieta dos segundos: no pasa nada.
+  let time = hold(240, 2000, [hand(.4)]);
+  assert.deepEqual(seen, ['swipe']);
+  assert.equal(last().label, 'Baja o cierra la mano para seguir');
+  // Un solo fotograma sin palma no la suelta.
+  rules.process([hand(.4, false)], [], time + 40);
+  time = hold(time + 80, 1000, [hand(.4)]);
+  assert.deepEqual(seen, ['swipe']);
+  // Cerrarla un momento (menos de lo que cuenta como puño) y volver a abrirla sí.
+  time = hold(time + 40, 280, [hand(.4, false)]);
+  hold(time + 40, 700, [hand(.4)]);
+  assert.deepEqual(seen, ['swipe', 'palm']);
+});
+
+test('Sacar la mano de cuadro también deja lista la palma', () => {
+  const {
+    rules,
+    seen,
+    hold
+  } = watch();
+  rules.process([hand(.7)], [], 0);
+  rules.process([hand(.55)], [], 100);
+  rules.process([hand(.4)], [], 200);
+  rules.process([], [], 900);
+  hold(1500, 700, [hand(.5)]);
+  assert.deepEqual(seen, ['swipe', 'palm']);
+});

@@ -4,6 +4,8 @@
 const DAY_MS = 86400000;
 
 export const NEW_PER_DAY = 10;
+// Lo que se puede elegir en «Hazlo tuyo» como tarjetas nuevas al día.
+export const NEW_PER_DAY_OPTIONS = [5, 10, 15, 20, 30];
 export const MAX_INTERVAL = 365;
 export const LEARNED_FROM = 21;
 export const EASE = {
@@ -96,16 +98,48 @@ export function topicsOf(cards) {
   }));
 }
 
-const inTopic = (cards, topic) => topic === null ? cards : cards.filter(card => card.topic === topic);
+// Un tema entero o, con section, solo esa parte suya.
+// Pone la sección de las tarjetas elegidas o, con un texto vacío, se la quita. Las demás no cambian.
+export function assignSection(cards, ids, section) {
+  const name = String(section ?? '').trim().slice(0, 80);
+  return cards.map(card => {
+    if (!ids.has(card.id)) return card;
+    const {
+      section: previous,
+      ...rest
+    } = card;
+    return name ? {
+      ...rest,
+      section: name
+    } : rest;
+  });
+}
+
+const inTopic = (cards, topic, section = null) => {
+  const scope = topic === null ? cards : cards.filter(card => card.topic === topic);
+  return section === null ? scope : scope.filter(card => card.section === section);
+};
+
+// Las secciones de un tema, en el orden en que aparecen sus tarjetas.
+export function sectionsOf(cards, topic) {
+  const sections = new Map();
+  for (const card of cards)
+    if (card.topic === topic && card.section) sections.set(card.section, (sections.get(card.section) ?? 0) + 1);
+  return [...sections].map(([name, count]) => ({
+    name,
+    count
+  }));
+}
 
 // Qué toca hoy: primero lo pendiente (lo más atrasado delante) y después tarjetas nuevas,
 // hasta el cupo diario. El cupo se comparte entre todos los temas.
 export function planDay(cards, progress, day, {
   topic = null,
+  section = null,
   newLimit = NEW_PER_DAY,
   extraNew = 0
 } = {}) {
-  const scope = inTopic(cards, topic);
+  const scope = inTopic(cards, topic, section);
   const due = scope.filter(card => progress[card.id] && progress[card.id].due <= day)
     .sort((a, b) => progress[a.id].due.localeCompare(progress[b.id].due));
   const unseen = scope.filter(card => !progress[card.id]);
@@ -120,10 +154,12 @@ export function planDay(cards, progress, day, {
   };
 }
 
-export function summarize(cards, progress, day, topic = null) {
-  const scope = inTopic(cards, topic);
+export function summarize(cards, progress, day, topic = null, section = null, newLimit = NEW_PER_DAY) {
+  const scope = inTopic(cards, topic, section);
   const plan = planDay(cards, progress, day, {
-    topic
+    topic,
+    section,
+    newLimit
   });
   const entries = scope.map(card => progress[card.id]).filter(Boolean);
   const later = entries.map(entry => entry.due).filter(due => due > day).sort();

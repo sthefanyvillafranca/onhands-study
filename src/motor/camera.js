@@ -63,6 +63,11 @@ export class Camera {
   }
   async start() {
     if (['active', 'loading'].includes(this.status)) return;
+    // El reconocimiento de manos se descarga de internet: sin conexión, se dice antes de pedir la cámara.
+    if (navigator.onLine === false) {
+      this.setStatus('error', 'Sin conexión, la cámara no puede cargar el reconocimiento de manos. Todo lo demás funciona con ratón, teclado o el dedo.');
+      return;
+    }
     const generation = ++this.generation;
     this.setStatus('loading', 'Preparando cámara…');
     try {

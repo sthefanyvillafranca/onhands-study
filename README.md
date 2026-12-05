@@ -20,9 +20,10 @@ La interfaz utiliza cristal esmerilado, un ambiente de atardecer y movimiento su
 | Diagramas | Mover, ampliar y explorar mapas con detalle progresivo; pantalla grande con la tecla `F`. |
 | Editor de mapas | Crear mapas propios: añadir ideas, arrastrarlas, conectarlas con flechas y texto, y escribir su explicación. Deshacer y rehacer con Ctrl+Z y Ctrl+Mayús+Z. Se guarda solo. |
 | Contenido propio | Importar PNG, JPG, WebP o mapas JSON; crear, editar, eliminar e importar flashcards, organizadas por temas. |
-| Repaso | Repetición espaciada: cada día aparecen los repasos pendientes y hasta 10 tarjetas nuevas. |
+| Repaso | Repetición espaciada: cada día aparecen los repasos pendientes y hasta 10 tarjetas nuevas (el cupo se cambia en **Hazlo tuyo**). |
 | Hope | Metas de estudio y de proyectos escritas como postales: destino, fecha, unas líneas para tu yo futuro y paradas del camino. Al cumplirlas quedan selladas. También se ven como una constelación que se recorre con gestos. |
-| Tu copia | Descargar y restaurar materiales, progreso, postales y preferencias. |
+| Mesas | En la portada, una mesa por materia: le pones nombre y eliges qué temas de tarjetas, mapas y postales reúne. Cada fila lleva a su sitio. Quitar una mesa no borra lo que reunía. |
+| Tu copia | Descargar y restaurar materiales, progreso, postales, mesas y preferencias. |
 | Gestos opcionales | Mover con un pinch, ampliar con dos manos y revelar con la palma. |
 
 El ratón y el teclado permiten usar las herramientas sin activar la cámara. Las imágenes se pueden mover y ampliar; los nodos interactivos pertenecen a los mapas JSON.
@@ -31,9 +32,10 @@ El ratón y el teclado permiten usar las herramientas sin activar la cámara. La
 
 - Al acertar una tarjeta, se aleja: un día, tres días y luego un intervalo cada vez mayor (hasta un año).
 - Al fallarla, sigue pendiente ese mismo día. Si ya estaba aprendida, sus siguientes intervalos se acortan.
-- Cada día entran como máximo 10 tarjetas nuevas entre todos los temas; puedes pedir más al terminar.
+- Cada día entran como máximo 10 tarjetas nuevas entre todos los temas (5, 15, 20 o 30 si lo cambias en **Hazlo tuyo**); puedes pedir más al terminar.
 - **Deshacer** (tecla `Z`) recupera la última respuesta si te equivocaste al marcarla.
 - La **práctica libre** recorre un tema entero sin mover el calendario, útil antes de un examen.
+- Un tema puede dividirse en **secciones**: cada tarjeta lleva la suya (opcional). Con un tema elegido aparece un segundo selector para repasar solo una sección, y en una mesa cada sección tiene su propia fila. En **Mis tarjetas**, **Secciones** reparte un tema: marcas varias tarjetas y les pones (o les quitas) la sección de una vez.
 - Importar tarjetas las añade a tu colección; no sustituye las que tienes ni su calendario.
 - La pestaña **Progreso** muestra la racha, las respuestas de las dos últimas semanas, el acierto de los últimos 30 días, los repasos ya programados y un resumen por tema. Cuenta el repaso real, no la práctica libre, y empieza a registrar desde esta versión.
 
@@ -55,6 +57,7 @@ Por ahora el modelo explica y predice; el calendario de repaso sigue con sus reg
 - **Una por línea:** pregunta y respuesta separadas con `|`, `::` o un tabulador. Con tres columnas de una hoja de cálculo, la primera es el tema. Una línea sin separador sigue la respuesta anterior.
 - **En bloques:** la pregunta en una línea y la respuesta debajo, en las líneas que quieras, con una línea en blanco entre tarjetas. También con `P:` y `R:`, incluso en negrita (`**P:**`).
 - **Temas:** `# Bases de datos` o `Tema: Bases de datos` cambia el tema de las que siguen; las demás usan el tema escrito arriba.
+- **Secciones:** `## Claves` o `Sección: Claves` abre una sección dentro del tema; un tema nuevo la cierra.
 - **Huecos y fórmulas:** una línea con `{{…}}` es una tarjeta de rellenar el hueco; las fórmulas van entre `$…$`.
 - Las viñetas (`-`, `*`, `1.`) se ignoran. La lectura del texto está en `src/core/paste.js`.
 
@@ -105,12 +108,12 @@ Las dos vistas comparten el motor del cielo (`src/views/sky.js`: cámara, polvo 
 
 ### Importar un temario
 
-Además de una lista de tarjetas (`topic`, `question`, `answer`, `code`; también se aceptan las claves cortas `tema`, `p`, `r`, `c`), **Importar** admite un temario completo: un JSON con `modulos[]`, cada uno con `lecciones[]` (que traen `flashcards` y `ejercicios`), un `diagrama` opcional y un `glosario` general. De él salen:
+Además de una lista de tarjetas (`topic`, `question`, `answer`, `code` y, opcional, `section`; también se aceptan las claves cortas `tema`, `p`, `r`, `c`, `seccion`), **Importar** admite un temario completo: un JSON con `modulos[]`, cada uno con `lecciones[]` (que traen `flashcards` y `ejercicios`), un `diagrama` opcional y un `glosario` general. De él salen:
 
-- una tarjeta por flashcard, por ejercicio de tipo `predice` o `explica` y por término del glosario, agrupadas por módulo;
+- una tarjeta por flashcard, por ejercicio de tipo `predice` o `explica` y por término del glosario, agrupadas por módulo, con su lección como sección;
 - un mapa por módulo, con sus ideas ya colocadas y sus conexiones con flecha y texto.
 
-Volver a importar el mismo temario solo añade lo que falte. El contenido se queda en tu navegador: no forma parte de este repositorio.
+Volver a importar el mismo temario solo añade lo que falte, y pone su sección a las tarjetas que se importaron antes de existir las secciones. El contenido se queda en tu navegador: no forma parte de este repositorio.
 
 Las reglas están en `src/core/study.js` y sus pruebas en `tests/study.test.js`.
 
@@ -125,7 +128,20 @@ El espacio se guarda en **IndexedDB, dentro del navegador**. La aplicación no t
 - La interfaz avisa si un guardado falla. Una pestaña desactualizada no sobrescribe los cambios guardados desde otra pestaña.
 - Restaurar sustituye el espacio actual después de validar la copia y confirmar la operación.
 
-Se admiten hasta 500 tarjetas, 20 diagramas personales y 60 postales. Cada imagen admite hasta 2 MB; los mapas JSON, hasta 3 MB. El espacio disponible depende del navegador.
+Se admiten hasta 500 tarjetas, 20 diagramas personales, 60 postales y 12 mesas. Cada imagen admite hasta 2 MB; los mapas JSON, hasta 3 MB. El espacio disponible depende del navegador.
+
+## En el móvil y sin conexión
+
+Onhands se puede **instalar como una app**, en el móvil o en el ordenador, desde la web publicada:
+
+- En Chrome o Edge (Android, Windows, macOS): **Hazlo tuyo → Llévalo contigo → Instalar Onhands**, o el botón de instalar del propio navegador.
+- En iPhone o iPad: en Safari, **Compartir → Añadir a pantalla de inicio**.
+
+Una vez abierta, **funciona sin conexión**: un service worker guarda en el dispositivo la página y todos sus archivos de esa versión, y tus datos ya viven en él. Sin red aparece un aviso discreto; lo único que no funciona es la cámara, que descarga el reconocimiento de manos. Al publicar una versión nueva, la app la recibe la próxima vez que se abra con conexión.
+
+En los diagramas y en los cielos, **dos dedos** acercan, alejan y mueven la vista; con uno se arrastra, como con el ratón.
+
+Los datos de cada dispositivo son suyos: lo que estudies en el móvil no aparece en el ordenador. Para pasarlos, usa **Tu copia**.
 
 ## Cámara
 
@@ -159,8 +175,8 @@ La compilación genera `dist/` para alojamiento estático y `Onhands.html` como 
 - `src/data/`: contenido de ejemplo.
 - `src/styles/`: un archivo por zona (`tokens`, `base`, `atmosphere`, `shell`, `home`, `diagrams`, `flashcards`, `pages`, `sky`, `dialogs`). Se enlazan en ese orden desde `index.html`; dentro de cada uno van primero las reglas generales y al final las adaptaciones por anchura.
 - Ambientes: las reglas no escriben colores de un ambiente concreto. Usan variables (`var(--glass-background)`, por ejemplo) y `tokens.css` decide su valor en cada ambiente y en modo contraste. Para retocar o añadir un ambiente basta con ese archivo.
-- `scripts/`: servidor local, comprobaciones y compilación.
-- `tests/`: reglas de estudio y repetición espaciada, estadísticas, el modelo de tu memoria, pegar tarjetas, importación de temarios, edición de mapas, postales, copias, migración y conflictos de guardado.
+- `scripts/`: servidor local, comprobaciones, compilación, plantilla del service worker e iconos.
+- `tests/`: reglas de estudio y repetición espaciada, estadísticas, el modelo de tu memoria, pegar tarjetas, móvil y sin conexión, importación de temarios, edición de mapas, postales, copias, migración y conflictos de guardado.
 
 Las vistas reciben sus dependencias y escuchan acciones mediante un bus. La persistencia guarda una instantánea validada en una transacción. Los archivos importados tienen límites y su contenido textual se representa escapado.
 
@@ -169,5 +185,7 @@ Las vistas reciben sus dependencias y escuchan acciones mediante un bus. La pers
 GitHub Actions comprueba el código, ejecuta las pruebas y compila antes de publicar `dist/` en GitHub Pages. Las propuestas de cambios ejecutan las comprobaciones sin desplegar. Las acciones están fijadas a revisiones concretas y el permiso de publicación se limita al trabajo de despliegue.
 
 Cada compilación calcula una versión a partir de su contenido y la añade a la dirección de todos los archivos publicados (`?v=…`), de modo que al publicar el navegador pide los nuevos en lugar de reutilizar los guardados. La web abierta comprueba `version.json` al volver a la pestaña y, si hay una versión más reciente, muestra un aviso para actualizar.
+
+La compilación también escribe `sw.js`, el service worker de esa versión, a partir de `scripts/sw-template.js`: guarda exactamente los archivos que pide la página (con su `?v=…`), abre la página guardada si no hay red (o si tarda más de 4 segundos) y borra lo de versiones anteriores. `version.json` y lo que viene de fuera (la cámara) van siempre por la red. Los iconos de `manifest.webmanifest` se dibujan desde `assets/icon.svg` con `node scripts/icons.mjs`, que necesita Chrome o Edge.
 
 En **Settings → Pages**, la fuente debe ser **GitHub Actions**. Los archivos de entorno, las copias personales y los resultados de compilación quedan fuera del control de versiones.

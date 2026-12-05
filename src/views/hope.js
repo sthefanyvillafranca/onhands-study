@@ -144,6 +144,8 @@ export function mountHope(main, {
     main.querySelectorAll('[data-view]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset
       .view === view)));
     const inSky = view === 'sky';
+    // En la constelación el titular se recoge para que el cielo quepa en la ventana.
+    main.querySelector('.page-heading').classList.toggle('compact', inSky);
     list.hidden = inSky;
     main.querySelector('#goal-tabs').hidden = inSky;
     skyHost.hidden = !inSky;
@@ -294,6 +296,7 @@ export function mountHope(main, {
     const study = event.target.closest('[data-study-topic]');
     if (study) {
       state.study.topic = study.dataset.studyTopic;
+      state.study.section = null;
       void persist();
       if (dialog?.open) dialog.close();
       location.hash = '#/flashcards?tab=study';

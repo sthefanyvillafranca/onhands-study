@@ -4,6 +4,24 @@
    controles flotan sobre él y las ideas cerca del borde se desvanecen en lugar de cortarse. */
 .diagram-shell {
   position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* El lienzo ocupa el alto que queda en la ventana: todo el mapa se ve sin mover la página, y la
+   rueda, que aquí acerca y aleja, no deja nada fuera de alcance. */
+body[data-route="diagrams"] .workspace main {
+  display: flex;
+  flex-direction: column;
+}
+
+.diagram-stage {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .diagram-toolbar {
@@ -49,7 +67,8 @@
 
 .diagram-viewport {
   --canvas-fade: transparent 0, #0000003d 12px, #000000a6 28px, #000000eb 44px, #000 56px;
-  height: clamp(440px, 62vh, 720px);
+  flex: 1 1 auto;
+  min-height: 380px;
   overflow: hidden;
   position: relative;
   cursor: grab;
@@ -172,8 +191,22 @@
   display: block;
 }
 
+/* Con detalle, cada idea crece para enseñar su explicación, pero solo hasta donde empieza la que
+   tiene debajo (--detail-max): un mapa con ideas juntas no se amontona. Si no cabe todo, se
+   desvanece por abajo; la idea elegida se abre entera, por encima de sus vecinas. */
 .show-detail .graph-node {
-  min-height: 215px !important;
+  min-height: var(--detail-min, 215px) !important;
+  max-height: var(--detail-max, none);
+}
+
+.show-detail .graph-node.selected {
+  max-height: none;
+  z-index: 2;
+}
+
+.show-detail .graph-node.clipped:not(.selected) {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 30px), transparent);
 }
 
 .graph-node:hover,
@@ -234,12 +267,28 @@
   color: var(--ink);
 }
 
+/* La explicación de la idea elegida flota sobre el lienzo, en una esquina: se lee sin dejar el
+   mapa. Mientras no hay idea elegida se recoge. */
 .diagram-note {
-  margin-top: 20px;
+  position: absolute;
+  right: 14px;
+  bottom: 52px;
+  z-index: 5;
+  width: min(400px, calc(100% - 28px));
+  max-height: 45%;
+  overflow: auto;
   display: flex;
   gap: 17px;
   align-items: flex-start;
-  padding: 5px;
+  padding: 16px 18px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--panel-strong);
+  box-shadow: inset 0 1px 0 #ffffff33, 0 18px 40px -16px #12081ccc;
+}
+
+.diagram-note.idle {
+  display: none;
 }
 
 .diagram-note h3 {
@@ -249,7 +298,7 @@
 
 .diagram-note p {
   max-width: 780px;
-  font-size: 16px;
+  font-size: 14px;
 }
 
 .note-icon {
@@ -325,25 +374,17 @@
   min-height: 0;
 }
 
-/* La explicación del nodo flota sobre el mapa en lugar de quedar debajo. */
+/* En pantalla grande la explicación se ancla a la ventana y se ve también sin idea elegida. */
 .diagram-expanded .diagram-note {
   position: fixed;
   right: 30px;
   bottom: 72px;
-  z-index: 5;
   width: min(400px, calc(100% - 60px));
   max-height: 45dvh;
-  overflow: auto;
-  margin: 0;
-  padding: 16px 18px;
-  border: 1px solid var(--edge);
-  border-radius: 16px;
-  background: var(--panel-strong);
-  box-shadow: inset 0 1px 0 #ffffff33, 0 18px 40px -16px #12081ccc;
 }
 
-.diagram-expanded .diagram-note p {
-  font-size: 14px;
+.diagram-expanded .diagram-note.idle {
+  display: flex;
 }
 
 /* Editor de mapas: barra de edición sobre el lienzo y panel de la idea elegida. */
@@ -382,18 +423,20 @@
   box-shadow: 0 0 0 3px var(--glint), 0 10px 30px #12333740;
 }
 
+/* El panel de edición flota arriba, a un lado, y se desplaza por dentro si no cabe. */
 .diagram-note.inspector {
   display: block;
+  top: 58px;
+  bottom: auto;
+  width: min(360px, calc(100% - 28px));
+  max-height: calc(100% - 110px);
   padding: 16px 20px 18px;
-  border: 1px solid var(--edge);
   border-radius: 17px;
-  background: linear-gradient(135deg, #ffffff17, #ffffff08);
-  box-shadow: inset 0 1px 0 #ffffff33;
 }
 
 .inspector-form {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 2px 20px;
 }
 
@@ -554,15 +597,10 @@
 }
 
 .diagram-expanded .diagram-note.inspector {
-  background: var(--panel-strong);
   top: 76px;
   bottom: auto;
   width: min(360px, calc(100% - 60px));
   max-height: calc(100dvh - 150px);
-}
-
-.diagram-expanded .inspector-form {
-  grid-template-columns: 1fr;
 }
 
 .node-cards {
@@ -624,7 +662,7 @@
   }
 
   .diagram-viewport {
-    height: 440px;
+    flex-basis: 440px;
   }
 
   /* En el móvil no cabe la pista junto al zoom; los gestos se explican en la guía. */
@@ -654,6 +692,30 @@
     gap: 12px;
   }
 
+  /* En el móvil la explicación va debajo del lienzo: encima lo taparía entero. */
+  body:not(.diagram-expanded) .diagram-note {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin-top: 20px;
+    overflow: visible;
+  }
+
+  body:not(.diagram-expanded) .diagram-note:not(.inspector) {
+    padding: 5px;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  body:not(.diagram-expanded) .diagram-note.idle {
+    display: flex;
+  }
+
+  body:not(.diagram-expanded) .diagram-note p {
+    font-size: 16px;
+  }
+
   .diagram-note h3 {
     font-size: 14px;
   }
@@ -666,10 +728,6 @@
     min-width: 32px;
     width: 32px;
     padding: 6px;
-  }
-
-  .inspector-form {
-    grid-template-columns: 1fr;
   }
 
   .diagram-expanded .diagram-note.inspector {

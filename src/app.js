@@ -52,6 +52,11 @@ import {
   latestVersion,
   createUpdateWatcher
 } from './core/update.js';
+import {
+  watchInstall
+} from './views/install.js';
+
+watchInstall();
 
 const bus = createBus();
 const routes = {
@@ -119,7 +124,17 @@ async function writeSnapshot(next) {
   }
 }
 
+// La primera vez que guardas algo se pide al navegador que no borre este espacio por su cuenta
+// cuando le falte sitio. Si no lo concede, todo sigue igual.
+let durableAsked = false;
+
 function persist() {
+  if (!durableAsked) {
+    durableAsked = true;
+    try {
+      navigator.storage?.persist?.()?.catch(() => {});
+    } catch {}
+  }
   return writeSnapshot(state);
 }
 
@@ -190,7 +205,8 @@ function render() {
     state,
     navigate,
     persist,
-    help: dialogs.help
+    help: dialogs.help,
+    tableForm: dialogs.tableForm
   });
   else if (route === 'hope') dispose = mountHope(main, {
     state,
@@ -243,6 +259,8 @@ bus.on('camera', ({
   document.querySelector('#input-mode').innerHTML =
     `${icon(active ? 'hand' : 'key')} ${active ? 'Gestos conectados' : 'Ratón y teclado'}`;
   document.querySelector('#input-mode').classList.toggle('connected', active);
+  // Con la barra lateral oculta (concentración, pantalla grande, móvil) el gesto leído se ve aparte.
+  document.body.classList.toggle('camera-on', active);
   if (status === 'error') toast(message);
   if (!active) cursors.forEach(cursor => {
     cursor.style.display = 'none';
@@ -250,7 +268,8 @@ bus.on('camera', ({
 });
 bus.on('hands', ({
   points,
-  label
+  label,
+  hold
 }) => {
   cursors.forEach((cursor, index) => {
     const point = points[index];
@@ -259,8 +278,15 @@ bus.on('hands', ({
       cursor.style.transform = `translate(${point.x}px,${point.y}px)`;
       cursor.classList.toggle('pinched', point.pinched);
     }
+    // Un anillo se llena alrededor de la mano mientras sostienes la palma o el puño.
+    const holding = index === 0 && point && hold;
+    cursor.classList.toggle('holding', Boolean(holding));
+    cursor.style.setProperty('--hold', holding ? hold.progress : 0);
   });
-  if (camera.status === 'active') document.querySelector('#camera-caption').textContent = label;
+  if (camera.status === 'active') {
+    document.querySelector('#camera-caption').textContent = label;
+    document.querySelector('#gesture-status').textContent = label;
+  }
 });
 bus.on('landmarks', ({
   hands
@@ -341,9 +367,20 @@ if (version) {
     if (!document.hidden) void updates.check();
   });
   void updates.check();
+  // La web publicada se guarda en el dispositivo para abrirse sin conexión (sw.js lo escribe la
+  // compilación). En local y en la edición portátil no hay nada que guardar.
+  navigator.serviceWorker?.register('./sw.js').catch(() => {});
 }
+
+// Sin conexión todo sigue funcionando, salvo la cámara; un aviso lo dice mientras dure.
+const offline = () => {
+  document.querySelector('#offline-notice').hidden = navigator.onLine !== false;
+};
+addEventListener('online', offline);
+addEventListener('offline', offline);
+offline();
 if (loadError) saveStatus('error',
   'No se pudo abrir tu guardado. Puedes estudiar en esta sesión y descargar una copia; recarga para volver a intentar abrirlo.'
   );
-else if (!loaded) void persist();
+else if (!loaded) void writeSnapshot(state);
 else saveStatus('saved');

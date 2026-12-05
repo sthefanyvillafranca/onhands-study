@@ -2,6 +2,12 @@ import {
   diagrams
 } from '../data/content.js';
 import {
+  tableContents
+} from '../core/tables.js';
+import {
+  countdown
+} from '../core/goals.js';
+import {
   icon,
   handArt,
   escapeHTML as esc
@@ -10,10 +16,27 @@ import {
   localDay,
   summarize,
   topicsOf,
-  dueLabel
+  sectionsOf,
+  dueLabel,
+  daysBetween,
+  isDay
 } from '../core/study.js';
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+// Cuándo se descargó la última copia desde este dispositivo (lo anota «Tu copia»).
+function backupStatus(day) {
+  let last = null;
+  try {
+    last = localStorage.getItem('onhands:last-backup');
+  } catch {}
+  if (!isDay(last)) return 'Aún sin copia descargada';
+  const days = daysBetween(last, day);
+  return days <= 0 ? 'Copia descargada hoy' : days === 1 ? 'Última copia: ayer' : `Última copia: hace ${days} días`;
+}
+
+// La mesa abierta sobrevive a volver a la portada. Vacío: «Todo», las cuatro herramientas.
+let lastTable = '';
 
 // Lo que dice la portada depende de cómo va el día: hay repaso pendiente, ya está hecho,
 // hoy no toca nada o todavía no hay tarjetas.
@@ -52,17 +75,19 @@ export function mountHome(main, {
   state,
   navigate,
   persist,
-  help
+  help,
+  tableForm
 }) {
   const now = new Date();
   const day = localDay(now);
-  const today = summarize(state.cards, state.progress, day);
+  const newLimit = state.preferences.newPerDay;
+  const today = summarize(state.cards, state.progress, day, null, null, newLimit);
   const total = today.total;
   const planned = today.due + today.doneToday;
   const progress = planned ? Math.round(today.doneToday / planned * 100) : total ? 100 : 0;
   const topics = topicsOf(state.cards).map(topic => ({
     ...topic,
-    ...summarize(state.cards, state.progress, day, topic.name)
+    ...summarize(state.cards, state.progress, day, topic.name, null, newLimit)
   })).sort((a, b) => b.due - a.due);
   const status = dayStatus(today, day, topics.length > 1 && topics[0].due ? topics[0].name : null);
   const date = new Intl.DateTimeFormat('es', {
@@ -73,7 +98,6 @@ export function mountHome(main, {
   const goalsOnTheWay = state.goals.filter(goal => !goal.achieved).length;
   const modules = [{
       id: 'diagrams',
-      kind: 'explore',
       icon: 'nodes',
       title: 'Conecta tus ideas',
       category: 'DIAGRAMAS',
@@ -85,7 +109,6 @@ export function mountHome(main, {
     },
     {
       id: 'flashcards',
-      kind: 'study',
       icon: 'cards',
       title: 'Haz que se queden',
       category: 'FLASHCARDS',
@@ -97,11 +120,10 @@ export function mountHome(main, {
     },
     {
       id: 'backup',
-      kind: 'study',
       icon: 'download',
       title: 'Llévate lo aprendido',
       category: 'TU COPIA',
-      meta: 'Tus materiales, contigo',
+      meta: backupStatus(day),
       color: 'peach',
       art: 'backup',
       paper: 'Un espacio<br>muy tuyo.',
@@ -109,7 +131,6 @@ export function mountHome(main, {
     },
     {
       id: 'hope',
-      kind: 'explore',
       icon: 'maker',
       title: 'Escríbele a tu futuro',
       category: 'HOPE',
@@ -142,14 +163,17 @@ export function mountHome(main, {
     <section class="space-section" aria-labelledby="spaces-heading">
       <div class="section-heading">
         <h2 id="spaces-heading">Tu mesa de ideas <span>Elige por dónde empezar</span></h2>
-        <div class="segmented" aria-label="Filtrar herramientas">
-          <button data-filter="all" aria-pressed="true">Todo</button>
-          <button data-filter="study" aria-pressed="false">Estudiar</button>
-          <button data-filter="explore" aria-pressed="false">Explorar</button>
+        <div class="table-bar">
+          <div class="segmented table-tabs" aria-label="Tus mesas">
+            <button data-table="" aria-pressed="true">Todo</button>
+            ${state.tables.map(table => `<button data-table="${esc(table.id)}" aria-pressed="false">${esc(table.name)}</button>`).join('')}
+          </div>
+          <button class="button subtle new-table" id="new-table">${icon('plus')} Nueva mesa</button>
         </div>
       </div>
-      <div class="module-grid">${modules.map(m => `
-        <button class="module-card ${m.color}" data-go="${m.id}" data-kind="${m.kind}">
+      <div class="table-view" id="table-view" hidden></div>
+      <div class="module-grid" id="module-grid">${modules.map(m => `
+        <button class="module-card ${m.color}" data-go="${m.id}">
           <span class="module-top"><span>${icon(m.icon)} ${m.category}</span>${icon('open')}</span>
           <span class="paper-scene ${m.art}" aria-hidden="true">
             <span class="paper paper-back"><span class="paper-lines"></span></span>
@@ -182,6 +206,83 @@ export function mountHome(main, {
         </div>
       </div>
     </section>`;
+  // Una mesa enseña lo suyo en tres columnas: tarjetas por tema, mapas y postales. Cada fila
+  // lleva a su sitio. «Todo» devuelve las cuatro herramientas.
+  const column = (label, symbol, rows, empty) => `
+    <section class="table-column glass">
+      <div class="section-top"><span class="eyebrow">${label}</span>${icon(symbol)}</div>
+      ${rows.length ? `<ul class="topic-rows">${rows.join('')}</ul>` : `<p class="table-empty">${empty}</p>`}
+    </section>`;
+  const row = (attribute, value, name, tag) => `
+    <li><button class="topic-row" ${attribute}="${esc(value)}">
+      <span class="topic-row-name">${esc(name)}</span><span class="tag">${esc(tag)}</span>${icon('open')}
+    </button></li>`;
+  // Bajo cada tema, sus secciones: cada una abre el repaso de esa parte.
+  const sectionRows = topic => sectionsOf(state.cards, topic).map(section => {
+    const summary = summarize(state.cards, state.progress, day, topic, section.name, newLimit);
+    return `
+    <li class="section-item"><button class="topic-row section-row" data-topic="${esc(topic)}" data-section="${esc(section.name)}">
+      <span class="topic-row-name">${esc(section.name)}</span><span class="tag">${summary.due ? `${summary.due} hoy` : 'al día'}</span>${icon('play')}
+    </button></li>`;
+  }).join('');
+
+  function renderTable() {
+    const table = state.tables.find(item => item.id === lastTable);
+    if (!table) lastTable = '';
+    main.querySelectorAll('[data-table]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset
+      .table === lastTable)));
+    const view = main.querySelector('#table-view');
+    view.hidden = !table;
+    main.querySelector('#module-grid').hidden = Boolean(table);
+    if (!table) return;
+    const contents = tableContents(table, {
+      cards: state.cards,
+      diagrams: [...diagrams, ...state.diagrams],
+      goals: state.goals
+    });
+    const byTopic = contents.topics.map(name => ({
+      name,
+      ...summarize(state.cards, state.progress, day, name, null, newLimit)
+    }));
+    const due = byTopic.reduce((sum, topic) => sum + topic.due, 0);
+    const empty = !contents.topics.length && !contents.diagrams.length && !contents.goals.length;
+    view.innerHTML = `
+      <div class="table-head">
+        <p>${empty ? 'Esta mesa todavía no reúne nada.' : `${plural(contents.topics.length, 'tema', 'temas')} · ${due ? `${plural(due, 'tarjeta', 'tarjetas')} para hoy` : 'tarjetas al día'} · ${plural(contents.diagrams.length, 'mapa', 'mapas')} · ${plural(contents.goals.length, 'postal', 'postales')}`}</p>
+        <button class="text-button" id="edit-table">${icon('settings')} ${empty ? 'Elegir qué va en ella' : 'Editar mesa'}</button>
+      </div>
+      <div class="table-columns">
+        ${column('TARJETAS', 'cards', byTopic.map(topic => row('data-topic', topic.name, topic.name, topic.due ? `${topic.due} hoy` : 'al día') + sectionRows(topic.name)), 'Ningún tema en esta mesa.')}
+        ${column('MAPAS', 'nodes', contents.diagrams.map(map => row('data-map', map.id, map.title, map.type === 'image' ? 'imagen' : plural(map.nodes?.length ?? 0, 'idea', 'ideas'))), 'Ningún mapa en esta mesa.')}
+        ${column('POSTALES', 'maker', contents.goals.map(goal => row('data-goal', goal.id, goal.title, goal.achieved ? 'cumplida' : countdown(goal, day))), 'Ninguna postal en esta mesa.')}
+      </div>`;
+    view.querySelector('#edit-table').onclick = () => tableForm(table, {
+      onRemoved: () => {
+        lastTable = '';
+      }
+    });
+    view.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => {
+      state.study.topic = b.dataset.topic;
+      state.study.section = b.dataset.section ?? null;
+      void persist();
+      study();
+    });
+    view.querySelectorAll('[data-map]').forEach(b => b.onclick = () => {
+      location.hash = `#/diagrams?map=${encodeURIComponent(b.dataset.map)}`;
+    });
+    view.querySelectorAll('[data-goal]').forEach(b => b.onclick = () => {
+      location.hash = `#/hope?postal=${encodeURIComponent(b.dataset.goal)}`;
+    });
+  }
+  main.querySelectorAll('[data-table]').forEach(b => b.onclick = () => {
+    lastTable = b.dataset.table;
+    renderTable();
+  });
+  main.querySelector('#new-table').onclick = () => tableForm(null, {
+    onSaved: table => {
+      lastTable = table.id;
+    }
+  });
   main.querySelectorAll('[data-go]').forEach(b => b.onclick = () => navigate(b.dataset.go));
   // Empezar el repaso abre Flashcards en «Estudiar», aunque la última vez estuvieras en otra pestaña.
   const study = () => {
@@ -189,17 +290,13 @@ export function mountHome(main, {
   };
   main.querySelector('[data-study]').onclick = study;
   // Elegir un tema lo deja seleccionado y abre directamente su repaso.
-  main.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => {
+  main.querySelectorAll('.learning-card [data-topic]').forEach(b => b.onclick = () => {
     state.study.topic = b.dataset.topic;
+    state.study.section = null;
     void persist();
     study();
   });
   main.querySelector('#home-guide').onclick = help;
   main.querySelector('#gesture-guide').onclick = help;
-  main.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => {
-    main.querySelectorAll('[data-filter]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-    main.querySelectorAll('[data-kind]').forEach(c => {
-      c.hidden = b.dataset.filter !== 'all' && c.dataset.kind !== b.dataset.filter;
-    });
-  });
+  renderTable();
 }

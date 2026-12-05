@@ -22,8 +22,13 @@ export function mountBackup(container, {
 }) {
   const abort = new AbortController();
   let dialog;
-  const download = () => downloadJSON(createBackup(state),
-    `onhands-copia-${new Date().toISOString().slice(0, 10)}.json`);
+  const download = () => {
+    downloadJSON(createBackup(state), `onhands-copia-${new Date().toISOString().slice(0, 10)}.json`);
+    // La portada recuerda cuándo fue la última copia de este dispositivo.
+    try {
+      localStorage.setItem('onhands:last-backup', localDay());
+    } catch {}
+  };
   container.innerHTML = `
     <div class="page-heading">
       <div><p class="eyebrow">LO QUE APRENDES, CONTIGO</p><h1>Tu espacio tiene memoria.</h1><p>Guarda una copia para cuidar lo que vas construyendo.</p></div>

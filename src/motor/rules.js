@@ -13,6 +13,10 @@ export const isFist = lm => FINGERS.every(([t, p]) => distance(lm[t], lm[0]) < d
 export function pinchActive(ratio, previous, fist = false) {
   return !fist && ratio < (previous ? .38 : .28);
 }
+// Cuánto hay que sostener la palma o el puño para que cuente.
+export const HOLD_MS = 500;
+// Cuánto debe durar otra postura para que la palma vuelva a contar después de deslizar.
+const RELEASE_MS = 200;
 export class GestureRules {
   constructor(bus, viewport) {
     this.bus = bus;
@@ -35,13 +39,16 @@ export class GestureRules {
       fired: false
     };
     this.primary = null;
+    this.palmLocked = false;
+    this.releaseSince = null;
   }
   process(hands, handedness, time) {
     if (!hands.length) {
       this.reset();
       this.bus.emit('hands', {
         points: [],
-        label: 'A la espera de tu mano'
+        label: 'A la espera de tu mano',
+        hold: null
       });
       return;
     }
@@ -143,22 +150,40 @@ export class GestureRules {
       });
       this.lastSwipe = time;
       this.history = [];
+      // Después de deslizar (calificar una tarjeta) la mano suele seguir abierta: la palma no
+      // vuelve a contar hasta que cambie de postura o salga de cuadro, para que la siguiente
+      // tarjeta no se revele sola.
+      this.palmLocked = true;
+      this.releaseSince = null;
     }
-    const name = !this.mode && still && time - this.lastSwipe > 600 ? (isPalm(hands[0]) ? 'palm' : isFist(hands[0]) ?
-      'fist' : '') : '';
+    const pose = isPalm(hands[0]) ? 'palm' : isFist(hands[0]) ? 'fist' : '';
+    if (this.palmLocked) {
+      // Un fotograma suelto sin palma (la mano borrosa al moverse) no basta para soltarla.
+      if (pose === 'palm' || time - this.lastSwipe < 400) this.releaseSince = null;
+      else if (this.releaseSince === null) this.releaseSince = time;
+      else if (time - this.releaseSince >= RELEASE_MS) this.palmLocked = false;
+    }
+    const waiting = this.palmLocked && pose === 'palm';
+    const name = !this.mode && still && time - this.lastSwipe > 600 && !waiting ? pose : '';
     if (name !== this.hold.name) this.hold = {
       name,
       since: time,
       fired: false
     };
-    if (name && !this.hold.fired && time - this.hold.since > 500) {
+    if (name && !this.hold.fired && time - this.hold.since > HOLD_MS) {
       this.bus.emit(name);
       this.hold.fired = true;
     }
     if (name) label = name === 'palm' ? 'Palma · revelar' : 'Puño · centrar';
+    else if (waiting && !this.mode) label = 'Baja o cierra la mano para seguir';
+    // Cuánto falta para que la postura sostenida cuente, para dibujarlo junto a la mano.
     this.bus.emit('hands', {
       points: cursors,
-      label
+      label,
+      hold: name && !this.hold.fired ? {
+        name,
+        progress: clamp((time - this.hold.since) / HOLD_MS, 0, 1)
+      } : null
     });
   }
 }

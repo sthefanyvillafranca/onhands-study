@@ -37,11 +37,17 @@ export function cardsFromSyllabus(data) {
   for (const module of data.modulos) {
     const topic = topicOf(module);
     for (const lesson of module.lecciones) {
+      // Cada lección es una sección de su módulo, para repasarla por separado.
+      const name = clip(lesson.titulo ?? lesson.id, 80);
+      const section = name ? {
+        section: name
+      } : {};
       for (const item of lesson.flashcards ?? []) {
         const code = clip(item.c, 1000);
         add('flashcards', {
           id: `tm-${slug(item.id)}`,
           topic,
+          ...section,
           question: clip(item.p, 1000),
           answer: clip([item.r, item.rc].filter(Boolean).join('\n'), 4000),
           ...(code ? {
@@ -55,6 +61,7 @@ export function cardsFromSyllabus(data) {
         add('exercises', {
           id: `tm-${slug(item.id)}`,
           topic,
+          ...section,
           question: clip(item.enunciado, 1000),
           answer: clip(item.solucion, 4000),
           ...(code ? {
@@ -164,6 +171,9 @@ export function cardsFromList(data, makeId) {
     return {
       id: typeof item.id === 'string' && item.id.trim() ? item.id : makeId(),
       topic: clip(item.topic ?? item.tema, 4000),
+      ...(typeof(item.section ?? item.seccion) === 'string' && clip(item.section ?? item.seccion, 80) ? {
+        section: clip(item.section ?? item.seccion, 80)
+      } : {}),
       question: clip(item.question ?? item.p, 4000),
       answer: clip(item.answer ?? item.r, 4000),
       ...(typeof code === 'string' && code.trim() ? {

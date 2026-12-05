@@ -183,6 +183,16 @@ dialog code {
   font-size: 14px;
 }
 
+.setting-toggle select {
+  flex-shrink: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--form-field-input-border-color);
+  border-radius: 9px;
+  background: var(--form-field-input-background);
+  color: var(--ink);
+  font-size: 14px;
+}
+
 .setting-toggle input {
   width: 18px;
   height: 18px;
@@ -490,7 +500,99 @@ dialog code {
   font-size: 14px;
 }
 
+/* Elegir qué va en una mesa: casillas agrupadas por herramienta, en dos columnas. */
+.pick-field {
+  min-width: 0;
+  margin: 18px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.pick-field legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pick-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 14px;
+  max-height: 190px;
+  overflow-y: auto;
+}
+
+/* Una lista larga, como las tarjetas de un tema: una columna y más alto. */
+.pick-list.tall {
+  grid-template-columns: 1fr;
+  max-height: 280px;
+}
+
+/* Atajos para marcar de golpe: las que no tienen sección, las de una sección, todas. */
+.pick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 10px;
+}
+
+.pick-chips button {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.pick-chips button:hover {
+  background: #ffffff12;
+  color: var(--ink);
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  padding: 7px 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.pick:hover {
+  background: #ffffff12;
+}
+
+.pick input {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--mint);
+}
+
+.pick span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pick small {
+  flex-shrink: 0;
+  color: var(--soft);
+  font-size: 12px;
+}
+
 @media (max-width: 760px) {
+  .pick-list {
+    grid-template-columns: 1fr;
+  }
+
   .modal-head h2 {
     font-size: 22px;
   }
@@ -523,4 +625,30 @@ dialog code {
   dialog {
     background: #2e4d56;
   }
+}
+
+/* Instalar Onhands como app, en los ajustes. */
+.install-field {
+  margin-top: 22px;
+}
+
+.install-field h3 {
+  margin-bottom: 6px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.install-field p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.install-field strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.install-field .button {
+  margin-top: 10px;
 }

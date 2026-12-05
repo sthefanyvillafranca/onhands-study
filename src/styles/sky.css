@@ -15,9 +15,11 @@
   position: relative;
 }
 
+/* El cielo mide lo que queda de ventana bajo el titular y la barra (--sky-chrome), para verse
+   entero, con su leyenda y sus controles, sin mover la página. */
 .sky {
   position: relative;
-  height: clamp(520px, 74vh, 860px);
+  height: clamp(420px, calc(100dvh - var(--sky-chrome, 330px)), 860px);
   background: radial-gradient(ellipse 70% 65% at 45% 48%, #2a1a3c 0%, #170e24 55%, #100a1a 100%);
   overflow: hidden;
   cursor: grab;
@@ -26,6 +28,11 @@
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to right, var(--sky-fade)), linear-gradient(to left, var(--sky-fade)), linear-gradient(to bottom, var(--sky-fade)), linear-gradient(to top, var(--sky-fade));
   mask-composite: intersect;
+}
+
+/* En Hope la barra de encima es algo más alta. */
+body[data-route="hope"] .sky {
+  --sky-chrome: 348px;
 }
 
 .sky.is-dragging {

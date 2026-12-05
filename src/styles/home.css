@@ -168,6 +168,69 @@
   display: none;
 }
 
+/* Mesas: una pestaña por materia junto a «Todo». Si son muchas, la fila se desliza. */
+.table-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.table-tabs {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.table-tabs button {
+  flex-shrink: 0;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.new-table {
+  flex-shrink: 0;
+  min-height: 38px;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+/* Lo que reúne una mesa: tarjetas por tema, mapas y postales, cada fila hacia su sitio. */
+.table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.table-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 17px;
+}
+
+.table-column {
+  min-width: 0;
+  min-height: 190px;
+  padding: 20px 23px;
+}
+
+.table-column .eyebrow {
+  font-size: 12px;
+  letter-spacing: 1.6px;
+}
+
+.table-empty {
+  margin-top: 18px;
+  color: var(--soft);
+  font-size: 14px;
+}
+
 .module-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -742,6 +805,22 @@
   opacity: .7;
 }
 
+/* Las secciones de un tema, en una mesa: filas más pequeñas y sangradas bajo su tema. */
+.topic-rows li.section-item {
+  border-top: 0;
+}
+
+.section-row {
+  padding: 6px 6px 6px 22px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.section-item:last-child .section-row,
+.section-item:has(+ li:not(.section-item)) .section-row {
+  margin-bottom: 6px;
+}
+
 .learning-card > .text-button {
   margin-top: 8px;
 }
@@ -1152,6 +1231,29 @@
 
   .section-heading h2 {
     font-size: 17px;
+  }
+
+  .table-bar {
+    width: 100%;
+  }
+
+  .table-tabs {
+    flex: 1;
+  }
+
+  .table-head {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+
+  .table-columns {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .table-column {
+    min-height: 0;
+    padding: 18px 18px 12px;
   }
 
   .module-grid {
