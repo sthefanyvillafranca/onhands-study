@@ -8,6 +8,10 @@ import {
   recordAnswer
 } from '../core/stats.js';
 import {
+  reviewOf,
+  logReview
+} from '../core/reviews.js';
+import {
   diagrams as exampleDiagrams
 } from '../data/content.js';
 import {
@@ -329,10 +333,15 @@ export function mountFlashcards(container, {
       const day = localDay();
       const id = session.queue[0];
       const next = gradeCard(session, state.progress, value, day);
-      // La práctica libre no cuenta: las estadísticas reflejan el repaso real.
+      // La práctica libre no cuenta: las estadísticas y el registro de repasos (con el que aprende
+      // el modelo de tu memoria) reflejan el repaso real. Se guarda lo anterior por si deshaces.
       if (session.mode === 'due') {
-        historyBefore = state.history;
+        historyBefore = {
+          history: state.history,
+          reviews: state.reviews
+        };
         state.history = recordAnswer(state.history, day, value, !state.progress[id]);
+        state.reviews = logReview(state.reviews, reviewOf(id, state.progress[id], value === 'known', day));
       } else historyBefore = null;
       session = next.session;
       state.progress = next.progress;
@@ -347,7 +356,7 @@ export function mountFlashcards(container, {
     const previous = undoGrade(session, state.progress);
     session = previous.session;
     state.progress = previous.progress;
-    if (historyBefore) state.history = historyBefore;
+    if (historyBefore) Object.assign(state, historyBefore);
     historyBefore = null;
     void persist();
     render();

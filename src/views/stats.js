@@ -14,6 +14,10 @@ import {
   topicStats,
   niceMax
 } from '../core/stats.js';
+import {
+  memorySection,
+  wireMemory
+} from './memory-view.js';
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 const INITIALS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
@@ -126,6 +130,7 @@ export function mountStats(container, state) {
         unit: point => point.value ? plural(point.value, 'repaso', 'repasos') : 'nada programado'
       })}
     </div>
+    ${memorySection(state)}
     <section class="chart-card glass" aria-labelledby="topic-stats-title">
       <header class="chart-head"><h2 id="topic-stats-title">Por tema</h2><p>Delante, los temas donde más se te olvidan las tarjetas.</p></header>
       ${topics.length ? `<table class="topic-stats">
@@ -140,6 +145,8 @@ export function mountStats(container, state) {
         </tbody>
       </table>` : '<p class="cards-empty">Todavía no hay tarjetas.</p>'}
     </section>`;
+
+  wireMemory(container, state);
 
   // Un único rótulo flotante por gráfico: primero el valor, después la fecha.
   container.querySelectorAll('.chart-plot').forEach(plot => {

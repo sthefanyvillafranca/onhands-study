@@ -23,6 +23,9 @@ import {
   cardSummary
 } from './card-content.js';
 import {
+  withoutCards
+} from '../core/reviews.js';
+import {
   cardsFromText,
   findDuplicates
 } from '../core/paste.js';
@@ -316,6 +319,7 @@ export function createDialogs({
   function removeCards(ids) {
     state.cards = state.cards.filter(card => !ids.has(card.id));
     state.progress = Object.fromEntries(Object.entries(state.progress).filter(([id]) => !ids.has(id)));
+    state.reviews = withoutCards(state.reviews, ids);
     if (!state.cards.some(card => card.topic === state.study.topic)) state.study.topic = null;
     void persist();
     render();
@@ -473,6 +477,7 @@ export function createDialogs({
       }
       if (dropExamples) {
         state.progress = Object.fromEntries(Object.entries(state.progress).filter(([id]) => !exampleIds.has(id)));
+        state.reviews = withoutCards(state.reviews, exampleIds);
         if (!kept.some(card => card.topic === state.study.topic)) state.study.topic = null;
       }
       state.cards = [...kept, ...pending.cards];
@@ -603,6 +608,7 @@ export function createDialogs({
       }
       if (dropExamples) {
         state.progress = Object.fromEntries(Object.entries(state.progress).filter(([id]) => !exampleIds.has(id)));
+        state.reviews = withoutCards(state.reviews, exampleIds);
         if (!kept.some(card => card.topic === state.study.topic)) state.study.topic = null;
       }
       state.cards = [...kept, ...added];

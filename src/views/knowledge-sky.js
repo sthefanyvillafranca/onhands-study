@@ -23,6 +23,10 @@ import {
   isCloze
 } from './card-content.js';
 import {
+  memoryFor,
+  predictRecall
+} from '../core/memory.js';
+import {
   mountSky
 } from './sky.js';
 import {
@@ -287,12 +291,16 @@ export function mountKnowledgeSky(host, {
     const status = model.states.get(card.id);
     const entry = state.progress[card.id];
     const topic = model.topics.find(item => item.name === card.topic);
+    // Lo que el modelo de tu memoria cree que recordarías hoy, si ya ha aprendido lo suficiente.
+    const memory = memoryFor(state.reviews, state.cards);
+    const recall = memory.ready ? predictRecall(memory.model, card, entry, localDay()) : null;
     return `
       <p class="sky-kicker">${esc(card.topic)} · ${STATUS[status.status]}${status.due ? ' · toca hoy' : ''}</p>
       <div class="sky-card${revealed ? ' is-revealed' : ''}${isCloze(card) ? ' is-cloze' : ''}">${cardContent(card, revealed)}</div>
       <dl class="sky-stats">
         <div><dt>Próximo repaso</dt><dd>${entry ? dueLabel(entry, localDay()) : 'cuando la estudies'}</dd></div>
         ${entry ? `<div><dt>Vuelve cada</dt><dd>${entry.interval ? plural(entry.interval, 'día', 'días') : 'hoy mismo'}</dd></div>` : ''}
+        ${recall === null ? '' : `<div title="Según el modelo de tu memoria (Progreso)"><dt>Hoy la recordarías</dt><dd>${Math.round(recall * 100)} %</dd></div>`}
       </dl>
       <div class="sky-actions">
         <button class="button primary" data-sky-open aria-pressed="${revealed}">${icon(revealed ? 'eye' : 'hand')} ${revealed ? 'Ocultar la respuesta' : 'Ver la respuesta'}</button>

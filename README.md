@@ -37,6 +37,17 @@ El ratón y el teclado permiten usar las herramientas sin activar la cámara. La
 - Importar tarjetas las añade a tu colección; no sustituye las que tienes ni su calendario.
 - La pestaña **Progreso** muestra la racha, las respuestas de las dos últimas semanas, el acierto de los últimos 30 días, los repasos ya programados y un resumen por tema. Cuenta el repaso real, no la práctica libre, y empieza a registrar desde esta versión.
 
+### Tu memoria: un modelo de machine learning
+
+En **Progreso**, **Tu memoria** es un modelo que aprende de tus repasos cuándo se te olvida cada tarjeta. Todo ocurre en tu navegador: no hay servidor ni se envía nada.
+
+- **Los datos.** Cada respuesta del repaso real guarda una fila: qué tarjeta, qué día, si la sabías, cuántos días pasaron desde la vez anterior y su estado justo antes (intervalo, aciertos seguidos, olvidos). La práctica libre no cuenta. Se guardan hasta 8000 filas; al borrar una tarjeta se borran las suyas y **Deshacer** quita la última. Van en la copia de seguridad.
+- **El modelo.** Una **regresión logística** con esas cifras (el tiempo en logaritmo y también comparado con el intervalo) y el tema de la tarjeta. Se entrena con **descenso de gradiente** (400 pasos, con regularización suave) en cuanto hay 40 repasos con al menos 5 aciertos y 5 olvidos.
+- **La comprobación.** Aprende con el 75 % más antiguo de tus repasos y se mide en el 25 % más reciente, que no ha visto: pérdida logarítmica frente a la de adivinar siempre tu tasa media, acierto y una tabla de calibración («cuando dice 70 %, ¿aciertas un 70 %?»). Después se vuelve a entrenar con todo.
+- **Lo que enseña.** Las curvas de olvido de una tarjeta recién aprendida, con varios aciertos y consolidada; qué pesa más en que la recuerdes; los temas que te cuestan más de lo normal; y, en el cielo, la probabilidad de recordar hoy cada tarjeta.
+
+Por ahora el modelo explica y predice; el calendario de repaso sigue con sus reglas. El código está en `src/core/reviews.js` (el registro) y `src/core/memory.js` (el modelo), y sus pruebas entrenan el modelo con un estudiante simulado que olvida como una curva exponencial.
+
 ### Pegar varias tarjetas
 
 **Pegar varias** (en Flashcards, o desde el formulario de una tarjeta nueva y desde Importar) crea muchas de una vez a partir de un texto: tus apuntes, una lista o dos columnas copiadas de una hoja de cálculo. Una vista previa enseña qué tarjetas saldrán, cuáles ya tenías (no se repiten) y qué líneas no se entendieron, antes de guardar nada.
@@ -149,7 +160,7 @@ La compilación genera `dist/` para alojamiento estático y `Onhands.html` como 
 - `src/styles/`: un archivo por zona (`tokens`, `base`, `atmosphere`, `shell`, `home`, `diagrams`, `flashcards`, `pages`, `sky`, `dialogs`). Se enlazan en ese orden desde `index.html`; dentro de cada uno van primero las reglas generales y al final las adaptaciones por anchura.
 - Ambientes: las reglas no escriben colores de un ambiente concreto. Usan variables (`var(--glass-background)`, por ejemplo) y `tokens.css` decide su valor en cada ambiente y en modo contraste. Para retocar o añadir un ambiente basta con ese archivo.
 - `scripts/`: servidor local, comprobaciones y compilación.
-- `tests/`: reglas de estudio y repetición espaciada, estadísticas, importación de temarios, edición de mapas, postales, copias, migración y conflictos de guardado.
+- `tests/`: reglas de estudio y repetición espaciada, estadísticas, el modelo de tu memoria, pegar tarjetas, importación de temarios, edición de mapas, postales, copias, migración y conflictos de guardado.
 
 Las vistas reciben sus dependencias y escuchan acciones mediante un bus. La persistencia guarda una instantánea validada en una transacción. Los archivos importados tienen límites y su contenido textual se representa escapado.
 

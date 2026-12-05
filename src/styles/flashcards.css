@@ -739,6 +739,337 @@
   white-space: nowrap;
 }
 
+/* Tu memoria: el modelo que aprende de tus repasos. Los colores de las curvas y de las barras
+   vienen de memory-view.js, donde están comprobados con el validador de paletas. */
+.memory-card {
+  margin-bottom: 16px;
+}
+
+.memory-card .chart-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.memory-card .chart-head .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--mint);
+}
+
+.memory-wait {
+  display: grid;
+  gap: 10px;
+  max-width: 680px;
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.memory-meter {
+  height: 6px;
+  border-radius: 3px;
+  background: #ffffff14;
+  overflow: hidden;
+}
+
+.memory-meter i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--mint);
+}
+
+.memory-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0 20px;
+}
+
+.memory-figures strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -.4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.memory-figures span {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.memory-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 32px;
+}
+
+.memory-grid h3 {
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.curve-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.curve-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.memory-chart {
+  position: relative;
+}
+
+.curve-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.curve-chart:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid var(--glint);
+  outline-offset: 4px;
+}
+
+.curve-chart [hidden] {
+  display: none;
+}
+
+.curve-chart .grid {
+  stroke: #ffffff17;
+}
+
+.curve-chart .axis,
+.curve-chart .reference-label {
+  fill: var(--soft);
+  font-size: 11px;
+}
+
+.curve-chart .reference,
+.loss-chart .reference {
+  stroke: #ffffff59;
+  stroke-dasharray: 4 4;
+}
+
+.curve-chart .curve,
+.loss-chart .curve {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.curve-chart .curve-label {
+  fill: var(--ink);
+  font-size: 12px;
+}
+
+.curve-chart .crosshair {
+  stroke: #ffffff66;
+}
+
+/* Un anillo del color del panel separa cada punto de su línea. */
+.curve-chart .crosshair-dot {
+  stroke: #2b1a33;
+  stroke-width: 2;
+}
+
+.curve-hit {
+  fill: transparent;
+  cursor: crosshair;
+}
+
+.memory-tip {
+  top: 0;
+  bottom: auto;
+}
+
+.memory-note {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.memory-note strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.effect-bars {
+  display: grid;
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.effect-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(96px, 1.2fr) 58px;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.effect-name {
+  line-height: 1.35;
+  color: var(--ink);
+}
+
+/* La barra sale de una línea central: a la izquierda lo que hace olvidar, a la derecha lo que ayuda. */
+.effect-track {
+  position: relative;
+  height: 12px;
+  background: linear-gradient(#ffffff38, #ffffff38) center / 1px 100% no-repeat;
+}
+
+.effect-track i {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  min-width: 2px;
+  border-radius: 4px;
+}
+
+.effect-word {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.effect-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.effect-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+
+.memory-how {
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.memory-how summary {
+  padding: 4px 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.memory-how p {
+  max-width: 780px;
+  margin: 10px 0;
+  line-height: 1.7;
+}
+
+.memory-how strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.loss-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}
+
+.loss-chart {
+  width: min(320px, 100%);
+  height: auto;
+}
+
+.loss-wrap .tiny {
+  max-width: 320px;
+}
+
+.calibration {
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.calibration caption {
+  padding-bottom: 6px;
+  text-align: left;
+  color: var(--soft);
+}
+
+.calibration th,
+.calibration td {
+  padding: 6px 18px 6px 0;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  text-align: left;
+}
+
+.calibration .numeric {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+@media (max-width: 900px) {
+  .memory-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* En el móvil el gráfico se encoge entero: el texto se agranda para seguir leyéndose y los
+   nombres al final de las líneas se quitan (la leyenda de arriba ya los dice). */
+@media (max-width: 560px) {
+  .memory-figures {
+    gap: 10px;
+  }
+
+  .memory-figures strong {
+    font-size: 19px;
+  }
+
+  .memory-figures span {
+    font-size: 12px;
+  }
+
+  .curve-chart .axis {
+    font-size: 20px;
+  }
+
+  .curve-chart .curve-label,
+  .curve-chart .reference-label {
+    display: none;
+  }
+}
+
 .meter {
   display: inline-block;
   width: min(180px, 46%);

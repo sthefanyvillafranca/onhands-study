@@ -18,6 +18,10 @@ import {
   validHistory,
   normalizeHistory
 } from './stats.js';
+import {
+  validReviews,
+  normalizeReviews
+} from './reviews.js';
 
 export const BACKUP_FORMAT = 'onhands-study';
 export const BACKUP_VERSION = 2;
@@ -35,6 +39,7 @@ export function createWorkspace() {
     })),
     progress: {},
     history: {},
+    reviews: [],
     study: {
       topic: null
     },
@@ -84,6 +89,9 @@ export function normalizeWorkspace(value) {
   // Igual con el historial de repasos: lo anterior a las estadísticas no dejó registro.
   const history = value.history ?? {};
   if (!validHistory(history)) throw new Error('Revisa el historial de repasos de la copia.');
+  // Y con el registro de cada repaso, que empezó con el modelo de tu memoria.
+  const reviews = value.reviews ?? [];
+  if (!validReviews(reviews)) throw new Error('Revisa el registro de repasos de la copia.');
   const preferences = value.preferences;
   if (!preferences || !['dawn', 'dusk', 'forest', 'night'].includes(preferences.atmosphere) ||
     typeof preferences.contrast !== 'boolean' || typeof preferences.motion !== 'boolean') throw new Error(
@@ -92,6 +100,7 @@ export function normalizeWorkspace(value) {
     cards: value.cards.map(normalizeCard),
     progress,
     history: normalizeHistory(history),
+    reviews: normalizeReviews(reviews),
     study,
     diagrams: value.diagrams.map(normalizeDiagram),
     goals: goals.map(normalizeGoal),
