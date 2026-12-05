@@ -1,14 +1,15 @@
-/* Diagramas: lienzo, ideas, pantalla grande y editor de mapas. */
+/* Diagramas: lienzo, ideas, pantalla grande y editor de mapas.
+
+   El lienzo no va dentro de un marco: la cuadrícula se funde con la página por los bordes, los
+   controles flotan sobre él y las ideas cerca del borde se desvanecen en lugar de cortarse. */
 .diagram-shell {
-  overflow: hidden;
-  border-radius: 19px;
+  position: relative;
 }
 
 .diagram-toolbar {
   display: flex;
   align-items: center;
-  padding: 13px 18px;
-  border-bottom: 1px solid var(--line);
+  padding: 0 2px 6px;
   gap: 16px;
 }
 
@@ -47,7 +48,8 @@
 }
 
 .diagram-viewport {
-  height: clamp(380px, 49vh, 570px);
+  --canvas-fade: transparent 0, #0000003d 12px, #000000a6 28px, #000000eb 44px, #000 56px;
+  height: clamp(440px, 62vh, 720px);
   overflow: hidden;
   position: relative;
   cursor: grab;
@@ -55,6 +57,18 @@
   background-image: radial-gradient(circle, #daefe627 1px, transparent 1px);
   background-size: 24px 24px;
   background-color: #1f3c4410;
+  -webkit-mask-image: linear-gradient(to right, var(--canvas-fade)), linear-gradient(to left, var(--canvas-fade)), linear-gradient(to bottom, var(--canvas-fade)), linear-gradient(to top, var(--canvas-fade));
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, var(--canvas-fade)), linear-gradient(to left, var(--canvas-fade)), linear-gradient(to bottom, var(--canvas-fade)), linear-gradient(to top, var(--canvas-fade));
+  mask-composite: intersect;
+}
+
+/* Al editar (y en pantalla grande) el lienzo muestra su borde entero: ahí importa ver hasta dónde
+   llega y la barra de edición no debe desvanecerse. */
+.editing .diagram-viewport,
+.diagram-expanded .diagram-viewport {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 .diagram-viewport.dragging {
@@ -170,15 +184,13 @@
 }
 
 .map-instruction {
-  position: absolute;
-  left: 20px;
-  bottom: 19px;
+  margin-right: auto;
+  pointer-events: none !important;
   font-size: 12px;
   color: var(--muted);
   display: flex;
   gap: 8px;
   align-items: center;
-  pointer-events: none;
 }
 
 .map-instruction .icon {
@@ -186,13 +198,22 @@
   height: 15px;
 }
 
+/* El pie flota sobre el borde inferior del lienzo, sin barra propia. */
 .map-footer {
-  border-top: 1px solid var(--line);
-  padding: 7px 17px;
+  position: absolute;
+  right: 0;
+  bottom: 4px;
+  left: 0;
+  padding: 0 10px 0 16px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: flex-end;
   gap: 15px;
+  pointer-events: none;
+}
+
+.map-footer > * {
+  pointer-events: auto;
 }
 
 .map-footer>span {
@@ -585,7 +606,7 @@
 
 @media (max-width: 760px) {
   .diagram-toolbar {
-    padding: 8px 11px;
+    padding: 0 0 6px;
     gap: 5px;
   }
 
@@ -606,15 +627,13 @@
     height: 440px;
   }
 
+  /* En el móvil no cabe la pista junto al zoom; los gestos se explican en la guía. */
   .map-instruction {
-    font-size: 12px;
-    gap: 5px;
-    left: 13px;
-    bottom: 14px;
+    display: none;
   }
 
   .map-footer {
-    padding: 5px 10px;
+    padding: 0 6px;
   }
 
   .map-footer>span {

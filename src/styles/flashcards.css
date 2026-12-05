@@ -4,8 +4,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 0 2px 18px;
-  border-bottom: 1px solid var(--line);
+  padding: 0 2px 8px;
   flex-wrap: wrap;
   row-gap: 12px;
 }
@@ -36,11 +35,14 @@
   margin: 0 2px 9px;
 }
 
+/* El avance del día es un hilo de luz que se desvanece en los extremos, no una barra. */
 .progress-track {
-  height: 3px;
+  height: 2px;
   background: #e3f7e918;
   border-radius: 10px;
   overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
 }
 
 .progress-track i {
@@ -48,15 +50,32 @@
   height: 100%;
   width: 0;
   background: var(--mint);
+  box-shadow: 0 0 8px var(--mint);
   transition: width .3s;
 }
 
+/* La tarjeta es una carta que sostienes: encima del mazo, con las que quedan asomando detrás,
+   un poco giradas, y una sombra suave debajo, como si flotara sobre la mesa. */
 .card-stack {
   position: relative;
-  margin: 28px 18px 34px;
+  margin: 28px 18px 44px;
   min-height: 365px;
   isolation: isolate;
   touch-action: pan-y;
+}
+
+.card-stack::after {
+  content: "";
+  position: absolute;
+  right: 12%;
+  bottom: -30px;
+  left: 12%;
+  z-index: -3;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, #12081c73, transparent 70%);
+  filter: blur(6px);
+  pointer-events: none;
 }
 
 .stack-sheet {
@@ -66,17 +85,18 @@
   border-color: var(--stack-sheet-border-color);
   border-radius: 23px;
   background: var(--stack-sheet-background);
+  transform-origin: 50% 100%;
 }
 
 .sheet-one {
-  transform: translateY(13px) scale(.96);
+  transform: translate(-6px, 9px) rotate(-2.2deg);
   z-index: -1;
 }
 
 .sheet-two {
-  transform: translateY(25px) scale(.92);
+  transform: translate(9px, 16px) rotate(2.6deg);
   z-index: -2;
-  opacity: .5;
+  opacity: .6;
 }
 
 .flash-card {

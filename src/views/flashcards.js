@@ -203,9 +203,10 @@ export function mountFlashcards(container, {
     }
     const entry = state.progress[card.id];
     const status = !entry ? 'Nueva' : entry.interval === 0 ? 'Aprendiendo' : 'Repaso';
+    // El mazo adelgaza a medida que avanzas: detrás asoman tantas cartas como quedan (hasta dos).
     $('#card-stack').innerHTML = `
-      <div class="stack-sheet sheet-two" aria-hidden="true"></div>
-      <div class="stack-sheet sheet-one" aria-hidden="true"></div>
+      ${session.queue.length > 2 ? '<div class="stack-sheet sheet-two" aria-hidden="true"></div>' : ''}
+      ${session.queue.length > 1 ? '<div class="stack-sheet sheet-one" aria-hidden="true"></div>' : ''}
       <article class="flash-card${session.revealed ? ' is-revealed' : ''}${isCloze(card) ? ' is-cloze' : ''}" id="active-card">
         <div class="flash-card-top">
           <span class="topic">${icon(session.revealed ? 'eye' : 'spark')}${esc(card.topic)}</span>
