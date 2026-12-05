@@ -249,13 +249,19 @@ export function mountHome(main, {
     view.innerHTML = `
       <div class="table-head">
         <p>${empty ? 'Esta mesa todavía no reúne nada.' : `${plural(contents.topics.length, 'tema', 'temas')} · ${due ? `${plural(due, 'tarjeta', 'tarjetas')} para hoy` : 'tarjetas al día'} · ${plural(contents.diagrams.length, 'mapa', 'mapas')} · ${plural(contents.goals.length, 'postal', 'postales')}`}</p>
-        <button class="text-button" id="edit-table">${icon('settings')} ${empty ? 'Elegir qué va en ella' : 'Editar mesa'}</button>
+        <span class="table-head-actions">
+          ${contents.topics.length ? `<button class="text-button" id="table-sky">${icon('spark')} Ver su cielo</button>` : ''}
+          <button class="text-button" id="edit-table">${icon('settings')} ${empty ? 'Elegir qué va en ella' : 'Editar mesa'}</button>
+        </span>
       </div>
       <div class="table-columns">
         ${column('TARJETAS', 'cards', byTopic.map(topic => row('data-topic', topic.name, topic.name, topic.due ? `${topic.due} hoy` : 'al día') + sectionRows(topic.name)), 'Ningún tema en esta mesa.')}
         ${column('MAPAS', 'nodes', contents.diagrams.map(map => row('data-map', map.id, map.title, map.type === 'image' ? 'imagen' : plural(map.nodes?.length ?? 0, 'idea', 'ideas'), contents.related.has(map.id) ? 'Está aquí por su tema' : '')), 'Ningún mapa de estos temas. Añade otro en «Editar mesa».')}
         ${column('POSTALES', 'maker', contents.goals.map(goal => row('data-goal', goal.id, goal.title, goal.achieved ? 'cumplida' : countdown(goal, day), contents.related.has(goal.id) ? 'Está aquí porque sigue uno de sus temas' : '')), 'Ninguna postal sigue estos temas. Añade una en «Editar mesa».')}
       </div>`;
+    view.querySelector('#table-sky')?.addEventListener('click', () => {
+      location.hash = `#/flashcards?tab=sky&mesa=${encodeURIComponent(table.id)}`;
+    });
     view.querySelector('#edit-table').onclick = () => tableForm(table, {
       onRemoved: () => {
         lastTable = '';

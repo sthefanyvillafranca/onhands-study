@@ -73,7 +73,10 @@ export function mountKnowledgeSky(host, {
   onEdit,
   onNew,
   onHope,
-  onSelect = () => {}
+  onSelect = () => {},
+  // Para ver solo una parte del cielo (los temas de una mesa): {name, topics: Set}, o null.
+  scope = () => null,
+  onAll = () => {}
 }) {
   let model = null,
     selected = initial,
@@ -89,7 +92,8 @@ export function mountKnowledgeSky(host, {
 
   function build() {
     const day = localDay();
-    const cards = state.cards;
+    const only = scope();
+    const cards = only ? state.cards.filter(card => only.topics.has(card.topic)) : state.cards;
     const layout = layoutKnowledge(cards);
     const positions = new Map(layout.positions);
     const states = new Map(cards.map(card => [card.id, cardState(card, state.progress, day)]));
@@ -242,6 +246,7 @@ export function mountKnowledgeSky(host, {
   }
 
   function overviewPanel() {
+    const only = scope();
     const counts = {
       new: 0,
       learning: 0,
@@ -251,7 +256,7 @@ export function mountKnowledgeSky(host, {
     for (const topic of model.topics)
       for (const key of Object.keys(counts)) counts[key] += topic.counts[key];
     return `
-      <h2>Lo que estudias</h2>
+      ${only ? `<p class="sky-kicker">Cielo de la mesa</p><h2>${esc(only.name)}</h2>` : '<h2>Lo que estudias</h2>'}
       ${meter(counts, model.cards.length)}
       <dl class="sky-stats">
         <div><dt>Tarjetas</dt><dd>${model.cards.length}</dd></div>
@@ -263,7 +268,8 @@ export function mountKnowledgeSky(host, {
       <h3>Constelaciones</h3>
       <ul class="sky-neighbors">${model.topics.map(topic => `
         <li><button type="button" data-sky-go="${esc(topic.id)}"><strong>${esc(topic.name)}</strong><small>${plural(topic.count, 'tarjeta', 'tarjetas')} · ${share(topic.counts.learned, topic.count)} % consolidadas${topic.counts.due ? ` · ${topic.counts.due} para hoy` : ''}</small></button></li>`).join('')}
-      </ul>`;
+      </ul>
+      ${only ? `<button type="button" class="text-button sky-back" data-sky-action="all">${icon('spark')} Ver todo el cielo</button>` : ''}`;
   }
 
   function topicPanel(topic) {
@@ -329,6 +335,12 @@ export function mountKnowledgeSky(host, {
   }
 
   function renderPanel(_, current) {
+    const only = scope();
+    if (!model.cards.length && only) return `
+      <p class="sky-kicker">Cielo de la mesa</p>
+      <h2>${esc(only.name)}</h2>
+      <p>Esta mesa todavía no tiene temas con tarjetas. Elígelos en «Editar mesa», en Mi espacio.</p>
+      <button type="button" class="button subtle" data-sky-action="all">${icon('spark')} Ver todo el cielo</button>`;
     if (!model.cards.length) return `
       <h2>Tu cielo está vacío.</h2>
       <p>Cada tarjeta que escribas aparecerá aquí como una estrella, agrupada con las de su tema en una constelación.</p>
@@ -387,6 +399,7 @@ export function mountKnowledgeSky(host, {
       else if (action === 'edit' && card) onEdit(card);
       else if (action === 'new') onNew();
       else if (action === 'hope') onHope(button.dataset.goal);
+      else if (action === 'all') onAll();
     },
     onSelect(id) {
       selected = id;

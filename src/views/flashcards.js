@@ -26,6 +26,9 @@ import {
   mountKnowledgeSky
 } from './knowledge-sky.js';
 import {
+  tableContents
+} from '../core/tables.js';
+import {
   localDay,
   planDay,
   summarize,
@@ -43,7 +46,9 @@ import {
 // La pestaña elegida y la estrella del cielo sobreviven a los redibujados que siguen a crear o
 // editar una tarjeta.
 let lastTab = 'study',
-  lastStar = null;
+  lastStar = null,
+  // La mesa cuyo cielo se está viendo; vacío, todo el cielo.
+  lastSkyTable = '';
 const TABS = ['study', 'cards', 'stats', 'sky'];
 
 // Otras vistas pueden abrir una pestaña concreta: #/flashcards?tab=sky&tema=SQL. El enlace se
@@ -53,6 +58,10 @@ function readLink() {
   if (!params.size) return;
   if (TABS.includes(params.get('tab'))) lastTab = params.get('tab');
   if (params.get('tema')) lastStar = `topic:${params.get('tema')}`;
+  if (params.has('mesa')) {
+    lastSkyTable = params.get('mesa');
+    lastStar = null;
+  }
   history.replaceState(null, '', '#/flashcards');
 }
 
@@ -120,6 +129,7 @@ export function mountFlashcards(container, {
         <button role="tab" data-tab="sky" id="tab-sky">Cielo</button>
       </div>
       <label class="select-wrap topic-select">${icon('cards')}<span class="select-label">Tema</span><select id="topic-select" aria-label="Tema que quieres estudiar"></select></label>
+      <label class="select-wrap topic-select sky-table-select" hidden>${icon('home')}<span class="select-label">Cielo</span><select id="sky-table-select" aria-label="Qué parte del cielo ver"></select></label>
       <label class="select-wrap topic-select section-select" hidden>${icon('leaf')}<span class="select-label">Sección</span><select id="section-select" aria-label="Sección del tema"></select></label>
       <div class="study-tools">
         <button class="icon-button" id="import-cards" aria-label="Importar tarjetas" title="Importar JSON">${icon('upload')}</button>
@@ -293,8 +303,12 @@ export function mountFlashcards(container, {
     $('#stats-panel').hidden = tab !== 'stats';
     $('#sky-panel').hidden = tab !== 'sky';
     // El progreso y el cielo muestran todo tu estudio: ahí los selectores de tema y sección no aplican.
+    // En el cielo se elige, en cambio, si verlo entero o solo el de una mesa.
     $('#topic-select').parentElement.hidden = tab === 'stats' || tab === 'sky';
     $('#section-select').parentElement.hidden = tab === 'stats' || tab === 'sky' || !sections().length;
+    if (!state.tables.some(table => table.id === lastSkyTable)) lastSkyTable = '';
+    $('#sky-table-select').parentElement.hidden = tab !== 'sky' || !state.tables.length;
+    $('#sky-table-select').innerHTML = `<option value="">Todo el cielo</option>${state.tables.map(table => `<option value="${esc(table.id)}" ${table.id === lastSkyTable ? 'selected' : ''}>Mesa · ${esc(table.name)}</option>`).join('')}`;
     if (tab !== 'sky') {
       sky?.dispose();
       sky = null;
@@ -315,8 +329,33 @@ export function mountFlashcards(container, {
       },
       onSelect: id => {
         lastStar = id;
-      }
+      },
+      scope: skyScope,
+      onAll: () => showSkyOf('')
     });
+  }
+
+  // Los temas de la mesa elegida, para ver solo su parte del cielo.
+  function skyScope() {
+    const table = state.tables.find(item => item.id === lastSkyTable);
+    if (!table) return null;
+    return {
+      name: table.name,
+      topics: new Set(tableContents(table, {
+        cards: state.cards,
+        diagrams: [],
+        goals: []
+      }).topics)
+    };
+  }
+
+  // Cambiar de mesa monta el cielo de nuevo, encuadrando solo sus constelaciones.
+  function showSkyOf(id) {
+    lastSkyTable = id;
+    lastStar = null;
+    sky?.dispose();
+    sky = null;
+    render();
   }
 
   // Desde el cielo: elegir un tema y ponerse a repasarlo.
@@ -416,6 +455,7 @@ export function mountFlashcards(container, {
     begin();
     render();
   });
+  listen($('#sky-table-select'), 'change', event => showSkyOf(event.target.value));
   listen($('#section-select'), 'change', event => {
     state.study.section = event.target.value || null;
     void persist();
