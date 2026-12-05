@@ -789,10 +789,10 @@ export function createDialogs({
     const d = openDialog(table ? 'Cuida esta mesa.' : 'Una mesa para una materia.', `
       <form id="table-form">
         <label class="form-field">Nombre de la mesa<input name="name" maxlength="${MAX_TABLE_NAME}" placeholder="Por ejemplo, Machine Learning" value="${esc(table?.name ?? '')}" autocomplete="off" required></label>
-        <p class="tiny">Elige qué va en ella. La mesa solo reúne: nada se mueve ni se copia, y lo mismo puede estar en varias.</p>
+        <p class="tiny">Elige sus temas. Los mapas de esos temas y las postales que los siguen entran solos; abajo puedes añadir otros. La mesa solo reúne: nada se mueve ni se copia.</p>
         ${group('Temas de tarjetas', topicsOf(state.cards).map(topic => option('topics', topic.name, topic.name, plural(topic.count, 'tarjeta', 'tarjetas'))), 'Todavía no tienes tarjetas.')}
-        ${group('Mapas', maps.map(map => option('diagrams', map.id, map.title, map.type === 'image' ? 'imagen' : plural(map.nodes?.length ?? 0, 'idea', 'ideas'))), 'Todavía no tienes mapas.')}
-        ${group('Postales de Hope', state.goals.map(goal => option('goals', goal.id, goal.title, goal.achieved ? 'cumplida' : 'en camino')), 'Todavía no has escrito ninguna postal.')}
+        ${group('Otros mapas', maps.map(map => option('diagrams', map.id, map.title, map.type === 'image' ? 'imagen' : plural(map.nodes?.length ?? 0, 'idea', 'ideas'))), 'Todavía no tienes mapas.')}
+        ${group('Otras postales de Hope', state.goals.map(goal => option('goals', goal.id, goal.title, goal.achieved ? 'cumplida' : 'en camino')), 'Todavía no has escrito ninguna postal.')}
         <div class="modal-actions">
           ${table ? `<button class="text-button danger form-switch" id="delete-table" type="button">${icon('trash')} Quitar esta mesa</button>` : ''}
           <button class="button primary" type="submit">${icon('check')} ${table ? 'Guardar mesa' : 'Crear mesa'}</button>

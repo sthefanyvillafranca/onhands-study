@@ -119,8 +119,8 @@ export function mountFlashcards(container, {
         <button role="tab" data-tab="stats" id="tab-stats">Progreso</button>
         <button role="tab" data-tab="sky" id="tab-sky">Cielo</button>
       </div>
-      <label class="select-wrap topic-select">${icon('cards')}<select id="topic-select" aria-label="Tema que quieres estudiar"></select></label>
-      <label class="select-wrap topic-select section-select" hidden>${icon('leaf')}<select id="section-select" aria-label="Sección del tema"></select></label>
+      <label class="select-wrap topic-select">${icon('cards')}<span class="select-label">Tema</span><select id="topic-select" aria-label="Tema que quieres estudiar"></select></label>
+      <label class="select-wrap topic-select section-select" hidden>${icon('leaf')}<span class="select-label">Sección</span><select id="section-select" aria-label="Sección del tema"></select></label>
       <div class="study-tools">
         <button class="icon-button" id="import-cards" aria-label="Importar tarjetas" title="Importar JSON">${icon('upload')}</button>
         <button class="icon-button" id="export-cards" aria-label="Exportar tarjetas" title="Exportar JSON">${icon('download')}</button>

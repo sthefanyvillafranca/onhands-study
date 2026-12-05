@@ -213,8 +213,8 @@ export function mountHome(main, {
       <div class="section-top"><span class="eyebrow">${label}</span>${icon(symbol)}</div>
       ${rows.length ? `<ul class="topic-rows">${rows.join('')}</ul>` : `<p class="table-empty">${empty}</p>`}
     </section>`;
-  const row = (attribute, value, name, tag) => `
-    <li><button class="topic-row" ${attribute}="${esc(value)}">
+  const row = (attribute, value, name, tag, hint = '') => `
+    <li><button class="topic-row" ${attribute}="${esc(value)}"${hint ? ` title="${esc(hint)}"` : ''}>
       <span class="topic-row-name">${esc(name)}</span><span class="tag">${esc(tag)}</span>${icon('open')}
     </button></li>`;
   // Bajo cada tema, sus secciones: cada una abre el repaso de esa parte.
@@ -253,8 +253,8 @@ export function mountHome(main, {
       </div>
       <div class="table-columns">
         ${column('TARJETAS', 'cards', byTopic.map(topic => row('data-topic', topic.name, topic.name, topic.due ? `${topic.due} hoy` : 'al día') + sectionRows(topic.name)), 'Ningún tema en esta mesa.')}
-        ${column('MAPAS', 'nodes', contents.diagrams.map(map => row('data-map', map.id, map.title, map.type === 'image' ? 'imagen' : plural(map.nodes?.length ?? 0, 'idea', 'ideas'))), 'Ningún mapa en esta mesa.')}
-        ${column('POSTALES', 'maker', contents.goals.map(goal => row('data-goal', goal.id, goal.title, goal.achieved ? 'cumplida' : countdown(goal, day))), 'Ninguna postal en esta mesa.')}
+        ${column('MAPAS', 'nodes', contents.diagrams.map(map => row('data-map', map.id, map.title, map.type === 'image' ? 'imagen' : plural(map.nodes?.length ?? 0, 'idea', 'ideas'), contents.related.has(map.id) ? 'Está aquí por su tema' : '')), 'Ningún mapa de estos temas. Añade otro en «Editar mesa».')}
+        ${column('POSTALES', 'maker', contents.goals.map(goal => row('data-goal', goal.id, goal.title, goal.achieved ? 'cumplida' : countdown(goal, day), contents.related.has(goal.id) ? 'Está aquí porque sigue uno de sus temas' : '')), 'Ninguna postal sigue estos temas. Añade una en «Editar mesa».')}
       </div>`;
     view.querySelector('#edit-table').onclick = () => tableForm(table, {
       onRemoved: () => {

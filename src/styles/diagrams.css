@@ -35,23 +35,58 @@ body[data-route="diagrams"] .workspace main {
   margin-left: auto;
 }
 
+/* Un desplegable (el mapa, el tema, la sección) se ve como un botón: con borde, su nombre
+   delante y la flecha pegada al texto elegido, para que quede claro que se puede cambiar. */
 .select-wrap {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
+  padding-left: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff0d;
   color: var(--mint);
   position: relative;
+  cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+
+.select-wrap:hover {
+  border-color: var(--edge);
+  background: #ffffff17;
+}
+
+/* El foco de teclado se dibuja en el botón entero, no solo en el texto. */
+.select-wrap:has(select:focus-visible) {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+
+.select-wrap select:focus-visible {
+  outline: none;
+}
+
+.select-label {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.select-label::after {
+  content: ":";
 }
 
 .select-wrap:after {
   content: "";
-  width: 6px;
-  height: 6px;
-  border-right: 1px solid var(--muted);
-  border-bottom: 1px solid var(--muted);
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border-right: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
   transform: rotate(45deg);
   position: absolute;
-  right: 10px;
+  right: 14px;
   pointer-events: none;
 }
 
@@ -60,9 +95,14 @@ body[data-route="diagrams"] .workspace main {
   background: transparent;
   border: 0;
   color: var(--ink);
-  padding: 9px 30px 9px 0;
+  padding: 9px 36px 9px 0;
   max-width: 100%;
+  min-width: 0;
   font-size: 14px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  /* Mide lo elegido, no la opción más larga: la flecha queda junto al texto. */
+  field-sizing: content;
 }
 
 .diagram-viewport {
@@ -324,15 +364,9 @@ body[data-route="diagrams"] .workspace main {
 }
 
 .diagram-toolbar .select-wrap {
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
-  max-width: 420px;
-}
-
-.diagram-toolbar .select-wrap select {
-  width: 100%;
-  text-overflow: ellipsis;
-  min-width: 0;
+  max-width: 460px;
 }
 
 .diagram-file-actions {

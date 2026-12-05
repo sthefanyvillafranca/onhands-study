@@ -141,3 +141,50 @@ test('Las mesas se guardan con el espacio, viajan en la copia y sueltan lo que y
     }]
   }), /mesas/);
 });
+
+test('Los mapas y postales de sus temas entran en la mesa sin marcarlos', () => {
+  const cards = [{
+    id: 'c1',
+    topic: 'SP1 · Mapa general',
+    question: '¿A?',
+    answer: 'B'
+  }, {
+    id: 'c2',
+    topic: 'Java',
+    question: '¿C?',
+    answer: 'D',
+    link: {
+      diagram: 'enlazado',
+      node: 'n1'
+    }
+  }];
+  const map = (id, title) => ({
+    id,
+    title,
+    nodes: []
+  });
+  const diagrams = [map('del-tema', 'SP1 · Mapa general: las piezas del sistema'), map('otro', 'SP2 · El MCP'), map(
+    'enlazado', 'Un mapa con otro nombre'), map('parecido', 'JavaScript básico'), map('elegido', 'Notas sueltas')];
+  const goals = [{
+    id: 'sigue',
+    topic: 'SP1 · Mapa general'
+  }, {
+    id: 'suelta',
+    topic: null
+  }];
+  const table = createTable({
+    name: 'Acceso a datos',
+    topics: ['SP1 · Mapa general', 'Java'],
+    diagrams: ['elegido']
+  }, 'mesa-1');
+  const contents = tableContents(table, {
+    cards,
+    diagrams,
+    goals
+  });
+  // Primero lo elegido a mano; después, el mapa cuyo título empieza por el tema y el mapa del que
+  // nació una tarjeta del tema. «JavaScript» no es del tema «Java».
+  assert.deepEqual(contents.diagrams.map(item => item.id), ['elegido', 'del-tema', 'enlazado']);
+  assert.deepEqual(contents.goals.map(item => item.id), ['sigue']);
+  assert.deepEqual([...contents.related].sort(), ['del-tema', 'enlazado', 'sigue']);
+});

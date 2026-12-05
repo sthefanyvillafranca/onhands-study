@@ -1,6 +1,9 @@
 // Mesas: cada una reúne, bajo un nombre, los temas de tarjetas, los mapas y las postales de una
 // materia. Solo agrupa: lo que contiene sigue viviendo en su herramienta y puede estar en varias
 // mesas a la vez. Funciones puras.
+import {
+  diagramFitsTopic
+} from './links.js';
 
 export const MAX_TABLES = 12;
 export const MAX_TABLE_NAME = 60;
@@ -71,16 +74,28 @@ export function renameTopic(tables, from, to) {
   } : table);
 }
 
-// Lo que una mesa enseña: solo lo que sigue existiendo, en el orden en que se eligió.
+// Lo que una mesa enseña: solo lo que sigue existiendo. Primero lo elegido a mano, en su orden;
+// después lo que llega por sus temas sin marcarlo: los mapas de esos temas (por su título o
+// porque alguna tarjeta del tema nació de una de sus ideas) y las postales que siguen alguno.
+// `related` dice qué entró así.
 export function tableContents(table, {
   cards,
   diagrams,
   goals
 }) {
-  const topics = new Set(cards.map(card => card.topic));
+  const existing = new Set(cards.map(card => card.topic));
+  const topics = table.topics.filter(name => existing.has(name));
+  const chosen = (ids, list) => ids.map(id => list.find(item => item.id === id)).filter(Boolean);
+  const pickedDiagrams = chosen(table.diagrams, diagrams);
+  const pickedGoals = chosen(table.goals, goals);
+  const linked = new Set(cards.filter(card => topics.includes(card.topic) && card.link).map(card => card.link.diagram));
+  const extraDiagrams = diagrams.filter(diagram => !table.diagrams.includes(diagram.id) && (linked.has(diagram.id) ||
+    topics.some(name => diagramFitsTopic(diagram, name))));
+  const extraGoals = goals.filter(goal => !table.goals.includes(goal.id) && topics.includes(goal.topic));
   return {
-    topics: table.topics.filter(name => topics.has(name)),
-    diagrams: table.diagrams.map(id => diagrams.find(diagram => diagram.id === id)).filter(Boolean),
-    goals: table.goals.map(id => goals.find(goal => goal.id === id)).filter(Boolean)
+    topics,
+    diagrams: [...pickedDiagrams, ...extraDiagrams],
+    goals: [...pickedGoals, ...extraGoals],
+    related: new Set([...extraDiagrams, ...extraGoals].map(item => item.id))
   };
 }

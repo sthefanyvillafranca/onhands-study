@@ -25,13 +25,20 @@ export function linkCounts(cards, diagramId) {
 
 const normalize = text => String(text).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
-// El tema que mejor encaja con un mapa: uno cuyo nombre sea el principio del título del mapa
-// (así «M1 · Regresión lineal» encaja con el mapa «M1 · Regresión lineal desde cero»).
-// Si ninguno encaja, el propio título del mapa.
-export function topicForDiagram(diagram, cards) {
+// Un mapa es de un tema si su título empieza por el nombre del tema, como palabra entera: así
+// «M1 · Regresión lineal» encaja con el mapa «M1 · Regresión lineal desde cero», pero «Java» no
+// encaja con «JavaScript».
+export function diagramFitsTopic(diagram, topic) {
   const title = normalize(diagram.title);
-  const match = topicsOf(cards).map(topic => topic.name).filter(name => title.startsWith(normalize(name).replace(
-    /[.:]+$/, ''))).sort((a, b) => b.length - a.length)[0];
+  const name = normalize(topic).replace(/[.:]+$/, '');
+  return Boolean(name) && title.startsWith(name) && !/[a-z0-9]/.test(title.charAt(name.length));
+}
+
+// El tema que mejor encaja con un mapa (el más largo de los que encajan). Si ninguno encaja, el
+// propio título del mapa.
+export function topicForDiagram(diagram, cards) {
+  const match = topicsOf(cards).map(topic => topic.name).filter(name => diagramFitsTopic(diagram, name)).sort((a, b) =>
+    b.length - a.length)[0];
   return match ?? String(diagram.title).slice(0, 80).trim();
 }
 

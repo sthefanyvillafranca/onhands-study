@@ -362,13 +362,13 @@
 }
 
 .topic-select {
-  flex: 1 1 220px;
+  flex: 0 1 auto;
   min-width: 0;
   max-width: 380px;
 }
 
 .section-select {
-  flex: 0 1 240px;
+  max-width: 300px;
 }
 
 .card-group-actions {
@@ -377,11 +377,6 @@
   gap: 4px 16px;
 }
 
-.topic-select select {
-  width: 100%;
-  min-width: 0;
-  text-overflow: ellipsis;
-}
 
 .study-tabs button {
   font-size: 14px;
@@ -1481,7 +1476,11 @@ merror {
 
   /* El tema y las herramientas comparten la primera fila; las pestañas ocupan la segunda. */
   .topic-select {
-    flex-basis: 150px;
+    flex: 1 1 150px;
+  }
+
+  .topic-select select {
+    width: 100%;
   }
 
   .study-tools {
