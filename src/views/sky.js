@@ -68,27 +68,32 @@ export function mountSky(host, {
 
   host.innerHTML = `
     <div class="sky-layout ${className}">
-      <div class="sky">
-        <canvas class="sky-dust" aria-hidden="true"></canvas>
-        <svg class="sky-map" role="group" aria-label="${label}">
-          <defs>${defs}</defs>
-          <g class="sky-world"></g>
-        </svg>
+      <div class="sky-stage">
+        <div class="sky">
+          <canvas class="sky-dust" aria-hidden="true"></canvas>
+          <svg class="sky-map" role="group" aria-label="${label}">
+            <defs>${defs}</defs>
+            <g class="sky-world"></g>
+          </svg>
+        </div>
         ${legend ? `<ul class="sky-legend">${legend}</ul>` : ''}
         <div class="sky-zoom">
           <button class="icon-button" data-sky-zoom="out" aria-label="Alejar">${icon('minus')}</button>
-          <button class="icon-button" data-sky-zoom="fit" aria-label="Ver todo el cielo" title="Ver todo · Esc o puño">${icon('focus')}</button>
+          <button class="icon-button" data-sky-zoom="fit" aria-label="Ver todo el cielo" title="Ver todo · R o puño">${icon('focus')}</button>
           <button class="icon-button" data-sky-zoom="in" aria-label="Acercar">${icon('plus')}</button>
+          <button class="icon-button" data-sky-zoom="expand" aria-pressed="false"></button>
         </div>
       </div>
-      <aside class="sky-panel glass" aria-live="polite"></aside>
+      <aside class="sky-panel" aria-live="polite"></aside>
     </div>
-    <p class="sky-hint">${hint}</p>`;
+    <p class="sky-hint">${hint} <span>·</span> <kbd>F</kbd> pantalla completa</p>`;
+  const layoutBox = host.querySelector('.sky-layout');
   const sky = host.querySelector('.sky');
   const svg = host.querySelector('.sky-map');
   const world = host.querySelector('.sky-world');
   const panel = host.querySelector('.sky-panel');
   const canvas = host.querySelector('.sky-dust');
+  const expandButton = host.querySelector('[data-sky-zoom="expand"]');
 
   // ——— Polvo de estrellas: un fondo de partículas que se desplaza un poco con la cámara ———
   const dust = Array.from({
@@ -159,12 +164,47 @@ export function mountSky(host, {
     };
   }
 
-  function measureFit() {
+  // La parte del cielo que se ve de verdad. Sus bordes se funden con la página (salvo a pantalla
+  // completa), así que las estrellas se encuadran lejos de ellos; y si el panel flota encima (a
+  // la derecha o, en un móvil a pantalla completa, abajo), en lo que queda libre a su lado.
+  function visible() {
     const {
       width,
       height
     } = size();
-    fitted = fitView(width, height, model?.width || width, model?.height || height, 24);
+    const fade = expanded ? 0 : (parseFloat(getComputedStyle(layoutBox).getPropertyValue('--sky-feather')) || 0) * .35;
+    let right = width - fade,
+      bottom = height - fade;
+    if (getComputedStyle(panel).position === 'absolute') {
+      if (panel.offsetLeft > width / 3) right = Math.max(width * .4, panel.offsetLeft - 16);
+      else bottom = Math.max(height * .4, panel.offsetTop - 16);
+    }
+    return {
+      x: fade,
+      y: fade,
+      width: Math.max(1, right - fade),
+      height: Math.max(1, bottom - fade)
+    };
+  }
+
+  // Encaja un rectángulo del mundo (x, y, ancho, alto) en la parte visible del cielo.
+  function fitInto(area, padding) {
+    const box = visible();
+    const fit = fitView(box.width, box.height, area.width || box.width, area.height || box.height, padding);
+    return {
+      scale: fit.scale,
+      x: box.x + box.width / 2 - (area.x + area.width / 2) * fit.scale,
+      y: box.y + box.height / 2 - (area.y + area.height / 2) * fit.scale
+    };
+  }
+
+  function measureFit() {
+    fitted = fitInto({
+      x: 0,
+      y: 0,
+      width: model?.width || 0,
+      height: model?.height || 0
+    }, 16);
     return fitted;
   }
 
@@ -200,13 +240,10 @@ export function mountSky(host, {
   } = {}) {
     const point = model?.positions.get(id);
     if (!point) return;
-    const {
-      width,
-      height
-    } = size();
+    const box = visible();
     const area = areaOf(id, model);
     const scale = area ?
-      clamp(fitView(width, height, area.width, area.height, 40).scale, fitted.scale, fitted.scale * 4) :
+      clamp(fitInto(area, 40).scale, fitted.scale, fitted.scale * 4) :
       clamp(Math.max(view.scale, fitted.scale * 1.7), fitted.scale, fitted.scale * 4);
     const center = area ? {
       x: area.x + area.width / 2,
@@ -214,8 +251,8 @@ export function mountSky(host, {
     } : point;
     const target = {
       scale,
-      x: width / 2 - center.x * scale,
-      y: height / 2 - center.y * scale
+      x: box.x + box.width / 2 - center.x * scale,
+      y: box.y + box.height / 2 - center.y * scale
     };
     if (animate) moveTo(target);
     else {
@@ -254,7 +291,7 @@ export function mountSky(host, {
       onSelect(null);
     }
     const empty = !model.ids.length;
-    sky.classList.toggle('is-empty', empty);
+    layoutBox.classList.toggle('is-empty', empty);
     world.innerHTML = empty ? '' : renderWorld(model);
     if (!empty) mark();
     showPanel();
@@ -318,11 +355,53 @@ export function mountSky(host, {
   }
 
   function zoom(factor, cx, cy) {
-    const box = sky.getBoundingClientRect();
+    const box = visible();
     cancelAnimationFrame(animation);
-    view = zoomAt(view, factor, cx ?? box.width / 2, cy ?? box.height / 2, fitted.scale * .5, fitted.scale * 5);
+    view = zoomAt(view, factor, cx ?? box.x + box.width / 2, cy ?? box.y + box.height / 2, fitted.scale * .5, fitted
+      .scale * 5);
     apply();
   }
+
+  // ——— Pantalla completa ———
+  // El cielo ocupa la ventana (como los diagramas en pantalla grande) y, si el navegador lo
+  // permite, la pantalla entera. Esc, F o el botón vuelven a la página.
+  let expanded = false,
+    ownsFullscreen = false;
+
+  function labelExpand() {
+    expandButton.setAttribute('aria-pressed', String(expanded));
+    expandButton.setAttribute('aria-label', expanded ? 'Salir de pantalla completa' : 'Ver en pantalla completa');
+    expandButton.title = expanded ? 'Salir · Esc o F' : 'Pantalla completa · F';
+    expandButton.innerHTML = icon(expanded ? 'shrink' : 'expand');
+  }
+
+  function expand(open) {
+    if (open === expanded) return;
+    expanded = open;
+    document.body.classList.toggle('sky-expanded', open);
+    labelExpand();
+    if (open) {
+      window.scrollTo({
+        top: 0,
+        behavior: 'instant'
+      });
+      // Solo funciona tras un clic o una tecla; con un gesto de la cámara basta con la ventana.
+      document.documentElement.requestFullscreen?.().then(() => {
+        ownsFullscreen = true;
+      }, () => {});
+    } else if (ownsFullscreen) {
+      ownsFullscreen = false;
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    }
+  }
+  labelExpand();
+  // Si se sale de la pantalla completa del navegador (con Esc), el cielo vuelve a la página.
+  listen(document, 'fullscreenchange', () => {
+    if (!document.fullscreenElement && ownsFullscreen) {
+      ownsFullscreen = false;
+      expand(false);
+    }
+  });
 
   // ——— Ratón y teclado ———
   listen(world, 'click', event => {
@@ -382,8 +461,10 @@ export function mountSky(host, {
     else if (event.target.closest('[data-sky-open]') && current) onActivate(current);
     else if (action) onAction(action);
     else if (zoomButton) {
-      if (zoomButton.dataset.skyZoom === 'fit') overview();
-      else zoom(zoomButton.dataset.skyZoom === 'in' ? 1.3 : 1 / 1.3);
+      const kind = zoomButton.dataset.skyZoom;
+      if (kind === 'expand') expand(!expanded);
+      else if (kind === 'fit') overview();
+      else zoom(kind === 'in' ? 1.3 : 1 / 1.3);
     }
   });
   // Se escucha en document para llegar antes que los atajos globales de la aplicación: la tecla
@@ -399,7 +480,14 @@ export function mountSky(host, {
     } else if (event.key === 'Enter' && event.target.closest?.('[data-star]') && current) {
       event.preventDefault();
       onActivate(current);
-    } else if (event.key === 'Escape' && current) overview();
+    } else if (event.key.toLowerCase() === 'f' && !event.repeat) {
+      event.preventDefault();
+      expand(!expanded);
+    } else if (event.key === 'Escape') {
+      // Primero se sale de la pantalla completa; después, de la estrella elegida.
+      if (expanded) expand(false);
+      else if (current) overview();
+    }
   });
 
   // ——— Gestos ———
@@ -479,6 +567,7 @@ export function mountSky(host, {
     overview,
     current: () => current,
     dispose() {
+      expand(false);
       abort.abort();
       observer.disconnect();
       cancelAnimationFrame(animation);

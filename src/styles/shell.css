@@ -491,15 +491,21 @@
   color: #fff5f8;
 }
 
-/* Diagramas en pantalla grande: el mapa ocupa la ventana y el resto de la interfaz se aparta. */
+/* Diagramas y cielos en pantalla grande: el mapa o el cielo ocupa la ventana y el resto de la
+   interfaz se aparta. */
 .diagram-expanded .sidebar,
 .diagram-expanded .topbar,
 .diagram-expanded .workspace-footer,
-.diagram-expanded .storage-warning {
+.diagram-expanded .storage-warning,
+.sky-expanded .sidebar,
+.sky-expanded .topbar,
+.sky-expanded .workspace-footer,
+.sky-expanded .storage-warning {
   display: none;
 }
 
-.diagram-expanded .app-shell {
+.diagram-expanded .app-shell,
+.sky-expanded .app-shell {
   grid-template-columns: 1fr;
   width: 100%;
   max-width: none;
@@ -512,6 +518,11 @@
 .diagram-expanded .workspace main {
   display: flex;
   padding: 12px;
+}
+
+/* El cielo llega hasta el borde de la ventana. */
+body.sky-expanded .workspace main {
+  padding: 0;
 }
 
 @media (min-width: 1600px) {

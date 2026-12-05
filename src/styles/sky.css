@@ -1,22 +1,31 @@
 /* Los cielos: Hope (cada postal es una estrella) y Flashcards (cada tarjeta es una estrella y
-   cada tema, una constelación). El cielo es oscuro en todos los ambientes. */
+   cada tema, una constelación). El cielo es oscuro en todos los ambientes.
+
+   No es una caja metida en la página: sus bordes se funden con el atardecer y el panel flota
+   sobre él, como parte de la misma noche. En pantalla completa ocupa toda la ventana. */
 .sky-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 16px;
-  align-items: stretch;
+  --sky-panel-width: 300px;
+  /* Cuánto tarda el cielo en fundirse con la página, con una curva suave y no una línea. */
+  --sky-feather: 140px;
+  --sky-fade: transparent 0, #0000002e calc(var(--sky-feather) * .2), #0000008c calc(var(--sky-feather) * .5), #000000e0 calc(var(--sky-feather) * .79), #000 var(--sky-feather);
+  position: relative;
+}
+
+.sky-stage {
+  position: relative;
 }
 
 .sky {
   position: relative;
-  height: clamp(440px, 64vh, 700px);
-  border: 1px solid var(--edge);
-  border-radius: 20px;
-  background: radial-gradient(ellipse 80% 70% at 50% 40%, #241634 0%, #120b1c 62%, #07040b 100%);
-  box-shadow: inset 0 1px 0 #ffffff26, 0 0 50px -20px var(--glow), 0 24px 48px -26px #000c;
+  height: clamp(520px, 74vh, 860px);
+  background: radial-gradient(ellipse 70% 65% at 45% 48%, #2a1a3c 0%, #170e24 55%, #100a1a 100%);
   overflow: hidden;
   cursor: grab;
   touch-action: none;
+  -webkit-mask-image: linear-gradient(to right, var(--sky-fade)), linear-gradient(to left, var(--sky-fade)), linear-gradient(to bottom, var(--sky-fade)), linear-gradient(to top, var(--sky-fade));
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, var(--sky-fade)), linear-gradient(to left, var(--sky-fade)), linear-gradient(to bottom, var(--sky-fade)), linear-gradient(to top, var(--sky-fade));
+  mask-composite: intersect;
 }
 
 .sky.is-dragging {
@@ -154,21 +163,21 @@
   }
 }
 
+/* La leyenda y los controles flotan sobre el cielo sin caja propia. */
 .sky-legend {
   position: absolute;
-  bottom: 14px;
-  left: 16px;
+  bottom: 26px;
+  left: 44px;
   display: flex;
   flex-wrap: wrap;
   gap: 6px 16px;
-  max-width: calc(100% - 170px);
+  max-width: calc(100% - 300px);
   margin: 0;
-  padding: 7px 12px;
-  border-radius: 10px;
-  background: #07040bcc;
+  padding: 0;
   list-style: none;
   font-size: 12px;
   color: #f1e6ee;
+  text-shadow: 0 1px 6px #0b0612, 0 0 2px #0b0612;
   pointer-events: none;
 }
 
@@ -189,8 +198,8 @@
 
 .sky-zoom {
   position: absolute;
-  right: 12px;
-  bottom: 10px;
+  right: 40px;
+  bottom: 18px;
   display: flex;
   gap: 2px;
 }
@@ -204,14 +213,47 @@
   color: #fff;
 }
 
+.sky-zoom [data-sky-zoom="expand"] {
+  margin-left: 6px;
+}
+
+/* El panel es vidrio de noche: oscuro y translúcido, para que se lea como parte del cielo. */
 .sky-panel {
   display: flex;
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  max-height: clamp(440px, 64vh, 700px);
+  margin-top: 4px;
   padding: 20px;
   overflow-y: auto;
+  border: 1px solid #ffffff1f;
+  border-radius: 18px;
+  background: linear-gradient(165deg, #2b1a3bbf, #120b1cd9);
+  box-shadow: inset 0 1px 0 #ffffff1a, 0 24px 50px -28px #000;
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  backdrop-filter: blur(14px) saturate(1.15);
+  color: var(--ink);
+}
+
+/* En pantallas anchas el panel flota sobre el cielo, a la derecha; en las demás va debajo y
+   el cielo conserva todo el ancho. */
+@media (min-width: 1240px) {
+  .sky-panel {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    width: var(--sky-panel-width);
+    max-height: calc(100% - 48px);
+    margin: 0;
+  }
+
+  .sky-zoom {
+    right: calc(var(--sky-panel-width) + 40px);
+  }
+
+  .sky-legend {
+    max-width: calc(100% - var(--sky-panel-width) - 260px);
+  }
 }
 
 /* Si el panel no cabe, se desplaza; nada dentro se encoge (la tabla de cifras desaparecería). */
@@ -340,9 +382,41 @@
   color: var(--soft);
 }
 
-.sky.is-empty .sky-legend,
-.sky.is-empty .sky-zoom {
+.sky-layout.is-empty .sky-legend,
+.sky-layout.is-empty .sky-zoom {
   display: none;
+}
+
+/* Pantalla completa: el cielo ocupa toda la ventana y el resto de la página se aparta. */
+.sky-expanded .page-heading,
+.sky-expanded .study-toolbar,
+.sky-expanded .goal-toolbar,
+.sky-expanded .sky-hint {
+  display: none;
+}
+
+.sky-expanded .sky {
+  height: 100dvh;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+.sky-expanded .sky-panel {
+  position: absolute;
+  top: 24px;
+  right: 24px;
+  width: var(--sky-panel-width);
+  max-height: calc(100% - 48px);
+  margin: 0;
+}
+
+.sky-expanded .sky-legend {
+  bottom: 20px;
+  left: 24px;
+}
+
+.sky-expanded .sky-zoom {
+  right: calc(var(--sky-panel-width) + 40px);
 }
 
 html[data-motion=false] .star.is-current .star-hit {
@@ -414,6 +488,13 @@ html[data-motion=false] .star.is-current .star-hit {
   50% {
     stroke-opacity: .35;
   }
+}
+
+/* De lejos, los halos se recogen para que una constelación no se vuelva una mancha de luz. */
+.sky.is-far .card-star .star-halo {
+  transform: scale(.6);
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 /* Con tantas estrellas, solo se lee la pregunta de la elegida o la señalada. */
@@ -613,23 +694,47 @@ html[data-motion=false] .star.is-current .star-hit {
   align-self: flex-start;
 }
 
-@media (max-width: 1050px) {
-  .sky-layout {
-    grid-template-columns: 1fr;
-  }
-
-  .sky-panel {
-    max-height: none;
-  }
-}
-
 @media (max-width: 760px) {
+  .sky-layout {
+    --sky-feather: 64px;
+  }
+
   .sky {
     height: 62vh;
   }
 
+  /* En el móvil la leyenda va debajo del cielo, en una línea, y los controles arriba. */
   .sky-legend {
-    max-width: calc(100% - 140px);
+    position: static;
+    justify-content: center;
+    max-width: none;
+    margin: 6px 16px 0;
     font-size: 11px;
+  }
+
+  .sky-zoom {
+    top: 10px;
+    right: 14px;
+    bottom: auto;
+  }
+
+  /* En un móvil, a pantalla completa el panel sube desde abajo y deja el cielo arriba. */
+  .sky-expanded .sky-panel {
+    top: auto;
+    right: 10px;
+    bottom: 10px;
+    left: 10px;
+    width: auto;
+    max-height: 44%;
+  }
+
+  .sky-expanded .sky-legend {
+    display: none;
+  }
+
+  .sky-expanded .sky-zoom {
+    top: 12px;
+    right: 12px;
+    bottom: auto;
   }
 }

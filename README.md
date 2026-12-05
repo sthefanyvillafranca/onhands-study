@@ -63,8 +63,11 @@ Para viajar:
 | Leer su postal | Intro o Espacio | Abrir la palma |
 | Ver todo el cielo | Esc o R | Cerrar el puño |
 | Moverse y acercarse | Arrastrar y rueda | Un pinch, y dos para el zoom |
+| Pantalla completa | F o su botón (Esc para salir) | — |
 
-El panel lateral muestra la postal elegida, sus datos y las estrellas a las que está unida, con el motivo de cada lazo. Las reglas de los lazos y la disposición del cielo están en `src/core/constellation.js`.
+El cielo no va dentro de una caja: sus bordes se funden con el atardecer de la página y el panel flota sobre él (en pantallas estrechas, debajo). A pantalla completa ocupa toda la ventana y, si el navegador lo permite, toda la pantalla.
+
+El panel muestra la postal elegida, sus datos y las estrellas a las que está unida, con el motivo de cada lazo. Las reglas de los lazos y la disposición del cielo están en `src/core/constellation.js`.
 
 ### El cielo de lo que estudias
 
@@ -73,7 +76,7 @@ En Flashcards, la pestaña **Cielo** muestra todas tus tarjetas como estrellas y
 - Una tarjeta **nueva** es un punto apenas visible; mientras **aprendes** brilla cálida y más cuanto más se aleja su repaso; **consolidada** (repaso a 21 días o más) es dorada y con destellos. Las que **tocan hoy** llevan un anillo que late.
 - Cada constelación tiene su nombre y su avance. De lejos solo se lee el nombre corto (`M3`) para que no se pisen; al acercarte, el entero.
 - Elegir un tema lo encuadra, apaga un poco los demás y abre su resumen, con **Repasar este tema**. Elegir una tarjeta muestra su pregunta en el panel; Espacio, Intro o la palma muestran la respuesta. Aquí se explora: las tarjetas se califican al estudiar.
-- Se viaja igual que por la constelación de Hope: flechas o deslizar la mano para ir a la estrella vecina, Esc, R o el puño para ver todo el cielo.
+- Se viaja igual que por la constelación de Hope: flechas o deslizar la mano para ir a la estrella vecina, Esc, R o el puño para ver todo el cielo, y F para la pantalla completa.
 
 **Puente con Hope.** Las postales que siguen un tema aparecen como pequeñas postales en el borde de su constelación; **Abrir la postal** lleva a ella en Hope. Al revés, la postal (su botón con un destello) y su estrella en la constelación de Hope tienen **Ver sus tarjetas**, que abre el cielo encuadrando ese tema.
 
