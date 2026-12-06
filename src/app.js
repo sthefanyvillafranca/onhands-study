@@ -206,7 +206,9 @@ function render() {
     navigate,
     persist,
     help: dialogs.help,
-    tableForm: dialogs.tableForm
+    tableForm: dialogs.tableForm,
+    listForm: dialogs.listForm,
+    cardForm: dialogs.cardForm
   });
   else if (route === 'hope') dispose = mountHope(main, {
     state,

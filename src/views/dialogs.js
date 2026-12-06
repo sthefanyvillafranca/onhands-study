@@ -1,9 +1,19 @@
 import {
   icon,
   escapeHTML as esc,
+  inlineCode,
   toast,
   openDialog
 } from '../ui.js';
+import {
+  MAX_LISTS,
+  LIST_LIMITS,
+  listFromText,
+  listToText,
+  mergeItems,
+  createList,
+  validLists
+} from '../core/checklists.js';
 import {
   topicsOf,
   sectionsOf,
@@ -23,7 +33,9 @@ import {
   createTable,
   updateTable,
   removeTable,
-  renameTopic
+  renameTopic,
+  setList,
+  removeList
 } from '../core/tables.js';
 import {
   renderRich,
@@ -69,6 +81,15 @@ const PASTE_EXAMPLE = [
   'Se hace por pasos: 1FN, 2FN, 3FN.',
   '',
   'Una clave {{foránea}} apunta a otra tabla'
+].join('\n');
+// Lo que enseña la caja de una lista antes de escribir: grupos con título y pasos con casilla.
+const LIST_EXAMPLE = [
+  'A. Sin tocar código',
+  '□ Añadir un schema.sql con las tablas',
+  '□ Explicar en el README cómo arrancarla',
+  '',
+  'Nivel 1: limpieza',
+  '□ Quitar el código comentado'
 ].join('\n');
 const shorten = (text, max) => text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text;
 
@@ -826,7 +847,9 @@ export function createDialogs({
     if (remove) remove.onclick = () => {
       if (remove.dataset.armed !== 'true') {
         remove.dataset.armed = 'true';
-        remove.innerHTML = `${icon('trash')} Sí, quitarla (su contenido se queda)`;
+        const lists = table.lists?.length ?? 0;
+        remove.innerHTML = lists ? `${icon('trash')} Sí, quitarla con ${lists === 1 ? 'su lista' : `sus ${lists} listas`} (lo demás se queda)` :
+          `${icon('trash')} Sí, quitarla (su contenido se queda)`;
         return;
       }
       state.tables = removeTable(state.tables, table.id);
@@ -840,6 +863,97 @@ export function createDialogs({
     return d;
   }
 
+  // Una lista de pasos dentro de una mesa. Se crea pegando el texto tal cual (de un chat, de tus
+  // apuntes) y se edita como texto: los pasos que no cambian conservan lo hecho y su tarjeta.
+  function listForm(table, list = null) {
+    if (!list && (table.lists?.length ?? 0) >= MAX_LISTS) {
+      toast(`Una mesa admite hasta ${MAX_LISTS} listas.`);
+      return null;
+    }
+    const d = openDialog(list ? 'Cuida esta lista.' : 'Una lista para avanzar paso a paso.', `
+      <form id="list-form">
+        <label class="form-field">Nombre de la lista<input name="name" maxlength="${LIST_LIMITS.name}" placeholder="Por ejemplo, Mejorar mis proyectos" value="${esc(list?.name ?? '')}" autocomplete="off" required></label>
+        <label class="form-field">Los pasos <span class="tiny">Pega la lista tal cual. Las líneas con casilla (□, [ ], [x]) son pasos; los títulos (A., Nivel 1, ## Título) los agrupan; lo demás se ignora.</span>
+          <textarea name="text" rows="10" spellcheck="false" placeholder="${esc(LIST_EXAMPLE)}">${esc(list ? listToText(list) : '')}</textarea>
+        </label>
+        <section class="paste-preview" id="list-preview" aria-live="polite"></section>
+        <p id="list-status" class="tiny" role="status"></p>
+        <div class="modal-actions">
+          ${list ? `<button class="text-button danger form-switch" id="delete-list" type="button">${icon('trash')} Borrar esta lista</button>` : ''}
+          <button class="button primary" type="submit">${icon('check')} ${list ? 'Guardar lista' : 'Crear lista'}</button>
+        </div>
+      </form>`, 'paste-dialog');
+    const form = d.querySelector('form');
+    const preview = d.querySelector('#list-preview');
+    const status = d.querySelector('#list-status');
+    let timer = 0;
+
+    function read() {
+      const parsed = listFromText(form.text.value);
+      status.textContent = '';
+      if (!form.text.value.trim()) {
+        preview.innerHTML = '';
+        return parsed;
+      }
+      const groups = new Set(parsed.items.map(item => item.group));
+      const done = parsed.items.filter(item => item.done).length;
+      const notes = [
+        `<strong>${parsed.items.length === 1 ? '1 paso' : `${parsed.items.length} pasos`}</strong>${groups.size > 1 ? ` en ${groups.size} grupos` : ''}`,
+        done ? `${done} ya ${done === 1 ? 'hecho' : 'hechos'}` : '',
+        parsed.ignored ? `${parsed.ignored === 1 ? '1 línea no es un paso' : `${parsed.ignored} líneas no son pasos`}: se ignoran` : '',
+        parsed.cut ? `<span class="paste-warn">${parsed.cut} no caben</span>` : ''
+      ].filter(Boolean);
+      const shown = parsed.items.slice(0, 60);
+      preview.innerHTML = `
+        <p class="paste-summary">${notes.join(' · ')}</p>
+        ${shown.length ? `<ol class="paste-cards">${shown.map(item => `<li><span class="paste-topic">${esc(item.group || 'Sin grupo')}${item.done ? ' · hecho' : ''}</span><strong>${inlineCode(item.text)}</strong></li>`).join('')}</ol>${parsed.items.length > shown.length ? `<p class="tiny">Y ${parsed.items.length - shown.length} más.</p>` : ''}` : ''}`;
+      return parsed;
+    }
+
+    form.addEventListener('input', event => {
+      if (event.target.name !== 'text') return;
+      clearTimeout(timer);
+      timer = setTimeout(read, 120);
+    });
+    form.onsubmit = event => {
+      event.preventDefault();
+      clearTimeout(timer);
+      const parsed = read();
+      const name = form.name.value.trim();
+      if (!parsed.items.length) {
+        status.textContent = 'Pega o escribe al menos un paso.';
+        return;
+      }
+      const next = createList(name, mergeItems(list?.items ?? [], parsed.items, () => crypto.randomUUID()), list?.id ??
+        crypto.randomUUID());
+      if (!next.name || !validLists([next])) {
+        status.textContent = next.name ? 'Algún paso no se pudo leer.' : 'Ponle un nombre a la lista.';
+        return;
+      }
+      state.tables = setList(state.tables, table.id, next);
+      void persist();
+      d.close();
+      render();
+      toast(list ? 'Lista actualizada.' : 'Tu lista ya está en la mesa.');
+    };
+    const remove = d.querySelector('#delete-list');
+    if (remove) remove.onclick = () => {
+      if (remove.dataset.armed !== 'true') {
+        remove.dataset.armed = 'true';
+        remove.innerHTML = `${icon('trash')} Sí, borrarla para siempre`;
+        return;
+      }
+      state.tables = removeList(state.tables, table.id, list.id);
+      void persist();
+      d.close();
+      render();
+      toast('Lista borrada.');
+    };
+    read();
+    (list ? form.text : form.name).focus();
+    return d;
+  }
+
   return {
     help,
     settings,
@@ -850,6 +964,7 @@ export function createDialogs({
     importCards,
     pasteCards,
     tableForm,
-    topicSections
+    topicSections,
+    listForm
   };
 }

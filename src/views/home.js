@@ -2,15 +2,24 @@ import {
   diagrams
 } from '../data/content.js';
 import {
-  tableContents
+  tableContents,
+  setList
 } from '../core/tables.js';
+import {
+  groupsOf,
+  listProgress,
+  toggleItem,
+  linkCard,
+  cardDraftFromItem
+} from '../core/checklists.js';
 import {
   countdown
 } from '../core/goals.js';
 import {
   icon,
   handArt,
-  escapeHTML as esc
+  escapeHTML as esc,
+  inlineCode
 } from '../ui.js';
 import {
   localDay,
@@ -37,6 +46,8 @@ function backupStatus(day) {
 
 // La mesa abierta sobrevive a volver a la portada. Vacío: «Todo», las cuatro herramientas.
 let lastTable = '';
+// Las listas que plegaste siguen plegadas al volver.
+const foldedLists = new Set();
 
 // Lo que dice la portada depende de cómo va el día: hay repaso pendiente, ya está hecho,
 // hoy no toca nada o todavía no hay tarjetas.
@@ -76,7 +87,9 @@ export function mountHome(main, {
   navigate,
   persist,
   help,
-  tableForm
+  tableForm,
+  listForm,
+  cardForm
 }) {
   const now = new Date();
   const day = localDay(now);
@@ -226,6 +239,42 @@ export function mountHome(main, {
     </button></li>`;
   }).join('');
 
+  // Las listas de la mesa: cada paso se marca al hacerlo y puede volverse tarjeta para repasar lo
+  // aprendido. Cada lista se pliega con su título.
+  const itemMarkup = item => {
+    const hasCard = Boolean(item.card) && state.cards.some(card => card.id === item.card);
+    const label = hasCard ? 'Ya tiene tarjeta. Crear otra de este paso' : 'Crear una tarjeta de este paso';
+    return `
+      <li class="check-item${item.done ? ' is-done' : ''}">
+        <label><input type="checkbox" data-item="${esc(item.id)}" ${item.done ? 'checked' : ''}><span>${inlineCode(item.text)}</span></label>
+        <button type="button" class="icon-button check-card${hasCard ? ' has-card' : ''}" data-item-card="${esc(item.id)}" aria-label="${label}" title="${label}">${icon(hasCard ? 'check' : 'cards')}</button>
+      </li>`;
+  };
+  const listMarkup = list => {
+    const {
+      done,
+      total
+    } = listProgress(list);
+    const groups = groupsOf(list);
+    const named = groups.some(group => group.name);
+    return `
+      <details class="checklist glass" data-list="${esc(list.id)}" ${foldedLists.has(list.id) ? '' : 'open'}>
+        <summary>
+          <span class="checklist-name">${esc(list.name)}</span>
+          <span class="checklist-meter" aria-hidden="true"><i style="width:${total ? Math.round(done / total * 100) : 0}%"></i></span>
+          <span class="tag">${done} de ${total}</span>
+        </summary>
+        <div class="checklist-body">
+          ${groups.map(group => `
+            <section class="checklist-group">
+              ${named ? `<h4>${inlineCode(group.name || 'Sin grupo')}<small>${group.done} de ${group.items.length}</small></h4>` : ''}
+              <ul>${group.items.map(itemMarkup).join('')}</ul>
+            </section>`).join('')}
+          <div class="checklist-tools"><button type="button" class="text-button" data-list-edit>${icon('edit')} Editar la lista</button></div>
+        </div>
+      </details>`;
+  };
+
   function renderTable() {
     const table = state.tables.find(item => item.id === lastTable);
     if (!table) lastTable = '';
@@ -245,10 +294,16 @@ export function mountHome(main, {
       ...summarize(state.cards, state.progress, day, name, null, newLimit)
     }));
     const due = byTopic.reduce((sum, topic) => sum + topic.due, 0);
-    const empty = !contents.topics.length && !contents.diagrams.length && !contents.goals.length;
+    const lists = table.lists ?? [];
+    const empty = !contents.topics.length && !contents.diagrams.length && !contents.goals.length && !lists.length;
     view.innerHTML = `
       <div class="table-head">
-        <p>${empty ? 'Esta mesa todavía no reúne nada.' : `${plural(contents.topics.length, 'tema', 'temas')} · ${due ? `${plural(due, 'tarjeta', 'tarjetas')} para hoy` : 'tarjetas al día'} · ${plural(contents.diagrams.length, 'mapa', 'mapas')} · ${plural(contents.goals.length, 'postal', 'postales')}`}</p>
+        <p>${empty ? 'Esta mesa todavía no reúne nada.' : [
+          contents.topics.length ? `${plural(contents.topics.length, 'tema', 'temas')} · ${due ? `${plural(due, 'tarjeta', 'tarjetas')} para hoy` : 'tarjetas al día'}` : '',
+          contents.diagrams.length ? plural(contents.diagrams.length, 'mapa', 'mapas') : '',
+          contents.goals.length ? plural(contents.goals.length, 'postal', 'postales') : '',
+          lists.length ? plural(lists.length, 'lista', 'listas') : ''
+        ].filter(Boolean).join(' · ')}</p>
         <span class="table-head-actions">
           ${contents.topics.length ? `<button class="text-button" id="table-sky">${icon('spark')} Ver su cielo</button>` : ''}
           <button class="text-button" id="edit-table">${icon('settings')} ${empty ? 'Elegir qué va en ella' : 'Editar mesa'}</button>
@@ -258,7 +313,56 @@ export function mountHome(main, {
         ${column('TARJETAS', 'cards', byTopic.map(topic => row('data-topic', topic.name, topic.name, topic.due ? `${topic.due} hoy` : 'al día') + sectionRows(topic.name)), 'Ningún tema en esta mesa.')}
         ${column('MAPAS', 'nodes', contents.diagrams.map(map => row('data-map', map.id, map.title, map.type === 'image' ? 'imagen' : plural(map.nodes?.length ?? 0, 'idea', 'ideas'), contents.related.has(map.id) ? 'Está aquí por su tema' : '')), 'Ningún mapa de estos temas. Añade otro en «Editar mesa».')}
         ${column('POSTALES', 'maker', contents.goals.map(goal => row('data-goal', goal.id, goal.title, goal.achieved ? 'cumplida' : countdown(goal, day), contents.related.has(goal.id) ? 'Está aquí porque sigue uno de sus temas' : '')), 'Ninguna postal sigue estos temas. Añade una en «Editar mesa».')}
-      </div>`;
+      </div>
+      <section class="table-lists" aria-labelledby="lists-heading">
+        <div class="table-lists-head">
+          <h3 id="lists-heading">${icon('check')} Listas</h3>
+          <button type="button" class="button subtle" id="new-list">${icon('plus')} Nueva lista</button>
+        </div>
+        ${lists.length ? lists.map(listMarkup).join('') : '<p class="table-empty">Los pasos para avanzar en esta asignatura, como las mejoras de un proyecto: pega tu lista y ve marcando lo que haces.</p>'}
+      </section>`;
+    const listOf = element => lists.find(list => list.id === element.closest('[data-list]')?.dataset.list);
+    view.querySelector('#new-list').onclick = () => listForm(table);
+    view.querySelectorAll('[data-list]').forEach(details => details.addEventListener('toggle', () => {
+      if (details.open) foldedLists.delete(details.dataset.list);
+      else foldedLists.add(details.dataset.list);
+    }));
+    view.querySelectorAll('[data-list-edit]').forEach(button => button.onclick = () => listForm(table, listOf(
+      button)));
+    // Marcar un paso guarda al momento; la mesa se vuelve a dibujar con su avance.
+    view.querySelectorAll('[data-item]').forEach(input => input.onchange = () => {
+      const list = listOf(input);
+      if (!list) return;
+      state.tables = setList(state.tables, table.id, toggleItem(list, input.dataset.item));
+      void persist();
+      renderTable();
+    });
+    // Una tarjeta de un paso: el borrador va al tema de la mesa, con el grupo como sección. Al
+    // guardarla, el paso la recuerda y su tema entra en la mesa.
+    view.querySelectorAll('[data-item-card]').forEach(button => button.onclick = () => {
+      const list = listOf(button);
+      const item = list?.items.find(entry => entry.id === button.dataset.itemCard);
+      if (!item) return;
+      cardForm(null, {
+        preset: {
+          topic: table.name,
+          section: (item.group || list.name).slice(0, 80),
+          ...cardDraftFromItem(item)
+        },
+        onSaved: card => {
+          const current = state.tables.find(entry => entry.id === table.id);
+          const saved = current?.lists?.find(entry => entry.id === list.id);
+          if (saved) state.tables = setList(state.tables, table.id, linkCard(saved, item.id, card.id));
+          state.tables = state.tables.map(entry => entry.id === table.id && !entry.topics.includes(card.topic) && entry
+            .topics.length < 80 ? {
+              ...entry,
+              topics: [...entry.topics, card.topic]
+            } : entry);
+          void persist();
+          navigate('home');
+        }
+      });
+    });
     view.querySelector('#table-sky')?.addEventListener('click', () => {
       location.hash = `#/flashcards?tab=sky&mesa=${encodeURIComponent(table.id)}`;
     });

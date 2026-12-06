@@ -1,9 +1,14 @@
 // Mesas: cada una reúne, bajo un nombre, los temas de tarjetas, los mapas y las postales de una
 // materia. Solo agrupa: lo que contiene sigue viviendo en su herramienta y puede estar en varias
-// mesas a la vez. Funciones puras.
+// mesas a la vez. Una mesa también guarda sus listas de pasos (checklists), que sí son suyas.
+// Funciones puras.
 import {
   diagramFitsTopic
 } from './links.js';
+import {
+  validLists,
+  normalizeList
+} from './checklists.js';
 
 export const MAX_TABLES = 12;
 export const MAX_TABLE_NAME = 60;
@@ -17,7 +22,8 @@ const references = value => Array.isArray(value) && value.length <= MAX_ITEMS &&
 export function validTables(tables) {
   return Array.isArray(tables) && tables.length <= MAX_TABLES && new Set(tables.map(table => table?.id)).size ===
     tables.length && tables.every(table => table && text(table.id, 80) && text(table.name, MAX_TABLE_NAME) &&
-      references(table.topics) && references(table.diagrams) && references(table.goals));
+      references(table.topics) && references(table.diagrams) && references(table.goals) && (table.lists ===
+        undefined || validLists(table.lists)));
 }
 
 // Con `known` (lo que existe ahora: nombres de tema e identificadores de mapas y postales) la mesa
@@ -29,7 +35,9 @@ export function normalizeTable(table, known) {
     name: table.name,
     topics: keep(table.topics, known?.topics),
     diagrams: keep(table.diagrams, known?.diagrams),
-    goals: keep(table.goals, known?.goals)
+    goals: keep(table.goals, known?.goals),
+    // Las mesas anteriores a las listas no tienen ninguna.
+    lists: (table.lists ?? []).map(normalizeList)
   };
 }
 
@@ -50,18 +58,37 @@ function readFields(fields) {
 export function createTable(fields, id) {
   return {
     id,
-    ...readFields(fields)
+    ...readFields(fields),
+    lists: []
   };
 }
 
+// Editar lo que reúne una mesa no toca sus listas.
 export function updateTable(table, fields) {
   return {
     id: table.id,
-    ...readFields(fields)
+    ...readFields(fields),
+    lists: table.lists ?? []
   };
 }
 
-// Quitar una mesa no toca lo que reunía.
+// Pone una lista en su mesa: la sustituye si ya estaba y, si no, la añade al final.
+export function setList(tables, tableId, list) {
+  return tables.map(table => table.id !== tableId ? table : {
+    ...table,
+    lists: (table.lists ?? []).some(item => item.id === list.id) ? table.lists.map(item => item.id === list.id ?
+      list : item) : [...(table.lists ?? []), list]
+  });
+}
+
+export function removeList(tables, tableId, listId) {
+  return tables.map(table => table.id !== tableId ? table : {
+    ...table,
+    lists: (table.lists ?? []).filter(item => item.id !== listId)
+  });
+}
+
+// Quitar una mesa no toca lo que reunía; sus listas, que son suyas, se van con ella.
 export function removeTable(tables, id) {
   return tables.filter(table => table.id !== id);
 }

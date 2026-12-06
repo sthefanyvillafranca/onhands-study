@@ -47,6 +47,9 @@ export const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({
   '"': '&quot;',
   "'": '&#39;'
 } [c]));
+// Un texto con `código` entre comillas invertidas, como lo escribe un chat: escapado y con el
+// código marcado.
+export const inlineCode = value => escapeHTML(value).replace(/`([^`]+)`/g, '<code>$1</code>');
 let toastTimer;
 export function toast(message) {
   const el = document.getElementById('toast');

@@ -39,7 +39,7 @@ La interfaz utiliza cristal esmerilado, un ambiente de atardecer y movimiento su
 | Contenido propio | Importar PNG, JPG, WebP o mapas JSON; crear, editar, eliminar e importar flashcards, organizadas por temas. |
 | Repaso | Repetición espaciada: cada día aparecen los repasos pendientes y hasta 10 tarjetas nuevas (el cupo se cambia en **Hazlo tuyo**). |
 | Hope | Metas de estudio y de proyectos escritas como postales: destino, fecha, unas líneas para tu yo futuro y paradas del camino. Al cumplirlas quedan selladas. También se ven como una constelación que se recorre con gestos. |
-| Mesas | En la portada, una mesa por materia: le pones nombre y eliges sus temas de tarjetas; los mapas de esos temas y las postales que los siguen entran solos, y puedes añadir otros. Cada fila lleva a su sitio, y **Ver su cielo** abre el cielo de tarjetas con solo sus temas (también se elige en la pestaña Cielo). Quitar una mesa no borra lo que reunía. |
+| Mesas | En la portada, una mesa por materia: le pones nombre y eliges sus temas de tarjetas; los mapas de esos temas y las postales que los siguen entran solos, y puedes añadir otros. Cada fila lleva a su sitio, y **Ver su cielo** abre el cielo de tarjetas con solo sus temas (también se elige en la pestaña Cielo). Cada mesa guarda también sus **listas** de pasos (por ejemplo, las mejoras de un proyecto): se pegan tal cual vienen de un chat o de tus apuntes, agrupadas por niveles, se marcan al hacerlas y cada paso puede volverse una tarjeta para repasar lo aprendido. Quitar una mesa no borra lo que reunía, pero sí sus listas. |
 | Tu copia | Descargar y restaurar materiales, progreso, postales, mesas y preferencias. |
 | Gestos opcionales | Mover con un pinch, ampliar con dos manos y revelar con la palma. |
 

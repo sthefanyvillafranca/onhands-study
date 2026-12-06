@@ -214,6 +214,181 @@
   gap: 4px 18px;
 }
 
+/* Las listas de una mesa: cada una se pliega con su título y su avance; cada paso se marca y
+   puede volverse tarjeta. */
+.table-lists {
+  margin-top: 17px;
+}
+
+.table-lists-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.table-lists-head h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+}
+
+.table-lists-head h3 .icon {
+  width: 17px;
+  height: 17px;
+  color: var(--mint);
+}
+
+.table-lists-head .button {
+  min-height: 36px;
+  padding: 7px 14px;
+  font-size: 13px;
+}
+
+.checklist {
+  margin-bottom: 14px;
+  padding: 4px 23px;
+}
+
+.checklist summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.checklist summary::-webkit-details-marker {
+  display: none;
+}
+
+/* La flecha del plegado, a la izquierda del nombre. */
+.checklist summary::before {
+  content: "";
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  transform: rotate(-45deg);
+  transition: transform .2s;
+}
+
+.checklist[open] summary::before {
+  transform: rotate(45deg);
+}
+
+.checklist-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.checklist-meter {
+  flex: 0 0 120px;
+  height: 4px;
+  border-radius: 4px;
+  background: #ffffff1f;
+  overflow: hidden;
+}
+
+.checklist-meter i {
+  display: block;
+  height: 100%;
+  background: var(--mint);
+}
+
+.checklist-body {
+  padding-bottom: 14px;
+}
+
+.checklist-group h4 {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 14px 0 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.checklist-group h4 small {
+  color: var(--soft);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.checklist-group ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.check-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: 8px;
+}
+
+.check-item:hover {
+  background: #ffffff0d;
+}
+
+.check-item label {
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+  padding: 8px 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.check-item input {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  margin-top: 3px;
+  accent-color: var(--mint);
+}
+
+.check-item code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #ffffff17;
+  font-size: 13px;
+}
+
+.check-item.is-done label span {
+  color: var(--soft);
+}
+
+.check-card {
+  flex-shrink: 0;
+  margin-top: 2px;
+  opacity: .55;
+}
+
+.check-item:hover .check-card,
+.check-card:focus-visible,
+.check-card.has-card {
+  opacity: 1;
+}
+
+.check-card.has-card {
+  color: var(--mint);
+}
+
+.checklist-tools {
+  margin-top: 10px;
+}
+
 .table-columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
@@ -1260,6 +1435,18 @@
   .table-column {
     min-height: 0;
     padding: 18px 18px 12px;
+  }
+
+  .checklist {
+    padding: 2px 14px;
+  }
+
+  .checklist-meter {
+    flex-basis: 56px;
+  }
+
+  .check-item label {
+    padding: 8px 2px;
   }
 
   .module-grid {
