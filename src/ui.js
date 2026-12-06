@@ -1,4 +1,5 @@
 const paths = {
+  "pause": '<path d="M8 5v14M16 5v14"/>',
   "maker": '<circle cx="7" cy="5" r="2.6"/><path d="M3 16v-3a4 4 0 0 1 4-4h1l3 5h4M7 10v6h5v5M3 21v-4h5M2 17h7M12 17h10M19 17v4"/><path d="m13 8 1.5 6H21l1-6Z"/>',
   "home": "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"2\"/>",
   "nodes": "<rect x=\"2\" y=\"9\" width=\"6\" height=\"6\" rx=\"2\"/><rect x=\"16\" y=\"2\" width=\"6\" height=\"6\" rx=\"2\"/><rect x=\"16\" y=\"16\" width=\"6\" height=\"6\" rx=\"2\"/><path d=\"M8 12h4V5h4M12 12v7h4\"/>",

@@ -201,7 +201,7 @@ function render() {
     else link.removeAttribute('aria-current');
   });
   menu(false);
-  if (route === 'home') mountHome(main, {
+  if (route === 'home') dispose = mountHome(main, {
     state,
     navigate,
     persist,

@@ -1,5 +1,44 @@
 /* Valores de diseño: colores, luz y medidas de cada ambiente. */
 :root {
+  --journey-light: #dfc7a61f;
+  --journey-sun: #f0dfc3;
+  --journey-hill-far: #718e9333;
+  --journey-hill-mid: #54757b66;
+  --journey-hill-near: #30515d99;
+  --journey-path-edge: #d3e2d524;
+  --journey-path: #b2c5bd30;
+  --journey-path-dots: #d7ecdf80;
+  --journey-grass: #bdd9cd77;
+  --journey-shadow: #11182740;
+  --journey-hair: #4a2d37;
+  --journey-trousers: #495263;
+  --journey-coat: #e7b5a0;
+  --journey-pack: #829e91;
+  --journey-skin: #f5d2ba;
+  --journey-scarf: #d8e6d1;
+}
+
+html[data-atmosphere=dawn] {
+  --journey-light: #ffc49924;
+  --journey-sun: #f8d7b4;
+  --journey-hill-far: #b08b9e30;
+  --journey-hill-mid: #996f8a40;
+  --journey-hill-near: #704e7166;
+  --journey-path-edge: #ffddc826;
+  --journey-path: #d9b2b536;
+  --journey-path-dots: #ffe4cd77;
+  --journey-grass: #d6abb966;
+}
+
+html[data-atmosphere=night] {
+  --journey-light: #b4cbe51a;
+  --journey-sun: #d7e2ec;
+  --journey-hill-far: #7084a033;
+  --journey-hill-mid: #4e658655;
+  --journey-hill-near: #2b3c6077;
+}
+
+:root {
   --ink: #f2f7f5;
   --muted: #c3d0d3;
   --soft: #aebfc4;

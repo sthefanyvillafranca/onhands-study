@@ -16,6 +16,7 @@ import {
 import {
   countdown
 } from '../core/goals.js';
+import { mountJourney } from './journey.js';
 import {
   icon,
   handArt,
@@ -94,6 +95,7 @@ export function mountHome(main, {
   listForm,
   cardForm
 }) {
+  let journey = null, journeyTable = null;
   const now = new Date();
   const day = localDay(now);
   const newLimit = state.preferences.newPerDay;
@@ -420,7 +422,13 @@ export function mountHome(main, {
     main.querySelector('#module-grid').hidden = Boolean(table);
     // En «Todo», la mesa nueva se crea desde su propia tarjeta, junto a las demás.
     main.querySelector('#new-table').hidden = !table;
-    if (!table) return;
+    if (!table) {
+      journey?.dispose();
+      journey = null;
+      journeyTable = null;
+      view.replaceChildren();
+      return;
+    }
     const contents = tableContents(table, {
       cards: state.cards,
       diagrams: [...diagrams, ...state.diagrams],
@@ -433,7 +441,30 @@ export function mountHome(main, {
     const due = byTopic.reduce((sum, topic) => sum + topic.due, 0);
     const lists = table.lists ?? [];
     const empty = !contents.topics.length && !contents.diagrams.length && !contents.goals.length && !lists.length;
-    view.innerHTML = `
+    const openList = id => {
+      const details = view.querySelector(`details[data-list="${CSS.escape(id)}"]`);
+      if (!details) return;
+      foldedLists.delete(id);
+      details.open = true;
+      details.scrollIntoView({
+        behavior: !state.preferences.motion || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start'
+      });
+      details.querySelector('summary').focus({ preventScroll: true });
+    };
+    if (journeyTable !== table.id) {
+      journey?.dispose();
+      view.innerHTML = '<div id="table-journey"></div><div id="table-content"></div>';
+      journeyTable = table.id;
+      journey = mountJourney(view.querySelector('#table-journey'), {
+        table,
+        state,
+        onList: openList,
+        onGoal: id => { location.hash = `#/hope?postal=${encodeURIComponent(id)}`; },
+        onNew: () => listForm(state.tables.find(item => item.id === table.id))
+      });
+    } else journey.update(table);
+    view.querySelector('#table-content').innerHTML = `
       <div class="table-head">
         <p>${empty ? 'Esta mesa todavía no reúne nada.' : [
           contents.topics.length ? `${plural(contents.topics.length, 'tema', 'temas')} · ${due ? `${plural(due, 'tarjeta', 'tarjetas')} para hoy` : 'tarjetas al día'}` : '',
@@ -477,14 +508,7 @@ export function mountHome(main, {
     });
     // «Abrir el cuaderno» lleva a la lista entera, abierta, más abajo.
     view.querySelectorAll('[data-open-list]').forEach(button => button.onclick = () => {
-      const details = view.querySelector(`details[data-list="${CSS.escape(button.dataset.openList)}"]`);
-      if (!details) return;
-      foldedLists.delete(details.dataset.list);
-      details.open = true;
-      details.scrollIntoView({
-        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-        block: 'start'
-      });
+      openList(button.dataset.openList);
     });
     view.querySelectorAll('details[data-list]').forEach(details => details.addEventListener('toggle', () => {
       if (details.open) foldedLists.delete(details.dataset.list);
@@ -496,9 +520,11 @@ export function mountHome(main, {
     view.querySelectorAll('[data-item]').forEach(input => input.onchange = () => {
       const list = listOf(input);
       if (!list) return;
+      const itemId = input.dataset.item;
       state.tables = setList(state.tables, table.id, toggleItem(list, input.dataset.item));
       void persist();
       renderTable();
+      view.querySelector(`input[data-item="${CSS.escape(itemId)}"]`)?.focus({ preventScroll: true });
     });
     // Una tarjeta de un paso: el borrador va al tema de la mesa, con el grupo como sección. Al
     // guardarla, el paso la recuerda y su tema entra en la mesa.
@@ -584,4 +610,5 @@ export function mountHome(main, {
   main.querySelector('#home-guide').onclick = help;
   main.querySelector('#gesture-guide').onclick = help;
   renderTable();
+  return () => journey?.dispose();
 }
