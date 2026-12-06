@@ -4,6 +4,23 @@ Un espacio personal de estudio: conectar ideas con diagramas, practicar con flas
 
 [Abrir Onhands](https://sthefanyvillafranca.github.io/onhands-study/)
 
+> *Think with your hands: a personal study space with idea maps, spaced-repetition flashcards and optional hand-gesture control. Everything stays in your browser.*
+
+<p align="center">
+  <img src="docs/capturas/inicio.webp" width="100%" alt="Portada de Onhands: «8 ideas te esperan hoy. En tus manos.», con tarjetas de diagramas, flashcards, tu copia y Hope" />
+</p>
+
+<table>
+<tr>
+<td width="50%"><img src="docs/capturas/diagramas.webp" alt="Un mapa de ideas conectadas: Explora, Conecta, Recuerda, Explícalo y Vuelve" /></td>
+<td width="50%"><img src="docs/capturas/flashcards.webp" alt="Una flashcard: «¿Qué diferencia hay entre reconocer una respuesta y recordarla?»" /></td>
+</tr>
+<tr>
+<td align="center"><sub>Diagramas: un mapa para tus ideas</sub></td>
+<td align="center"><sub>Flashcards: una idea a la vez</sub></td>
+</tr>
+</table>
+
 ## Una forma de estudiar
 
 1. Organiza un tema en un mapa: créalo aquí mismo, idea a idea, o importa uno que ya tengas.
