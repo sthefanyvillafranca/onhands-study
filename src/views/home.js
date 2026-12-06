@@ -350,8 +350,9 @@ export function mountHome(main, {
       <small>${goal.achieved ? 'cumplida' : countdown(goal, day)}</small>
     </button>`;
 
-  // Las imágenes del moodboard, sueltas por el escritorio como fotos. Caben unas cuantas; si hay
-  // más, la última lleva a la sección Moodboard con cuántas faltan.
+  // Las imágenes del moodboard, sueltas por el escritorio como fotos, detrás de los mazos de
+  // tarjetas, los planos y las postales, que van primero. Caben unas cuantas; si hay más, la última
+  // lleva a la sección Moodboard con cuántas faltan.
   const DESK_PHOTOS = 6;
   const photosMarkup = board => {
     const shown = board.length > DESK_PHOTOS ? board.slice(0, DESK_PHOTOS - 1) : board;
@@ -367,15 +368,6 @@ export function mountHome(main, {
           <span>+${rest}</span>
         </button>`] : [])
     ];
-  };
-
-  // Reparte las fotos entre los demás objetos, a intervalos parejos, en vez de dejarlas al final.
-  const scatter = (objects, photos) => {
-    if (!photos.length) return objects;
-    const result = [...objects];
-    const gap = (objects.length + photos.length) / photos.length;
-    photos.forEach((photo, index) => result.splice(Math.min(result.length, Math.round(gap * (index + .5))), 0, photo));
-    return result;
   };
 
   // El cuaderno del escritorio: la lista que tiene pasos pendientes, el avance de cada nivel y
@@ -523,6 +515,8 @@ export function mountHome(main, {
     const view = main.querySelector('#table-view');
     view.hidden = !table;
     main.querySelector('#module-grid').hidden = Boolean(table);
+    // Dentro de una mesa, el saludo del día se aparta: la mesa empieza arriba del todo.
+    main.querySelector('.home-intro').hidden = Boolean(table);
     // En «Todo», la mesa nueva se crea desde su propia tarjeta, junto a las demás.
     main.querySelector('#new-table').hidden = !table;
     if (!table) {
@@ -588,11 +582,10 @@ export function mountHome(main, {
       <div class="desk">
         ${notebookMarkup(lists)}
         <div class="desk-objects">
-          ${scatter([
-            ...byTopic.map(deckMarkup),
-            ...contents.diagrams.map(map => mapMarkup(map, contents.related.has(map.id))),
-            ...contents.goals.map(goal => postalMarkup(goal, contents.related.has(goal.id)))
-          ], photosMarkup(board)).join('')}
+          ${byTopic.map(deckMarkup).join('')}
+          ${contents.diagrams.map(map => mapMarkup(map, contents.related.has(map.id))).join('')}
+          ${contents.goals.map(goal => postalMarkup(goal, contents.related.has(goal.id))).join('')}
+          ${photosMarkup(board).join('')}
           ${byTopic.length || contents.diagrams.length || contents.goals.length || board.length ? '' : `<button type="button" class="desk-empty" id="desk-edit">${icon('plus')}<strong>Pon algo en la mesa</strong><small>Sus temas de tarjetas, mapas y postales.</small></button>`}
         </div>
       </div>
