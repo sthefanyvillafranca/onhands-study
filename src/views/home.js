@@ -115,48 +115,89 @@ export function mountHome(main, {
   const modules = [{
       id: 'diagrams',
       icon: 'nodes',
-      title: 'Conecta tus ideas',
+      title: 'Todos tus mapas',
       category: 'DIAGRAMAS',
-      meta: `${diagrams.length + state.diagrams.length} mapas para explorar`,
+      meta: plural(diagrams.length + state.diagrams.length, 'mapa', 'mapas'),
       color: 'mint',
       art: 'map',
-      paper: 'De la mano<br>a la idea',
-      sub: 'Cámara · gesto · acción'
+      paper: 'Mapas<br>de ideas',
+      sub: 'Crear, mover y explorar'
     },
     {
       id: 'flashcards',
       icon: 'cards',
-      title: 'Haz que se queden',
+      title: 'Todas tus tarjetas',
       category: 'FLASHCARDS',
       meta: today.due ? `${plural(today.due, 'tarjeta', 'tarjetas')} para hoy` : `${plural(total, 'tarjeta', 'tarjetas')} · al día`,
       color: 'blue',
       art: 'flash',
-      paper: '¿Cómo aprende<br>un modelo?',
-      sub: 'Recuerda antes de revelar'
+      paper: 'Tarjetas<br>de repaso',
+      sub: 'Pregunta, respuesta y calendario'
     },
     {
       id: 'backup',
       icon: 'download',
-      title: 'Llévate lo aprendido',
+      title: 'Copia de todo tu espacio',
       category: 'TU COPIA',
       meta: backupStatus(day),
       color: 'peach',
       art: 'backup',
-      paper: 'Un espacio<br>muy tuyo.',
-      sub: 'Guarda una copia de tu estudio'
+      paper: 'Copia de<br>seguridad',
+      sub: 'Descargar o restaurar'
     },
     {
       id: 'hope',
       icon: 'maker',
-      title: 'Escríbele a tu futuro',
+      title: 'Todas tus metas',
       category: 'HOPE',
-      meta: goalsOnTheWay ? plural(goalsOnTheWay, 'postal en camino', 'postales en camino') : 'Tus metas, como postales',
+      meta: goalsOnTheWay ? plural(goalsOnTheWay, 'postal en camino', 'postales en camino') : 'Aún sin postales',
       color: 'lavender',
       art: 'hope',
-      paper: 'Para mí,<br>dentro de un tiempo.',
-      sub: 'A dónde quiero llegar.'
+      paper: 'Metas como<br>postales',
+      sub: 'Destino, fecha y paradas'
     }
   ];
+  // Cada mesa es también una tarjeta junto a las herramientas: su nombre, lo que reúne y, si
+  // tiene listas, cuántos pasos llevas.
+  const tableCard = (table, index) => {
+    const contents = tableContents(table, {
+      cards: state.cards,
+      diagrams: [...diagrams, ...state.diagrams],
+      goals: state.goals
+    });
+    const due = contents.topics.reduce((sum, name) => sum + summarize(state.cards, state.progress, day, name, null,
+      newLimit).due, 0);
+    const steps = (table.lists ?? []).reduce((sum, list) => {
+      const {
+        done,
+        total
+      } = listProgress(list);
+      return {
+        done: sum.done + done,
+        total: sum.total + total
+      };
+    }, {
+      done: 0,
+      total: 0
+    });
+    const parts = [
+      contents.topics.length ? plural(contents.topics.length, 'tema', 'temas') : '',
+      contents.diagrams.length ? plural(contents.diagrams.length, 'mapa', 'mapas') : '',
+      table.lists?.length ? plural(table.lists.length, 'lista', 'listas') : ''
+    ].filter(Boolean).join(' · ') || 'Todavía vacía';
+    const meta = [due ? `${plural(due, 'tarjeta', 'tarjetas')} para hoy` : '', steps.total ? `${steps.done} de ${steps.total} pasos` : '']
+      .filter(Boolean).join(' · ') || 'Abrir la mesa';
+    const checked = steps.total ? Math.round(steps.done / steps.total * 3) : 0;
+    return `
+      <button class="module-card table-card ${SHEET_TINTS[index % SHEET_TINTS.length]}" data-open-table="${esc(table.id)}">
+        <span class="module-top"><span>${icon('home')} MESA</span>${icon('open')}</span>
+        <span class="paper-scene" aria-hidden="true">
+          <span class="paper paper-back"><span class="paper-lines"></span></span>
+          <span class="paper paper-front"><span class="paper-mark">${icon('home')}</span><strong>${esc(table.name)}</strong><small>${esc(parts)}</small><span class="paper-checks">${[0, 1, 2].map(i => `<i class="${i < checked ? 'is-done' : ''}"></i>`).join('')}</span></span>
+        </span>
+        <span class="frosted-pocket"><strong>Mesa · ${esc(table.name)}</strong><span>${esc(meta)}</span><span class="pocket-glint"></span></span>
+      </button>`;
+  };
   main.innerHTML = `
     <section class="home-intro">
       <div>
@@ -178,7 +219,10 @@ export function mountHome(main, {
     </section>
     <section class="space-section" aria-labelledby="spaces-heading">
       <div class="section-heading">
-        <h2 id="spaces-heading">Tu mesa de ideas <span>Elige por dónde empezar</span></h2>
+        <div>
+          <h2 id="spaces-heading">Tu mesa de ideas</h2>
+          <p class="section-note">Las cuatro herramientas guardan todo tu estudio. Cada mesa reúne lo de una asignatura: sus temas, mapas, postales y listas.</p>
+        </div>
         <div class="table-bar">
           <div class="segmented table-tabs" aria-label="Tus mesas">
             <button data-table="" aria-pressed="true">Todo</button>
@@ -197,6 +241,12 @@ export function mountHome(main, {
           </span>
           <span class="frosted-pocket"><strong>${m.title}</strong><span>${m.meta}</span><span class="pocket-glint"></span></span>
         </button>`).join('')}
+        ${state.tables.map(tableCard).join('')}
+        <button class="module-card add-table-card" id="add-table-card">
+          <span class="add-table-plus" aria-hidden="true">${icon('plus')}</span>
+          <strong>Nueva mesa</strong>
+          <small>Reúne en un sitio lo de una asignatura</small>
+        </button>
       </div>
     </section>
     <section class="home-bottom">
@@ -296,6 +346,8 @@ export function mountHome(main, {
     const view = main.querySelector('#table-view');
     view.hidden = !table;
     main.querySelector('#module-grid').hidden = Boolean(table);
+    // En «Todo», la mesa nueva se crea desde su propia tarjeta, junto a las demás.
+    main.querySelector('#new-table').hidden = !table;
     if (!table) return;
     const contents = tableContents(table, {
       cards: state.cards,
@@ -329,7 +381,7 @@ export function mountHome(main, {
       </div>
       <section class="table-lists" aria-labelledby="lists-heading">
         <div class="table-lists-head">
-          <h3 id="lists-heading">${icon('check')} Listas</h3>
+          <h3 id="lists-heading">${icon('paste')} Listas</h3>
           <button type="button" class="button subtle" id="new-list">${icon('plus')} Nueva lista</button>
         </div>
         ${lists.length ? lists.map(listMarkup).join('') : '<p class="table-empty">Los pasos para avanzar en esta asignatura, como las mejoras de un proyecto: pega tu lista y ve marcando lo que haces.</p>'}
@@ -401,10 +453,20 @@ export function mountHome(main, {
     lastTable = b.dataset.table;
     renderTable();
   });
-  main.querySelector('#new-table').onclick = () => tableForm(null, {
+  const newTable = () => tableForm(null, {
     onSaved: table => {
       lastTable = table.id;
     }
+  });
+  main.querySelector('#new-table').onclick = newTable;
+  main.querySelector('#add-table-card').onclick = newTable;
+  main.querySelectorAll('[data-open-table]').forEach(b => b.onclick = () => {
+    lastTable = b.dataset.openTable;
+    renderTable();
+    main.querySelector('.space-section').scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'start'
+    });
   });
   main.querySelectorAll('[data-go]').forEach(b => b.onclick = () => navigate(b.dataset.go));
   // Empezar el repaso abre Flashcards en «Estudiar», aunque la última vez estuvieras en otra pestaña.
