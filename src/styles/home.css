@@ -302,6 +302,15 @@
   border-top: 1px solid var(--paper-rule);
 }
 
+/* En el escritorio, cada paso ocupa como mucho tres líneas: el cuaderno no crece tanto que
+   estire a los demás objetos. El paso entero está en la lista, más abajo. */
+.desk-next .ink {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
 .desk-notebook-foot {
   display: flex;
   flex-wrap: wrap;

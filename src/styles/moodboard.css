@@ -177,50 +177,63 @@
   height: 20px;
 }
 
-/* En el escritorio, el moodboard es una foto polaroid con su primera imagen. */
-.desk-polaroid {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 10px 10px 12px;
+/* En el escritorio, cada imagen del moodboard es una foto suelta con su marco blanco, un poco
+   girada, repartida entre los mazos, los planos y las postales. */
+.desk-photo {
+  position: relative;
+  display: block;
+  padding: 7px 7px 20px;
   border: 0;
   border-radius: 3px;
   background: #faf7f2;
-  color: #3b302b;
-  text-align: left;
   box-shadow: 0 16px 26px -20px #12081ce6;
   transform: rotate(2deg);
-  cursor: pointer;
+  cursor: zoom-in;
 }
 
-.desk-polaroid-photo {
+.desk-photo:nth-of-type(3n) {
+  transform: rotate(-2.5deg);
+}
+
+.desk-photo:nth-of-type(3n + 1) {
+  transform: rotate(1deg);
+}
+
+/* Las fotos apaisadas piden más ancho, como en el moodboard. */
+.desk-objects > .desk-photo.size-w,
+.desk-objects > .desk-photo.size-l {
+  flex-grow: 2;
+  flex-basis: 260px;
+}
+
+/* La foto llena el hueco que le da su fila, dentro del marco; no impone su propia altura. */
+.desk-photo img {
+  position: absolute;
+  inset: 7px 7px 20px;
   display: block;
-  flex: 1;
-  width: 100%;
-  min-height: 70px;
-  margin-bottom: 8px;
-  overflow: hidden;
+  width: calc(100% - 14px);
+  height: calc(100% - 27px);
+  object-fit: cover;
   background: #e8e1d6;
 }
 
-.desk-polaroid-photo img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+/* La última, si hay más de las que caben: lleva al moodboard. */
+.desk-photo.is-more {
+  cursor: pointer;
 }
 
-.desk-polaroid strong {
-  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
-  font-size: 15px;
-  font-style: italic;
-  font-weight: 400;
+.desk-photo.is-more img {
+  filter: brightness(.45);
 }
 
-.desk-polaroid small {
-  color: #76655a;
-  font-size: 12px;
+.desk-photo.is-more span {
+  position: absolute;
+  inset: 7px 7px 20px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: 22px;
+  font-weight: 500;
 }
 
 @media (hover: none) {

@@ -35,7 +35,8 @@ import {
   handArt,
   escapeHTML as esc,
   inlineCode,
-  toast
+  toast,
+  openDialog
 } from '../ui.js';
 import {
   localDay,
@@ -349,6 +350,34 @@ export function mountHome(main, {
       <small>${goal.achieved ? 'cumplida' : countdown(goal, day)}</small>
     </button>`;
 
+  // Las imágenes del moodboard, sueltas por el escritorio como fotos. Caben unas cuantas; si hay
+  // más, la última lleva a la sección Moodboard con cuántas faltan.
+  const DESK_PHOTOS = 6;
+  const photosMarkup = board => {
+    const shown = board.length > DESK_PHOTOS ? board.slice(0, DESK_PHOTOS - 1) : board;
+    const rest = board.length - shown.length;
+    return [
+      ...shown.map(item => `
+        <button type="button" class="desk-photo size-${item.size}" data-desk-photo="${esc(item.id)}" title="Ver en grande">
+          <img src="${esc(item.image)}" alt="" draggable="false">
+        </button>`),
+      ...(rest ? [`
+        <button type="button" class="desk-photo is-more" data-open-mood title="Ver todo el moodboard">
+          <img src="${esc(board[DESK_PHOTOS - 1].image)}" alt="" draggable="false">
+          <span>+${rest}</span>
+        </button>`] : [])
+    ];
+  };
+
+  // Reparte las fotos entre los demás objetos, a intervalos parejos, en vez de dejarlas al final.
+  const scatter = (objects, photos) => {
+    if (!photos.length) return objects;
+    const result = [...objects];
+    const gap = (objects.length + photos.length) / photos.length;
+    photos.forEach((photo, index) => result.splice(Math.min(result.length, Math.round(gap * (index + .5))), 0, photo));
+    return result;
+  };
+
   // El cuaderno del escritorio: la lista que tiene pasos pendientes, el avance de cada nivel y
   // los siguientes pasos, que se pueden marcar desde aquí.
   const notebookMarkup = lists => {
@@ -364,7 +393,7 @@ export function mountHome(main, {
       done,
       total
     } = listProgress(list);
-    const next = list.items.filter(item => !item.done).slice(0, 6);
+    const next = list.items.filter(item => !item.done).slice(0, 4);
     return `
       <div class="sheet desk-notebook tint-mint" data-list="${esc(list.id)}">
         <span class="sheet-tab">Cuaderno</span>
@@ -559,14 +588,11 @@ export function mountHome(main, {
       <div class="desk">
         ${notebookMarkup(lists)}
         <div class="desk-objects">
-          ${byTopic.map(deckMarkup).join('')}
-          ${contents.diagrams.map(map => mapMarkup(map, contents.related.has(map.id))).join('')}
-          ${contents.goals.map(goal => postalMarkup(goal, contents.related.has(goal.id))).join('')}
-          ${board.length ? `
-          <button type="button" class="desk-polaroid" data-open-mood title="Ir al moodboard">
-            <span class="desk-polaroid-photo"><img src="${esc(board[0].image)}" alt="" draggable="false"></span>
-            <strong>Moodboard</strong><small>${plural(board.length, 'imagen', 'imágenes')}</small>
-          </button>` : ''}
+          ${scatter([
+            ...byTopic.map(deckMarkup),
+            ...contents.diagrams.map(map => mapMarkup(map, contents.related.has(map.id))),
+            ...contents.goals.map(goal => postalMarkup(goal, contents.related.has(goal.id)))
+          ], photosMarkup(board)).join('')}
           ${byTopic.length || contents.diagrams.length || contents.goals.length || board.length ? '' : `<button type="button" class="desk-empty" id="desk-edit">${icon('plus')}<strong>Pon algo en la mesa</strong><small>Sus temas de tarjetas, mapas y postales.</small></button>`}
         </div>
       </div>
@@ -593,6 +619,16 @@ export function mountHome(main, {
         if (focusId) moodboard?.focus(focusId);
       },
       onAdd: files => addMoodImages(table.id, files)
+    });
+    // Una foto del escritorio se ve en grande.
+    view.querySelectorAll('[data-desk-photo]').forEach(button => button.onclick = () => {
+      const item = board.find(entry => entry.id === button.dataset.deskPhoto);
+      if (!item) return;
+      const dialog = openDialog('Del moodboard', '<div class="image-zoom"></div>', 'image-dialog');
+      const img = document.createElement('img');
+      img.src = item.image;
+      img.alt = '';
+      dialog.querySelector('.image-zoom').append(img);
     });
     view.querySelector('[data-open-mood]')?.addEventListener('click', () => view.querySelector('.moodboard')
       ?.scrollIntoView({
