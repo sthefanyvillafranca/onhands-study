@@ -35,7 +35,8 @@ test('Una mesa nueva limpia su nombre y no repite lo que reúne', () => {
     topics: ['Machine Learning', 'Java'],
     diagrams: [exampleDiagrams[0].id],
     goals: [],
-    lists: []
+    lists: [],
+    moodboard: []
   });
   assert.ok(validTables([table]));
   assert.throws(() => createTable({
@@ -130,7 +131,8 @@ test('Las mesas se guardan con el espacio, viajan en la copia y sueltan lo que y
     topics: [topic],
     diagrams: [exampleDiagrams[0].id],
     goals: [],
-    lists: []
+    lists: [],
+    moodboard: []
   }]);
   // Un espacio guardado antes de las mesas se abre sin ninguna.
   const legacy = createWorkspace();

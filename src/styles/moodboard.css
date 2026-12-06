@@ -1,0 +1,243 @@
+/* El moodboard de una mesa: una cuadrícula que se rellena sola. Cada imagen ocupa uno, dos o
+   cuatro huecos según su tamaño, y «dense» hace que las demás encajen alrededor sin dejar huecos. */
+.moodboard {
+  margin-top: 17px;
+  border-radius: 16px;
+  transition: box-shadow .2s;
+}
+
+.moodboard.is-dropping {
+  box-shadow: 0 0 0 2px var(--mint);
+}
+
+.mood-hint {
+  max-width: 640px;
+  margin: -4px 0 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.mood-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-auto-rows: 140px;
+  grid-auto-flow: dense;
+  gap: 12px;
+}
+
+.mood-tile {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  background: #ffffff10;
+  box-shadow: 0 14px 26px -20px #12081ce6;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.mood-tile.size-w {
+  grid-column: span 2;
+}
+
+.mood-tile.size-t {
+  grid-row: span 2;
+}
+
+.mood-tile.size-l {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.mood-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  -webkit-user-drag: none;
+}
+
+.mood-tile:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+
+/* El hueco que deja la imagen mientras se arrastra: marca dónde caerá. */
+.mood-tile.is-placeholder {
+  border: 2px dashed var(--mint);
+  background: #ffffff0d;
+}
+
+.mood-tile.is-placeholder > * {
+  opacity: .15;
+}
+
+.moodboard.is-sorting,
+.moodboard.is-sorting .mood-tile {
+  cursor: grabbing;
+}
+
+/* La copia que sigue al ratón o al dedo. */
+.mood-ghost {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 100;
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #ffffffb0;
+  border-radius: 10px;
+  box-shadow: 0 26px 46px -14px #12081cf2;
+  opacity: .95;
+  pointer-events: none;
+}
+
+.mood-ghost img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mood-ghost .mood-tools {
+  display: none;
+}
+
+.mood-tools {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.mood-tile:hover .mood-tools,
+.mood-tile:focus-within .mood-tools {
+  opacity: 1;
+}
+
+.mood-tools button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #12081cbf;
+  color: #fff;
+  cursor: pointer;
+}
+
+.mood-tools button:hover {
+  background: #12081cf2;
+}
+
+.mood-tools button.is-armed {
+  background: #b8574a;
+}
+
+.mood-tools .icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* El hueco para añadir: siempre al final de la cuadrícula. */
+.mood-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  border: 1.5px dashed var(--edge);
+  border-radius: 10px;
+  background: #ffffff08;
+  color: var(--muted);
+  font-size: 12px;
+  text-align: center;
+  cursor: pointer;
+}
+
+.mood-drop:hover {
+  background: #ffffff12;
+  color: var(--ink);
+}
+
+.mood-drop .icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* En el escritorio, el moodboard es una foto polaroid con su primera imagen. */
+.desk-polaroid {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 10px 12px;
+  border: 0;
+  border-radius: 3px;
+  background: #faf7f2;
+  color: #3b302b;
+  text-align: left;
+  box-shadow: 0 16px 26px -20px #12081ce6;
+  transform: rotate(2deg);
+  cursor: pointer;
+}
+
+.desk-polaroid-photo {
+  display: block;
+  flex: 1;
+  width: 100%;
+  min-height: 70px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  background: #e8e1d6;
+}
+
+.desk-polaroid-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.desk-polaroid strong {
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.desk-polaroid small {
+  color: #76655a;
+  font-size: 12px;
+}
+
+@media (hover: none) {
+  .mood-tools {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .mood-grid {
+    grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    grid-auto-rows: 96px;
+    gap: 8px;
+  }
+
+  .mood-tools button {
+    width: 28px;
+    height: 28px;
+  }
+}

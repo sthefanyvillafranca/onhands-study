@@ -9,6 +9,10 @@ import {
   validLists,
   normalizeList
 } from './checklists.js';
+import {
+  validMoodboard,
+  normalizeMoodboard
+} from './moodboard.js';
 
 export const MAX_TABLES = 12;
 export const MAX_TABLE_NAME = 60;
@@ -23,7 +27,7 @@ export function validTables(tables) {
   return Array.isArray(tables) && tables.length <= MAX_TABLES && new Set(tables.map(table => table?.id)).size ===
     tables.length && tables.every(table => table && text(table.id, 80) && text(table.name, MAX_TABLE_NAME) &&
       references(table.topics) && references(table.diagrams) && references(table.goals) && (table.lists ===
-        undefined || validLists(table.lists)));
+        undefined || validLists(table.lists)) && (table.moodboard === undefined || validMoodboard(table.moodboard)));
 }
 
 // Con `known` (lo que existe ahora: nombres de tema e identificadores de mapas y postales) la mesa
@@ -36,8 +40,9 @@ export function normalizeTable(table, known) {
     topics: keep(table.topics, known?.topics),
     diagrams: keep(table.diagrams, known?.diagrams),
     goals: keep(table.goals, known?.goals),
-    // Las mesas anteriores a las listas no tienen ninguna.
-    lists: (table.lists ?? []).map(normalizeList)
+    // Las mesas anteriores a las listas, o al moodboard, no tienen ninguno.
+    lists: (table.lists ?? []).map(normalizeList),
+    moodboard: normalizeMoodboard(table.moodboard ?? [])
   };
 }
 
@@ -59,7 +64,8 @@ export function createTable(fields, id) {
   return {
     id,
     ...readFields(fields),
-    lists: []
+    lists: [],
+    moodboard: []
   };
 }
 
@@ -68,8 +74,17 @@ export function updateTable(table, fields) {
   return {
     id: table.id,
     ...readFields(fields),
-    lists: table.lists ?? []
+    lists: table.lists ?? [],
+    moodboard: table.moodboard ?? []
   };
+}
+
+// Sustituye el moodboard de una mesa.
+export function setMoodboard(tables, tableId, board) {
+  return tables.map(table => table.id === tableId ? {
+    ...table,
+    moodboard: board
+  } : table);
 }
 
 // Pone una lista en su mesa: la sustituye si ya estaba y, si no, la añade al final.

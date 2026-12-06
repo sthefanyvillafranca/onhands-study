@@ -847,8 +847,12 @@ export function createDialogs({
     if (remove) remove.onclick = () => {
       if (remove.dataset.armed !== 'true') {
         remove.dataset.armed = 'true';
+        // Lo que es suyo (listas y moodboard) se va con ella; lo que solo reúne, se queda.
         const lists = table.lists?.length ?? 0;
-        remove.innerHTML = lists ? `${icon('trash')} Sí, quitarla con ${lists === 1 ? 'su lista' : `sus ${lists} listas`} (lo demás se queda)` :
+        const images = table.moodboard?.length ?? 0;
+        const own = [lists ? (lists === 1 ? 'su lista' : `sus ${lists} listas`) : '', images ? 'su moodboard' : '']
+          .filter(Boolean).join(' y ');
+        remove.innerHTML = own ? `${icon('trash')} Sí, quitarla con ${own} (lo demás se queda)` :
           `${icon('trash')} Sí, quitarla (su contenido se queda)`;
         return;
       }

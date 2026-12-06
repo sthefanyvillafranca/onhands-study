@@ -23,6 +23,16 @@ const toDataURL = blob => new Promise((resolve, reject) => {
 
 // Reduce y comprime una imagen (elegida o pegada) para guardarla dentro de la tarjeta.
 export async function readCardImage(file) {
+  return (await readImage(file, MAX_CARD_IMAGE_BYTES)).image;
+}
+
+// Igual, para el moodboard de una mesa: con su propio límite y devolviendo además el tamaño, para
+// darle el hueco que le va (ancha, alta…).
+export function readMoodImage(file, maxBytes) {
+  return readImage(file, maxBytes);
+}
+
+async function readImage(file, maxBytes) {
   if (!file || !ACCEPTED.test(file.type)) throw new Error('Elige una imagen PNG, JPG, WebP o GIF.');
   if (file.size > MAX_SOURCE_BYTES) throw new Error('La imagen pesa demasiado. Prueba con una de menos de 20 MB.');
   let bitmap;
@@ -45,7 +55,11 @@ export async function readCardImage(file) {
       let blob = await toBlob(canvas, 'image/webp', quality);
       // Algunos navegadores no saben guardar WebP y devuelven PNG: entonces se usa JPEG.
       if (!blob || blob.type !== 'image/webp') blob = await toBlob(canvas, 'image/jpeg', quality);
-      if (blob && blob.size <= MAX_CARD_IMAGE_BYTES) return toDataURL(blob);
+      if (blob && blob.size <= maxBytes) return {
+        image: await toDataURL(blob),
+        width: canvas.width,
+        height: canvas.height
+      };
     }
   } finally {
     bitmap.close?.();

@@ -3,7 +3,8 @@ import {
 } from '../data/content.js';
 import {
   tableContents,
-  setList
+  setList,
+  setMoodboard
 } from '../core/tables.js';
 import {
   groupsOf,
@@ -18,10 +19,23 @@ import {
 } from '../core/goals.js';
 import { mountJourney } from './journey.js';
 import {
+  renderMoodboard
+} from './moodboard.js';
+import {
+  readMoodImage
+} from './card-image.js';
+import {
+  MAX_MOOD_IMAGES,
+  MAX_MOOD_IMAGE_BYTES,
+  addToMoodboard,
+  sizeForImage
+} from '../core/moodboard.js';
+import {
   icon,
   handArt,
   escapeHTML as esc,
-  inlineCode
+  inlineCode,
+  toast
 } from '../ui.js';
 import {
   localDay,
@@ -95,7 +109,7 @@ export function mountHome(main, {
   listForm,
   cardForm
 }) {
-  let journey = null, journeyTable = null;
+  let journey = null, journeyTable = null, moodboard = null, disposed = false;
   const now = new Date();
   const day = localDay(now);
   const newLimit = state.preferences.newPerDay;
@@ -412,6 +426,66 @@ export function mountHome(main, {
       </details>`;
   };
 
+  // Añadir imágenes al moodboard de una mesa: se reducen y comprimen una a una y se guardan juntas.
+  async function addMoodImages(tableId, files) {
+    const images = files.filter(file => file.type?.startsWith('image/'));
+    if (!images.length) return;
+    const current = state.tables.find(item => item.id === tableId);
+    const room = MAX_MOOD_IMAGES - (current?.moodboard?.length ?? 0);
+    if (room <= 0) {
+      toast(`El moodboard de una mesa admite ${MAX_MOOD_IMAGES} imágenes. Quita alguna para hacer sitio.`);
+      return;
+    }
+    if (images.length > 1) toast(`Preparando ${images.length} imágenes…`);
+    const added = [];
+    let failed = 0,
+      lastError = '';
+    for (const file of images.slice(0, room)) {
+      try {
+        const {
+          image,
+          width,
+          height
+        } = await readMoodImage(file, MAX_MOOD_IMAGE_BYTES);
+        added.push({
+          id: crypto.randomUUID(),
+          image,
+          size: sizeForImage(width, height)
+        });
+      } catch (error) {
+        failed++;
+        lastError = error.message;
+      }
+    }
+    const table = state.tables.find(item => item.id === tableId);
+    if (!table || !added.length) {
+      if (lastError) toast(lastError);
+      return;
+    }
+    const result = addToMoodboard(table.moodboard ?? [], added);
+    state.tables = setMoodboard(state.tables, tableId, result.board);
+    void persist();
+    if (!disposed && lastTable === tableId) renderTable();
+    const skipped = result.skipped + Math.max(0, images.length - room);
+    toast([
+      added.length === 1 ? 'Imagen añadida al moodboard.' : `${added.length} imágenes añadidas al moodboard.`,
+      skipped ? `${skipped} no cabían: el límite es ${MAX_MOOD_IMAGES}.` : '',
+      failed ? `${failed} no se pudieron leer.` : ''
+    ].filter(Boolean).join(' '));
+  }
+
+  // Pegar una imagen (Ctrl+V) con una mesa abierta la añade a su moodboard.
+  const onPaste = event => {
+    const table = state.tables.find(item => item.id === lastTable);
+    if (!table || document.querySelector('dialog[open]') || event.target.closest?.(
+        'input,textarea,select,[contenteditable="true"]')) return;
+    const files = [...(event.clipboardData?.files ?? [])].filter(file => file.type.startsWith('image/'));
+    if (!files.length) return;
+    event.preventDefault();
+    void addMoodImages(table.id, files);
+  };
+  document.addEventListener('paste', onPaste);
+
   function renderTable() {
     const table = state.tables.find(item => item.id === lastTable);
     if (!table) lastTable = '';
@@ -424,7 +498,9 @@ export function mountHome(main, {
     main.querySelector('#new-table').hidden = !table;
     if (!table) {
       journey?.dispose();
+      moodboard?.dispose();
       journey = null;
+      moodboard = null;
       journeyTable = null;
       view.replaceChildren();
       return;
@@ -440,7 +516,9 @@ export function mountHome(main, {
     }));
     const due = byTopic.reduce((sum, topic) => sum + topic.due, 0);
     const lists = table.lists ?? [];
-    const empty = !contents.topics.length && !contents.diagrams.length && !contents.goals.length && !lists.length;
+    const board = table.moodboard ?? [];
+    const empty = !contents.topics.length && !contents.diagrams.length && !contents.goals.length && !lists.length && !
+      board.length;
     const openList = id => {
       const details = view.querySelector(`details[data-list="${CSS.escape(id)}"]`);
       if (!details) return;
@@ -484,9 +562,15 @@ export function mountHome(main, {
           ${byTopic.map(deckMarkup).join('')}
           ${contents.diagrams.map(map => mapMarkup(map, contents.related.has(map.id))).join('')}
           ${contents.goals.map(goal => postalMarkup(goal, contents.related.has(goal.id))).join('')}
-          ${byTopic.length || contents.diagrams.length || contents.goals.length ? '' : `<button type="button" class="desk-empty" id="desk-edit">${icon('plus')}<strong>Pon algo en la mesa</strong><small>Sus temas de tarjetas, mapas y postales.</small></button>`}
+          ${board.length ? `
+          <button type="button" class="desk-polaroid" data-open-mood title="Ir al moodboard">
+            <span class="desk-polaroid-photo"><img src="${esc(board[0].image)}" alt="" draggable="false"></span>
+            <strong>Moodboard</strong><small>${plural(board.length, 'imagen', 'imágenes')}</small>
+          </button>` : ''}
+          ${byTopic.length || contents.diagrams.length || contents.goals.length || board.length ? '' : `<button type="button" class="desk-empty" id="desk-edit">${icon('plus')}<strong>Pon algo en la mesa</strong><small>Sus temas de tarjetas, mapas y postales.</small></button>`}
         </div>
       </div>
+      <div id="moodboard-host"></div>
       <section class="table-lists" aria-labelledby="lists-heading">
         <div class="table-lists-head">
           <h3 id="lists-heading">${icon('paste')} Listas</h3>
@@ -498,6 +582,24 @@ export function mountHome(main, {
     view.querySelector('#new-list').onclick = () => listForm(table);
     view.querySelector('#desk-new-list')?.addEventListener('click', () => listForm(table));
     view.querySelector('#desk-edit')?.addEventListener('click', () => tableForm(table));
+    // El moodboard: cambiar el orden, el tamaño o quitar una imagen se guarda al momento.
+    moodboard?.dispose();
+    moodboard = renderMoodboard(view.querySelector('#moodboard-host'), {
+      board,
+      onChange: (next, focusId) => {
+        state.tables = setMoodboard(state.tables, table.id, next);
+        void persist();
+        renderTable();
+        if (focusId) moodboard?.focus(focusId);
+      },
+      onAdd: files => addMoodImages(table.id, files)
+    });
+    view.querySelector('[data-open-mood]')?.addEventListener('click', () => view.querySelector('.moodboard')
+      ?.scrollIntoView({
+        behavior: !state.preferences.motion || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' :
+          'smooth',
+        block: 'start'
+      }));
     // Repasar la mesa: todos sus temas juntos, en Flashcards.
     view.querySelector('#table-review')?.addEventListener('click', () => {
       state.study.topic = null;
@@ -610,5 +712,10 @@ export function mountHome(main, {
   main.querySelector('#home-guide').onclick = help;
   main.querySelector('#gesture-guide').onclick = help;
   renderTable();
-  return () => journey?.dispose();
+  return () => {
+    disposed = true;
+    journey?.dispose();
+    moodboard?.dispose();
+    document.removeEventListener('paste', onPaste);
+  };
 }
