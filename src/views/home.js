@@ -7,6 +7,7 @@ import {
 } from '../core/tables.js';
 import {
   groupsOf,
+  sheetTitle,
   listProgress,
   toggleItem,
   linkCard,
@@ -48,6 +49,8 @@ function backupStatus(day) {
 let lastTable = '';
 // Las listas que plegaste siguen plegadas al volver.
 const foldedLists = new Set();
+// El color de la pestaña de cada hoja, por orden.
+const SHEET_TINTS = ['mint', 'peach', 'lavender', 'blue'];
 
 // Lo que dice la portada depende de cómo va el día: hay repaso pendiente, ya está hecho,
 // hoy no toca nada o todavía no hay tarjetas.
@@ -246,7 +249,7 @@ export function mountHome(main, {
     const label = hasCard ? 'Ya tiene tarjeta. Crear otra de este paso' : 'Crear una tarjeta de este paso';
     return `
       <li class="check-item${item.done ? ' is-done' : ''}">
-        <label><input type="checkbox" data-item="${esc(item.id)}" ${item.done ? 'checked' : ''}><span>${inlineCode(item.text)}</span></label>
+        <label><input type="checkbox" data-item="${esc(item.id)}" ${item.done ? 'checked' : ''}><span class="ink">${inlineCode(item.text)}</span></label>
         <button type="button" class="icon-button check-card${hasCard ? ' has-card' : ''}" data-item-card="${esc(item.id)}" aria-label="${label}" title="${label}">${icon(hasCard ? 'check' : 'cards')}</button>
       </li>`;
   };
@@ -256,7 +259,6 @@ export function mountHome(main, {
       total
     } = listProgress(list);
     const groups = groupsOf(list);
-    const named = groups.some(group => group.name);
     return `
       <details class="checklist glass" data-list="${esc(list.id)}" ${foldedLists.has(list.id) ? '' : 'open'}>
         <summary>
@@ -265,11 +267,22 @@ export function mountHome(main, {
           <span class="tag">${done} de ${total}</span>
         </summary>
         <div class="checklist-body">
-          ${groups.map(group => `
-            <section class="checklist-group">
-              ${named ? `<h4>${inlineCode(group.name || 'Sin grupo')}<small>${group.done} de ${group.items.length}</small></h4>` : ''}
-              <ul>${group.items.map(itemMarkup).join('')}</ul>
-            </section>`).join('')}
+          <div class="sheets">${groups.map((group, index) => {
+            // Cada nivel es una hoja: su pestaña de color, su título y, si está completa, un sello.
+            const {
+              tab,
+              title
+            } = sheetTitle(group.name);
+            const complete = group.done === group.items.length;
+            return `
+            <section class="sheet tint-${SHEET_TINTS[index % SHEET_TINTS.length]}${complete ? ' is-complete' : ''}" aria-label="${esc(group.name || list.name)}">
+              ${tab ? `<span class="sheet-tab">${esc(tab)}</span>` : ''}
+              ${complete ? '<span class="sheet-stamp" aria-hidden="true">hecho</span>' : ''}
+              <header class="sheet-head">${title ? `<h4>${inlineCode(title)}</h4>` : '<span></span>'}<small>${group.done} de ${group.items.length}</small></header>
+              <ul class="sheet-lines">${group.items.map(itemMarkup).join('')}</ul>
+            </section>`;
+          }).join('')}
+          </div>
           <div class="checklist-tools"><button type="button" class="text-button" data-list-edit>${icon('edit')} Editar la lista</button></div>
         </div>
       </details>`;

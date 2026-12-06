@@ -194,6 +194,26 @@ export function groupsOf(list) {
   return groups;
 }
 
+// Cada grupo se dibuja como una hoja de cuaderno: una pestaña corta («B · Nivel 1») y un título
+// («limpieza (no cambia lo que hace el programa)»), sacados del nombre del grupo.
+export function sheetTitle(name) {
+  const text = String(name ?? '').trim();
+  const letter = text.match(/^([A-ZÁÉÍÓÚÑ])[.)]\s+(.+)$/u);
+  const rest = letter ? letter[2] : text;
+  const colon = rest.indexOf(':');
+  if (colon > 0 && colon < rest.length - 1) {
+    const head = rest.slice(0, colon).trim();
+    return {
+      tab: letter ? `${letter[1]} · ${head}` : head,
+      title: rest.slice(colon + 1).trim()
+    };
+  }
+  return {
+    tab: letter ? letter[1] : '',
+    title: rest
+  };
+}
+
 // El borrador de una tarjeta a partir de un punto: la primera frase se convierte en la pregunta
 // («¿Por qué conviene…?») y el resto, si lo hay, en la respuesta, para completarla con tus palabras.
 export function cardDraftFromItem(item) {

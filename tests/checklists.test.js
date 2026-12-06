@@ -11,6 +11,7 @@ import {
   linkCard,
   listProgress,
   groupsOf,
+  sheetTitle,
   cardDraftFromItem
 } from '../src/core/checklists.js';
 import {
@@ -109,6 +110,29 @@ test('Marcar un paso, el avance de la lista y el de cada grupo', () => {
     ['B.', 1, 2],
     ['Ni', 1, 1]
   ]);
+});
+
+test('El nombre de un grupo se reparte entre la pestaña y el título de su hoja', () => {
+  assert.deepEqual(sheetTitle('B. Nivel 1: limpieza (no cambia lo que hace el programa)'), {
+    tab: 'B · Nivel 1',
+    title: 'limpieza (no cambia lo que hace el programa)'
+  });
+  assert.deepEqual(sheetTitle('A. En los tres repos, sin tocar código'), {
+    tab: 'A',
+    title: 'En los tres repos, sin tocar código'
+  });
+  assert.deepEqual(sheetTitle('Nivel 2: consultas'), {
+    tab: 'Nivel 2',
+    title: 'consultas'
+  });
+  assert.deepEqual(sheetTitle('Repaso final'), {
+    tab: '',
+    title: 'Repaso final'
+  });
+  assert.deepEqual(sheetTitle(''), {
+    tab: '',
+    title: ''
+  });
 });
 
 test('Un paso se convierte en el borrador de una tarjeta', () => {
