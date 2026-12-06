@@ -89,12 +89,27 @@ export function mountFlashcards(container, {
     signal: abort.signal
   });
   const $ = selector => container.querySelector(selector);
-  const topic = () => state.study.topic;
+  // La mesa cuyos temas se repasan juntos, si se eligió una en el selector y no un tema.
+  const mesa = () => state.study.topic === null ? state.tables.find(item => item.id === state.study.table) ??
+    null : null;
+  // El tema elegido: un nombre, la lista de temas de una mesa o null para todos.
+  const topic = () => {
+    const table = mesa();
+    return table ? tableContents(table, {
+      cards: state.cards,
+      diagrams: [],
+      goals: []
+    }).topics : state.study.topic;
+  };
   const newLimit = () => state.preferences.newPerDay;
   // La sección elegida solo cuenta mientras alguna tarjeta del tema la lleve.
-  const sections = () => topic() === null ? [] : sectionsOf(state.cards, topic());
+  const sections = () => typeof topic() === 'string' ? sectionsOf(state.cards, topic()) : [];
   const section = () => sections().some(item => item.name === state.study.section) ? state.study.section : null;
-  const scope = () => state.cards.filter(card => (topic() === null || card.topic === topic()) && (section() ===
+  const inScope = card => {
+    const chosen = topic();
+    return chosen === null || (Array.isArray(chosen) ? chosen.includes(card.topic) : card.topic === chosen);
+  };
+  const scope = () => state.cards.filter(card => inScope(card) && (section() ===
     null || card.section === section()));
   const blocked = () => busy || Boolean(document.querySelector('dialog[open]'));
   // La idea de la que nació una tarjeta, si su mapa y su idea siguen existiendo.
@@ -166,10 +181,20 @@ export function mountFlashcards(container, {
     const option = (value, name) => {
       const summary = summarize(state.cards, state.progress, day, value, null, newLimit());
       const note = summary.due ? `${summary.due} hoy` : plural(summary.total, 'tarjeta', 'tarjetas');
-      return `<option value="${esc(value ?? '')}" ${value === topic() ? 'selected' : ''}>${esc(name)} · ${note}</option>`;
+      return `<option value="${esc(value ?? '')}" ${!mesa() && value === topic() ? 'selected' : ''}>${esc(name)} · ${note}</option>`;
     };
-    $('#topic-select').innerHTML = option(null, 'Todos los temas') + topicsOf(state.cards).map(item => option(item.name,
-      item.name)).join('');
+    // Las mesas van primero: elegir una repasa todos sus temas juntos.
+    const tables = state.tables.map(table => {
+      const names = tableContents(table, {
+        cards: state.cards,
+        diagrams: [],
+        goals: []
+      }).topics;
+      const summary = summarize(state.cards, state.progress, day, names, null, newLimit());
+      return `<option value="" data-mesa="${esc(table.id)}" ${mesa()?.id === table.id ? 'selected' : ''}>Mesa · ${esc(table.name)} · ${summary.due ? `${summary.due} hoy` : plural(summary.total, 'tarjeta', 'tarjetas')}</option>`;
+    }).join('');
+    $('#topic-select').innerHTML = option(null, 'Todos los temas') + (tables ? `<optgroup label="Mesas">${tables}</optgroup><optgroup label="Temas">` : '') + topicsOf(state.cards).map(item => option(item.name,
+      item.name)).join('') + (tables ? '</optgroup>' : '');
     // Un tema con secciones deja elegir una: el repaso y la lista se quedan en esa parte.
     $('#section-select').innerHTML = `<option value="">Todo el tema</option>${sections().map(item => {
       const summary = summarize(state.cards, state.progress, day, topic(), item.name, newLimit());
@@ -184,7 +209,7 @@ export function mountFlashcards(container, {
     const hint = $('#study-hint');
     if (!summary.total) {
       stack.innerHTML = `<article class="flash-card complete-card"><span class="complete-icon">${icon('plus')}</span>
-        <h2>${topic() === null ? 'Tu colección está vacía.' : 'Este tema no tiene tarjetas.'}</h2>
+        <h2>${topic() === null ? 'Tu colección está vacía.' : Array.isArray(topic()) ? 'Esta mesa no tiene tarjetas.' : 'Este tema no tiene tarjetas.'}</h2>
         <p>Escribe tu primera pregunta o pega muchas de una vez, desde tus apuntes.</p>
         <div class="complete-actions">
           <button class="button primary" id="empty-add">${icon('plus')} Nueva tarjeta</button>
@@ -362,6 +387,7 @@ export function mountFlashcards(container, {
   function studyTopic(name) {
     state.study.topic = name;
     state.study.section = null;
+    state.study.table = null;
     void persist();
     tab = lastTab = 'study';
     begin();
@@ -429,7 +455,7 @@ export function mountFlashcards(container, {
   listen($('#paste-cards'), 'click', () => dialogs.pasteCards());
   listen($('#flash-help'), 'click', help);
   listen($('#import-cards'), 'click', dialogs.importCards);
-  listen($('#export-cards'), 'click', () => exportCards(scope(), topic()));
+  listen($('#export-cards'), 'click', () => exportCards(scope(), mesa()?.name ?? state.study.topic));
   listen($('#undo-grade'), 'click', undo);
   // Modo concentración: queda la tarjeta y este botón, que pasa a ser el de salir.
   function setFocus(open) {
@@ -449,7 +475,9 @@ export function mountFlashcards(container, {
     if (event.key === 'Escape' && document.body.classList.contains('focus-mode')) setFocus(false);
   });
   listen($('#topic-select'), 'change', event => {
-    state.study.topic = event.target.value || null;
+    const table = event.target.selectedOptions[0]?.dataset.mesa ?? null;
+    state.study.topic = table ? null : event.target.value || null;
+    state.study.table = table;
     state.study.section = null;
     void persist();
     begin();

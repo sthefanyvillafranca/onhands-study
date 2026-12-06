@@ -214,6 +214,410 @@
   gap: 4px 18px;
 }
 
+/* El escritorio de una mesa: el cuaderno a la izquierda y los objetos a la derecha. Las dos
+   columnas miden lo mismo: el cuaderno se estira hasta la altura de los objetos y los objetos
+   reparten la que sobre, así no quedan huecos. */
+.desk {
+  display: grid;
+  grid-template-columns: minmax(280px, 1fr) minmax(0, 1.5fr);
+  gap: 28px;
+  align-items: stretch;
+  margin: 6px 0 10px;
+}
+
+.sheet.desk-notebook {
+  display: flex;
+  flex-direction: column;
+  min-height: 300px;
+  margin: 12px 0 0;
+  padding: 26px 22px 14px;
+}
+
+.desk-notebook-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-left: 41px;
+}
+
+.desk-notebook-head h4 {
+  margin: 0;
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+.desk-notebook-head small,
+.desk-label,
+.desk-notebook-foot small {
+  color: var(--paper-soft);
+  font-size: 12px;
+}
+
+.desk-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 12px 0 14px 41px;
+}
+
+.desk-level {
+  --tab: #c4ebd5;
+  --tab-ink: #22352b;
+  padding: 2px 9px;
+  border-radius: 4px;
+  background: var(--tab);
+  color: var(--tab-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.desk-level.tint-peach {
+  --tab: #f2c9b0;
+  --tab-ink: #5a2f1e;
+}
+
+.desk-level.tint-lavender {
+  --tab: #dccbf0;
+  --tab-ink: #3c2a5c;
+}
+
+.desk-level.tint-blue {
+  --tab: #bfdaf1;
+  --tab-ink: #1c3a5a;
+}
+
+.desk-label {
+  margin-bottom: 4px;
+  padding-left: 41px;
+}
+
+.desk-next {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--paper-rule);
+}
+
+.desk-notebook-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-top: auto;
+  padding: 14px 0 0 41px;
+}
+
+.desk-notebook-foot .text-button {
+  color: var(--paper-ink);
+}
+
+.desk-notebook-foot .text-button .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* Sin listas, el cuaderno invita a empezar una. */
+.sheet.desk-notebook.is-empty {
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  padding-left: 63px;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.desk-notebook.is-empty strong {
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-size: 20px;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.desk-notebook.is-empty small {
+  max-width: 320px;
+  color: var(--paper-soft);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.desk-notebook.is-empty .button {
+  margin-top: 6px;
+  color: var(--paper-ink);
+  border-color: var(--paper-rule);
+}
+
+/* Los objetos se reparten en filas que crecen a lo ancho y a lo alto: la última fila se estira
+   para llenar su hueco y las filas se reparten la altura del cuaderno. */
+.desk-objects {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: stretch;
+  gap: 26px 22px;
+  padding-top: 12px;
+}
+
+.desk-objects > * {
+  flex: 1 1 170px;
+  min-width: 0;
+  min-height: 150px;
+  transition: translate .25s;
+}
+
+.desk-objects > *:hover {
+  translate: 0 -4px;
+}
+
+/* Un tema es un mazo: la carta de arriba y dos más asomando detrás. */
+.desk-deck {
+  position: relative;
+  isolation: isolate;
+}
+
+.desk-deck::before,
+.desk-deck::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid #ffffffb0;
+  border-radius: 10px;
+}
+
+.desk-deck::before {
+  z-index: -1;
+  background: #d6e0e8;
+  transform: translate(5px, 5px) rotate(2deg);
+}
+
+.desk-deck::after {
+  z-index: -2;
+  background: #c3d1db;
+  transform: translate(10px, 9px) rotate(4deg);
+}
+
+.desk-deck-face {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid #ffffffb0;
+  border-radius: 10px;
+  background: #eef3f6;
+  box-shadow: 0 16px 26px -20px #12081ce6;
+  overflow: hidden;
+}
+
+.desk-deck-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 18px 16px 10px;
+  border: 0;
+  background: none;
+  color: #24384a;
+  text-align: left;
+  cursor: pointer;
+}
+
+.desk-deck-card strong {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.desk-deck-card small {
+  color: #4d6478;
+  font-size: 12px;
+}
+
+.desk-deck-sections {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 12px 12px;
+}
+
+.desk-deck-sections button {
+  max-width: 100%;
+  padding: 3px 8px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  background: #d6e6f3;
+  color: #1c3a5a;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.desk-deck-sections button:hover {
+  background: #bfdaf1;
+}
+
+.desk-deck-sections span {
+  align-self: center;
+  color: #4d6478;
+  font-size: 11px;
+}
+
+/* La pegatina con lo que toca hoy. */
+.desk-due {
+  position: absolute;
+  top: -11px;
+  right: -6px;
+  z-index: 2;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: #f2c9b0;
+  color: #5a2f1e;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 3px 8px -4px #12081c88;
+  transform: rotate(4deg);
+  pointer-events: none;
+}
+
+.desk-due.is-clear {
+  background: #c4ebd5;
+  color: #22352b;
+}
+
+/* Un mapa es un plano: papel azul cuadriculado con el dibujo de sus ideas. */
+.desk-map {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid #7fb3d1;
+  border-radius: 8px;
+  background-color: #1f3b4d;
+  background-image: linear-gradient(#7fb3d11c 1px, transparent 1px), linear-gradient(90deg, #7fb3d11c 1px, transparent 1px);
+  background-size: 14px 14px;
+  color: #dcecf6;
+  text-align: left;
+  box-shadow: 0 16px 26px -20px #12081ce6;
+  transform: rotate(1deg);
+  cursor: pointer;
+}
+
+.desk-map:nth-child(even) {
+  transform: rotate(-1deg);
+}
+
+.desk-map-sketch {
+  flex: 1;
+  width: 100%;
+  min-height: 56px;
+  fill: #a9d3ea24;
+  stroke: #a9d3ea;
+  stroke-width: 1;
+}
+
+.desk-map-image {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  color: #a9d3ea;
+}
+
+.desk-map strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.desk-map small {
+  color: #a9c7d9;
+  font-size: 12px;
+}
+
+/* Una postal: cartulina, sello y el título escrito a mano. */
+.desk-postal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 16px;
+  border: 0;
+  border-radius: 4px;
+  background: #f3e6dc;
+  color: #5a2f1e;
+  text-align: left;
+  box-shadow: 0 16px 26px -20px #12081ce6;
+  transform: rotate(-1.5deg);
+  cursor: pointer;
+}
+
+.desk-postal-stamp {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 36px;
+  border: 1.5px dashed #b8574a;
+  border-radius: 2px;
+  color: #b8574a;
+}
+
+.desk-postal.is-achieved .desk-postal-stamp {
+  border-style: solid;
+  background: #b8574a1f;
+}
+
+.desk-postal-stamp .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.desk-postal strong {
+  padding-right: 34px;
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.desk-postal small {
+  color: #8a5a45;
+  font-size: 12px;
+}
+
+.desk-empty {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 20px;
+  border: 1.5px dashed var(--edge);
+  border-radius: 12px;
+  background: #ffffff08;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.desk-empty small {
+  color: var(--muted);
+}
+
 /* Las listas de una mesa son un cuaderno. Cada lista se pliega con su título y su avance; dentro,
    cada nivel es una hoja de papel con su pestaña de color. Lo hecho queda subrayado con rotulador
    y una hoja completa lleva un sello, como las postales cumplidas de Hope. */
@@ -540,23 +944,6 @@
 
 .checklist-tools {
   margin-top: 4px;
-}
-
-.table-columns {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 17px;
-}
-
-.table-column {
-  min-width: 0;
-  min-height: 190px;
-  padding: 20px 23px;
-}
-
-.table-column .eyebrow {
-  font-size: 12px;
-  letter-spacing: 1.6px;
 }
 
 .table-empty {
@@ -1238,22 +1625,6 @@
   opacity: .7;
 }
 
-/* Las secciones de un tema, en una mesa: filas más pequeñas y sangradas bajo su tema. */
-.topic-rows li.section-item {
-  border-top: 0;
-}
-
-.section-row {
-  padding: 6px 6px 6px 22px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.section-item:last-child .section-row,
-.section-item:has(+ li:not(.section-item)) .section-row {
-  margin-bottom: 6px;
-}
-
 .learning-card > .text-button {
   margin-top: 8px;
 }
@@ -1679,15 +2050,6 @@
     gap: 8px 16px;
   }
 
-  .table-columns {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
-  .table-column {
-    min-height: 0;
-    padding: 18px 18px 12px;
-  }
 
   .checklist {
     padding: 2px 14px;
@@ -1707,6 +2069,30 @@
 
   .sheet-head {
     padding-left: 33px;
+  }
+
+  .desk {
+    grid-template-columns: 1fr;
+    gap: 22px;
+  }
+
+  .desk-objects {
+    gap: 24px 16px;
+  }
+
+  .desk-objects > * {
+    flex-basis: 130px;
+    min-height: 140px;
+  }
+
+  .desk-notebook-head,
+  .desk-label,
+  .desk-notebook-foot {
+    padding-left: 33px;
+  }
+
+  .desk-levels {
+    margin-left: 33px;
   }
 
   .check-item label {

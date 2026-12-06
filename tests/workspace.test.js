@@ -91,7 +91,8 @@ test('Un espacio guardado con el formato de rondas se abre con el calendario vac
   assert.deepEqual(migrated.progress, {});
   assert.deepEqual(migrated.study, {
     topic: null,
-    section: null
+    section: null,
+    table: null
   });
   assert.equal('session' in migrated, false);
   assert.deepEqual(parseBackup({

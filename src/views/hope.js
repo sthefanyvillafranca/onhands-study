@@ -297,6 +297,7 @@ export function mountHope(main, {
     if (study) {
       state.study.topic = study.dataset.studyTopic;
       state.study.section = null;
+      state.study.table = null;
       void persist();
       if (dialog?.open) dialog.close();
       location.hash = '#/flashcards?tab=study';

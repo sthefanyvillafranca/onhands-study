@@ -133,7 +133,8 @@ test('La sección elegida se guarda con el espacio y se suelta si deja de existi
   }));
   workspace.study = {
     topic: 'SQL',
-    section: 'Claves'
+    section: 'Claves',
+    table: null
   };
   assert.deepEqual(normalizeWorkspace(workspace).study, workspace.study);
   workspace.study.section = 'Borrada';
@@ -159,4 +160,32 @@ test('El cupo de tarjetas nuevas al día es una preferencia y limita lo que toca
   assert.equal(summarize(cards, {}, DAY, null, null, 2).due, 2);
   assert.equal(summarize(cards, {}, DAY, null, null, 2).waitingNew, 3);
   assert.equal(summarize(cards, {}, DAY).due, 5);
+});
+
+test('Una mesa se repasa entera: varios temas a la vez, y se recuerda mientras exista', () => {
+  assert.deepEqual(planDay(cards, {}, DAY, {
+    topic: ['SQL', 'Java']
+  }).queue, ['a', 'b', 'c', 'd', 'e']);
+  assert.equal(summarize(cards, {}, DAY, ['Java']).total, 1);
+  const workspace = createWorkspace();
+  workspace.cards = cards.map(item => ({
+    ...item
+  }));
+  workspace.tables = [{
+    id: 'mesa-1',
+    name: 'Acceso a datos',
+    topics: ['SQL'],
+    diagrams: [],
+    goals: [],
+    lists: []
+  }];
+  workspace.study = {
+    topic: null,
+    section: null,
+    table: 'mesa-1'
+  };
+  assert.equal(normalizeWorkspace(workspace).study.table, 'mesa-1');
+  // Si la mesa ya no existe, o se eligió un tema, la mesa se olvida.
+  workspace.tables = [];
+  assert.equal(normalizeWorkspace(workspace).study.table, null);
 });

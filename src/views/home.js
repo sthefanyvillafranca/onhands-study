@@ -272,25 +272,97 @@ export function mountHome(main, {
         </div>
       </div>
     </section>`;
-  // Una mesa enseña lo suyo en tres columnas: tarjetas por tema, mapas y postales. Cada fila
-  // lleva a su sitio. «Todo» devuelve las cuatro herramientas.
-  const column = (label, symbol, rows, empty) => `
-    <section class="table-column glass">
-      <div class="section-top"><span class="eyebrow">${label}</span>${icon(symbol)}</div>
-      ${rows.length ? `<ul class="topic-rows">${rows.join('')}</ul>` : `<p class="table-empty">${empty}</p>`}
-    </section>`;
-  const row = (attribute, value, name, tag, hint = '') => `
-    <li><button class="topic-row" ${attribute}="${esc(value)}"${hint ? ` title="${esc(hint)}"` : ''}>
-      <span class="topic-row-name">${esc(name)}</span><span class="tag">${esc(tag)}</span>${icon('open')}
-    </button></li>`;
-  // Bajo cada tema, sus secciones: cada una abre el repaso de esa parte.
-  const sectionRows = topic => sectionsOf(state.cards, topic).map(section => {
-    const summary = summarize(state.cards, state.progress, day, topic, section.name, newLimit);
+  // Una mesa es un escritorio visto desde arriba: el cuaderno de sus listas a un lado y, al otro,
+  // cada tema como un mazo de tarjetas, cada mapa como un plano y cada postal como una postal.
+  // Cada objeto lleva a su sitio.
+
+  // El plano de un mapa: sus ideas y conexiones de verdad, a escala.
+  const mapSketch = map => {
+    if (!map.nodes?.length) return `<span class="desk-map-image">${icon('eye')}</span>`;
+    const minX = Math.min(...map.nodes.map(node => node.x)),
+      minY = Math.min(...map.nodes.map(node => node.y));
+    const width = Math.max(...map.nodes.map(node => node.x + node.w)) - minX,
+      height = Math.max(...map.nodes.map(node => node.y + node.h)) - minY;
+    const scale = Math.min(152 / width, 52 / height);
+    const left = (160 - width * scale) / 2,
+      top = (60 - height * scale) / 2;
+    const box = node => ({
+      x: left + (node.x - minX) * scale,
+      y: top + (node.y - minY) * scale,
+      w: node.w * scale,
+      h: node.h * scale
+    });
+    const byId = new Map(map.nodes.map(node => [node.id, box(node)]));
+    const lines = (map.edges ?? []).map(([from, to]) => {
+      const a = byId.get(from),
+        b = byId.get(to);
+      return a && b ? `<line x1="${(a.x + a.w / 2).toFixed(1)}" y1="${(a.y + a.h / 2).toFixed(1)}" x2="${(b.x + b.w / 2).toFixed(1)}" y2="${(b.y + b.h / 2).toFixed(1)}"/>` : '';
+    }).join('');
+    const rects = [...byId.values()].map(item => `<rect x="${item.x.toFixed(1)}" y="${item.y.toFixed(1)}" width="${item.w.toFixed(1)}" height="${item.h.toFixed(1)}" rx="2"/>`).join('');
+    return `<svg class="desk-map-sketch" viewBox="0 0 160 60" aria-hidden="true">${lines}${rects}</svg>`;
+  };
+
+  // Un tema es un mazo: su número de hoy en una pegatina y sus secciones como pestañas que abren
+  // el repaso de esa parte.
+  const deckMarkup = topic => {
+    const sections = sectionsOf(state.cards, topic.name);
     return `
-    <li class="section-item"><button class="topic-row section-row" data-topic="${esc(topic)}" data-section="${esc(section.name)}">
-      <span class="topic-row-name">${esc(section.name)}</span><span class="tag">${summary.due ? `${summary.due} hoy` : 'al día'}</span>${icon('play')}
-    </button></li>`;
-  }).join('');
+      <div class="desk-deck">
+        <div class="desk-deck-face">
+          <button type="button" class="desk-deck-card" data-topic="${esc(topic.name)}" title="Repasar el tema">
+            <strong>${esc(topic.name)}</strong>
+            <small>${plural(topic.total, 'tarjeta', 'tarjetas')}${sections.length ? ` · ${plural(sections.length, 'sección', 'secciones')}` : ''}</small>
+          </button>
+          ${sections.length ? `<div class="desk-deck-sections">${sections.slice(0, 3).map(section => `<button type="button" data-topic="${esc(topic.name)}" data-section="${esc(section.name)}" title="Repasar solo «${esc(section.name)}»">${esc(section.name)}</button>`).join('')}${sections.length > 3 ? `<span>+${sections.length - 3}</span>` : ''}</div>` : ''}
+        </div>
+        <span class="desk-due${topic.due ? '' : ' is-clear'}">${topic.due ? `${topic.due} hoy` : 'al día'}</span>
+      </div>`;
+  };
+
+  const mapMarkup = (map, related) => `
+    <button type="button" class="desk-map" data-map="${esc(map.id)}" title="${related ? 'Está aquí por su tema' : 'Abrir el mapa'}">
+      ${mapSketch(map)}
+      <strong>${esc(map.title)}</strong>
+      <small>${map.type === 'image' ? 'imagen' : plural(map.nodes?.length ?? 0, 'idea', 'ideas')}</small>
+    </button>`;
+
+  const postalMarkup = (goal, related) => `
+    <button type="button" class="desk-postal${goal.achieved ? ' is-achieved' : ''}" data-goal="${esc(goal.id)}" title="${related ? 'Está aquí porque sigue uno de sus temas' : 'Abrir la postal'}">
+      <span class="desk-postal-stamp" aria-hidden="true">${goal.achieved ? icon('check') : ''}</span>
+      <strong>${esc(goal.title)}</strong>
+      <small>${goal.achieved ? 'cumplida' : countdown(goal, day)}</small>
+    </button>`;
+
+  // El cuaderno del escritorio: la lista que tiene pasos pendientes, el avance de cada nivel y
+  // los siguientes pasos, que se pueden marcar desde aquí.
+  const notebookMarkup = lists => {
+    if (!lists.length) return `
+      <button type="button" class="sheet desk-notebook is-empty" id="desk-new-list">
+        <span class="sheet-tab">Cuaderno</span>
+        <strong>Empieza una lista</strong>
+        <small>Los pasos para avanzar en esta asignatura, como las mejoras de un proyecto. Pégala tal cual y ve marcando lo que haces.</small>
+        <span class="button subtle">${icon('plus')} Nueva lista</span>
+      </button>`;
+    const list = lists.find(item => listProgress(item).done < listProgress(item).total) ?? lists[0];
+    const {
+      done,
+      total
+    } = listProgress(list);
+    const next = list.items.filter(item => !item.done).slice(0, 6);
+    return `
+      <div class="sheet desk-notebook tint-mint" data-list="${esc(list.id)}">
+        <span class="sheet-tab">Cuaderno</span>
+        <header class="desk-notebook-head"><h4>${esc(list.name)}</h4><small>${done} de ${total}</small></header>
+        <div class="desk-levels">${groupsOf(list).map((group, index) => `<span class="desk-level tint-${SHEET_TINTS[index % SHEET_TINTS.length]}" title="${esc(group.name || list.name)}">${esc(sheetTitle(group.name).tab.split(' · ')[0] || String(index + 1))} ${group.done}/${group.items.length}</span>`).join('')}</div>
+        <p class="desk-label">${next.length ? (next.length === 1 ? 'Último paso' : 'Siguientes pasos') : 'Lista completa'}</p>
+        <ul class="desk-next">${next.map(item => `
+          <li class="check-item"><label><input type="checkbox" data-item="${esc(item.id)}"><span class="ink">${inlineCode(item.text)}</span></label></li>`).join('')}</ul>
+        <footer class="desk-notebook-foot">
+          <button type="button" class="text-button" data-open-list="${esc(list.id)}">Abrir el cuaderno ${icon('open')}</button>
+          ${lists.length > 1 ? `<small>y ${plural(lists.length - 1, 'lista más', 'listas más')}</small>` : ''}
+        </footer>
+      </div>`;
+  };
 
   // Las listas de la mesa: cada paso se marca al hacerlo y puede volverse tarjeta para repasar lo
   // aprendido. Cada lista se pliega con su título.
@@ -370,14 +442,19 @@ export function mountHome(main, {
           lists.length ? plural(lists.length, 'lista', 'listas') : ''
         ].filter(Boolean).join(' · ')}</p>
         <span class="table-head-actions">
+          ${contents.topics.length ? `<button class="button primary" id="table-review">${icon('play')} ${due ? `Repasar las ${due} de hoy` : 'Repasar esta mesa'}</button>` : ''}
           ${contents.topics.length ? `<button class="text-button" id="table-sky">${icon('spark')} Ver su cielo</button>` : ''}
           <button class="text-button" id="edit-table">${icon('settings')} ${empty ? 'Elegir qué va en ella' : 'Editar mesa'}</button>
         </span>
       </div>
-      <div class="table-columns">
-        ${column('TARJETAS', 'cards', byTopic.map(topic => row('data-topic', topic.name, topic.name, topic.due ? `${topic.due} hoy` : 'al día') + sectionRows(topic.name)), 'Ningún tema en esta mesa.')}
-        ${column('MAPAS', 'nodes', contents.diagrams.map(map => row('data-map', map.id, map.title, map.type === 'image' ? 'imagen' : plural(map.nodes?.length ?? 0, 'idea', 'ideas'), contents.related.has(map.id) ? 'Está aquí por su tema' : '')), 'Ningún mapa de estos temas. Añade otro en «Editar mesa».')}
-        ${column('POSTALES', 'maker', contents.goals.map(goal => row('data-goal', goal.id, goal.title, goal.achieved ? 'cumplida' : countdown(goal, day), contents.related.has(goal.id) ? 'Está aquí porque sigue uno de sus temas' : '')), 'Ninguna postal sigue estos temas. Añade una en «Editar mesa».')}
+      <div class="desk">
+        ${notebookMarkup(lists)}
+        <div class="desk-objects">
+          ${byTopic.map(deckMarkup).join('')}
+          ${contents.diagrams.map(map => mapMarkup(map, contents.related.has(map.id))).join('')}
+          ${contents.goals.map(goal => postalMarkup(goal, contents.related.has(goal.id))).join('')}
+          ${byTopic.length || contents.diagrams.length || contents.goals.length ? '' : `<button type="button" class="desk-empty" id="desk-edit">${icon('plus')}<strong>Pon algo en la mesa</strong><small>Sus temas de tarjetas, mapas y postales.</small></button>`}
+        </div>
       </div>
       <section class="table-lists" aria-labelledby="lists-heading">
         <div class="table-lists-head">
@@ -388,7 +465,28 @@ export function mountHome(main, {
       </section>`;
     const listOf = element => lists.find(list => list.id === element.closest('[data-list]')?.dataset.list);
     view.querySelector('#new-list').onclick = () => listForm(table);
-    view.querySelectorAll('[data-list]').forEach(details => details.addEventListener('toggle', () => {
+    view.querySelector('#desk-new-list')?.addEventListener('click', () => listForm(table));
+    view.querySelector('#desk-edit')?.addEventListener('click', () => tableForm(table));
+    // Repasar la mesa: todos sus temas juntos, en Flashcards.
+    view.querySelector('#table-review')?.addEventListener('click', () => {
+      state.study.topic = null;
+      state.study.section = null;
+      state.study.table = table.id;
+      void persist();
+      study();
+    });
+    // «Abrir el cuaderno» lleva a la lista entera, abierta, más abajo.
+    view.querySelectorAll('[data-open-list]').forEach(button => button.onclick = () => {
+      const details = view.querySelector(`details[data-list="${CSS.escape(button.dataset.openList)}"]`);
+      if (!details) return;
+      foldedLists.delete(details.dataset.list);
+      details.open = true;
+      details.scrollIntoView({
+        behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start'
+      });
+    });
+    view.querySelectorAll('details[data-list]').forEach(details => details.addEventListener('toggle', () => {
       if (details.open) foldedLists.delete(details.dataset.list);
       else foldedLists.add(details.dataset.list);
     }));
@@ -439,6 +537,7 @@ export function mountHome(main, {
     view.querySelectorAll('[data-topic]').forEach(b => b.onclick = () => {
       state.study.topic = b.dataset.topic;
       state.study.section = b.dataset.section ?? null;
+      state.study.table = null;
       void persist();
       study();
     });
@@ -478,6 +577,7 @@ export function mountHome(main, {
   main.querySelectorAll('.learning-card [data-topic]').forEach(b => b.onclick = () => {
     state.study.topic = b.dataset.topic;
     state.study.section = null;
+    state.study.table = null;
     void persist();
     study();
   });

@@ -115,8 +115,11 @@ export function assignSection(cards, ids, section) {
   });
 }
 
+// Un tema, varios (una lista de nombres, como los temas de una mesa) o todos con null; con
+// section, solo esa parte de un tema.
 const inTopic = (cards, topic, section = null) => {
-  const scope = topic === null ? cards : cards.filter(card => card.topic === topic);
+  const scope = topic === null ? cards : Array.isArray(topic) ? cards.filter(card => topic.includes(card.topic)) :
+    cards.filter(card => card.topic === topic);
   return section === null ? scope : scope.filter(card => card.section === section);
 };
 

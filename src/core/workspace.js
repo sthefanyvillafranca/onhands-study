@@ -49,7 +49,8 @@ export function createWorkspace() {
     reviews: [],
     study: {
       topic: null,
-      section: null
+      section: null,
+      table: null
     },
     diagrams: [],
     goals: [],
@@ -84,10 +85,14 @@ function readStudy(value) {
   const section = value.study?.section ?? null;
   if (section !== null && typeof section !== 'string') throw new Error('La sección elegida no es válida.');
   const known = value.cards.some(card => card.topic === topic) ? topic : null;
+  // O todos los temas de una mesa, mientras la mesa exista y no se haya elegido un tema.
+  const table = value.study?.table ?? null;
+  if (table !== null && typeof table !== 'string') throw new Error('La mesa elegida no es válida.');
   return {
     topic: known,
     section: known !== null && section !== null && value.cards.some(card => card.topic === known && card
-      .section === section) ? section : null
+      .section === section) ? section : null,
+    table: known === null && (value.tables ?? []).some(item => item?.id === table) ? table : null
   };
 }
 
