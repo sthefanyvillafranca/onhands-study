@@ -15,7 +15,9 @@ import {
 import {
   createCloud,
   CloudConflictError,
-  CloudAuthError
+  CloudAuthError,
+  linkToken,
+  redirectSession
 } from '../src/core/cloud.js';
 import {
   createWorkspace,
@@ -510,4 +512,61 @@ test('Guardar en la nube avisa si otro dispositivo se adelantó', async () => {
       cards: []
     }
   });
+});
+
+test('El enlace del correo se reconoce pegado entero, y lo que no es enlace no', () => {
+  assert.deepEqual(linkToken('https://abc.supabase.co/auth/v1/verify?token=9f8e7d&type=magiclink&redirect_to=https://app.test/'), {
+    token: '9f8e7d',
+    type: 'magiclink'
+  });
+  assert.equal(linkToken('https://abc.supabase.co/auth/v1/verify?token=9f8e7d&type=recovery'), null);
+  assert.equal(linkToken('hola'), null);
+  assert.equal(redirectSession('/home'), null);
+  assert.deepEqual(redirectSession('https://app.test/#access_token=a&refresh_token=r&expires_in=3600&type=magiclink'), {
+    access_token: 'a',
+    refresh_token: 'r',
+    expires_at: null,
+    expires_in: '3600'
+  });
+  assert.match(redirectSession('error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired').error, /caducado/);
+});
+
+test('Entrar pegando el enlace o abriendo la app desde él', async () => {
+  let saved = null;
+  const {
+    fetch,
+    calls
+  } = fakeFetch([
+    ['/auth/v1/otp', () => [200, {}]],
+    ['/auth/v1/verify', call => call.body.token_hash === 'hash1' ? [200, sessionBody('t1', 'r1')] : [403, {
+      error_code: 'otp_expired'
+    }]],
+    ['/auth/v1/user', call => call.headers.Authorization === 'Bearer a2' ? [200, {
+      id: 'u1',
+      email: 'yo@example.com'
+    }] : [401, {}]]
+  ]);
+  const cloud = createCloud({
+    url: 'https://nube.test',
+    key: 'clave',
+    fetch,
+    now: () => 1000,
+    saveSession: async value => {
+      saved = value;
+    }
+  });
+  await cloud.sendCode('yo@example.com', 'https://app.test/onhands/');
+  assert.equal(calls[0].url, 'https://nube.test/auth/v1/otp?redirect_to=https%3A%2F%2Fapp.test%2Fonhands%2F');
+  await assert.rejects(cloud.verify('yo@example.com', 'no es un enlace'), /enlace/);
+  await assert.rejects(cloud.verify('yo@example.com', 'https://nube.test/auth/v1/verify?token=viejo&type=magiclink'), /caducado/);
+  assert.equal((await cloud.verify('yo@example.com', ' https://nube.test/auth/v1/verify?token=hash1&type=signup&redirect_to=x ')).id, 'u1');
+  assert.deepEqual(calls.at(-1).body, {
+    type: 'signup',
+    token_hash: 'hash1'
+  });
+  assert.equal(saved.access, 't1');
+  await cloud.adopt(redirectSession('access_token=a2&refresh_token=r2&expires_in=3600'));
+  assert.equal(saved.access, 'a2');
+  assert.equal(saved.user.email, 'yo@example.com');
+  assert.equal(saved.expires, 1000 + 3600 * 1000);
 });

@@ -56,7 +56,8 @@ import {
   watchInstall
 } from './views/install.js';
 import {
-  createCloud
+  createCloud,
+  redirectSession
 } from './core/cloud.js';
 import {
   createSync
@@ -66,6 +67,11 @@ import {
 } from './views/devices.js';
 
 watchInstall();
+
+// Al abrir la app desde el enlace del correo, la cuenta añade la sesión tras «#». Se recoge antes
+// de dibujar nada y la dirección vuelve a «Tu copia», sin la sesión a la vista.
+const signInRedirect = redirectSession(location.hash.slice(1));
+if (signInRedirect) history.replaceState(null, '', `${location.pathname}${location.search}#/backup`);
 
 const bus = createBus();
 const routes = {
@@ -461,5 +467,10 @@ else if (!loaded) void writeSnapshot(state, {
 }).then(() => sync?.sync());
 else {
   saveStatus('saved');
-  void sync?.sync();
+  if (!signInRedirect) void sync?.sync();
 }
+if (signInRedirect && sync) cloud.adopt(signInRedirect).then(async () => {
+  bus.emit('sync', sync.status());
+  const status = await sync.sync();
+  if (status.phase === 'synced') toast('Listo: este dispositivo ya está sincronizado.');
+}, error => toast(error.message));

@@ -162,7 +162,7 @@ Para que lo que estudias en el móvil aparezca en el ordenador (y al revés), en
 
 ## En todos tus dispositivos
 
-En **Tu copia → En todos tus dispositivos** escribes tu correo y te llega un código de 6 cifras: sin contraseña, y funciona también dentro de la app instalada. Con la cuenta abierta en el móvil y en el ordenador, los dos ven lo mismo: tarjetas, calendario de repaso, historial, mapas, postales, mesas y preferencias. El tema o la mesa que estás estudiando es de cada dispositivo.
+En **Tu copia → En todos tus dispositivos** escribes tu correo y te llega un enlace para entrar, sin contraseña. En el ordenador basta con pulsarlo; en el móvil se copia el enlace y se pega en la app, porque al pulsarlo se abriría en el navegador y no en la app instalada. Con la cuenta abierta en el móvil y en el ordenador, los dos ven lo mismo: tarjetas, calendario de repaso, historial, mapas, postales, mesas y preferencias. El tema o la mesa que estás estudiando es de cada dispositivo.
 
 - **Cuándo se sincroniza.** Al abrir la app, al volver a ella, al recuperar la conexión y unos segundos después de cada cambio. Sin conexión todo sigue funcionando y se sincroniza al volver.
 - **Si cambias cosas en los dos a la vez**, se combinan a partir de lo último que compartieron: lo que solo cambió en un lado se toma de ese lado; una tarjeta repasada en los dos conserva el repaso más reciente; el historial de un día suma las respuestas de los dos; y lo borrado en un lado se borra en el otro, salvo que allí lo hayas cambiado después. La combinación está en `src/core/merge.js` y la sincronización en `src/core/sync.js`.

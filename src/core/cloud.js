@@ -45,6 +45,38 @@ function authMessage(status, body) {
   return body?.msg ?? body?.message ?? body?.error_description ?? 'No se pudo completar. Inténtalo de nuevo.';
 }
 
+// El enlace del correo apunta a /auth/v1/verify?token=…&type=…: con eso se puede entrar sin
+// abrirlo, pegándolo en la app (así funciona también dentro de la app instalada en el iPhone).
+export function linkToken(text) {
+  let url;
+  try {
+    url = new URL(text);
+  } catch {
+    return null;
+  }
+  const token = url.searchParams.get('token');
+  const type = url.searchParams.get('type');
+  if (!url.pathname.endsWith('/auth/v1/verify') || !token || !['magiclink', 'signup', 'email', 'invite'].includes(
+      type)) return null;
+  return {
+    token,
+    type
+  };
+}
+
+// Lo que añade la cuenta tras «#» al volver a la app desde el enlace: la sesión o el error.
+export function redirectSession(text) {
+  const hash = String(text).includes('#') ? String(text).slice(String(text).indexOf('#') + 1) : String(text);
+  const params = new URLSearchParams(hash);
+  if (params.get('error') || params.get('error_code')) return {
+    error: /expired|invalid/i.test(`${params.get('error_code')} ${params.get('error_description')}`) ?
+      'El enlace ya se usó o ha caducado. Pide uno nuevo.' : params.get('error_description') ?? 'No se pudo entrar.'
+  };
+  if (!params.get('access_token') || !params.get('refresh_token')) return null;
+  return Object.fromEntries(['access_token', 'refresh_token', 'expires_at', 'expires_in'].map(key => [key, params.get(
+    key)]));
+}
+
 export function sessionFrom(body, now) {
   if (!body?.access_token || !body?.refresh_token || !body?.user?.id) throw new CloudAuthError('La respuesta de la cuenta no es válida.');
   return {
@@ -185,10 +217,12 @@ export function createCloud({
       return (await current())?.user ?? null;
     },
 
-    async sendCode(email) {
+    // Envía el correo para entrar. Trae un enlace (y un código, si la plantilla lo incluye); el
+    // enlace vuelve a `returnTo`, la dirección de la app.
+    async sendCode(email, returnTo) {
       const address = email.trim().toLowerCase();
       if (!EMAIL.test(address)) throw new Error('Escribe un correo válido.');
-      const response = await call('/auth/v1/otp', {
+      const response = await call(`/auth/v1/otp${returnTo ? `?redirect_to=${encodeURIComponent(returnTo)}` : ''}`, {
         method: 'POST',
         body: {
           email: address,
@@ -212,6 +246,44 @@ export function createCloud({
       });
       if (!response.ok) throw new Error(authMessage(response.status, response.body));
       await store(sessionFrom(response.body, now()));
+      return session.user;
+    },
+
+    // Entrar con lo que se pegue del correo: el código o el enlace entero.
+    async verify(email, pasted) {
+      const text = String(pasted).trim();
+      if (/^[\d\s]+$/.test(text)) return this.verifyCode(email, text);
+      const link = linkToken(text);
+      if (link) {
+        const response = await call('/auth/v1/verify', {
+          method: 'POST',
+          body: {
+            type: link.type,
+            token_hash: link.token
+          }
+        });
+        if (!response.ok) throw new Error(authMessage(response.status, response.body));
+        await store(sessionFrom(response.body, now()));
+        return session.user;
+      }
+      const redirect = redirectSession(text);
+      if (redirect) return this.adopt(redirect);
+      throw new Error('Pega el enlace «Sign in» del correo entero.');
+    },
+
+    // La sesión que trae la app al abrirse desde el enlace del correo (en la dirección, tras «#»).
+    async adopt(redirect) {
+      if (redirect.error) throw new Error(redirect.error);
+      const response = await call('/auth/v1/user', {
+        token: redirect.access_token
+      });
+      if (!response.ok) throw new Error(authMessage(response.status, response.body));
+      await store(sessionFrom({
+        ...redirect,
+        expires_at: Number(redirect.expires_at) || undefined,
+        expires_in: Number(redirect.expires_in) || 3600,
+        user: response.body
+      }, now()));
       return session.user;
     },
 

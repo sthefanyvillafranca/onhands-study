@@ -42,11 +42,11 @@ export function mountDevices(host, {
   const signInForm = () => step === 'email' ? `
       <form class="devices-form" id="devices-email">
         <label class="form-field">Tu correo<input id="devices-address" type="email" autocomplete="email" inputmode="email" required value="${escapeHTML(email)}"></label>
-        <button class="button primary" type="submit" ${busy ? 'disabled' : ''}>${icon('spark')} Enviarme un código</button>
+        <button class="button primary" type="submit" ${busy ? 'disabled' : ''}>${icon('spark')} Enviarme el enlace</button>
       </form>` : `
       <form class="devices-form" id="devices-code">
-        <p class="tiny">Te he enviado un código a <strong>${escapeHTML(email)}</strong>. Puede tardar un minuto; mira también en el correo no deseado.</p>
-        <label class="form-field">Código<input id="devices-token" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,12}" maxlength="12" required></label>
+        <p class="tiny">Te llega un correo a <strong>${escapeHTML(email)}</strong> con un enlace «Sign in» (puede tardar un minuto; mira también en el correo no deseado). En el ordenador, púlsalo. En el móvil, mejor mantenlo pulsado, elige «Copiar enlace» y pégalo aquí.</p>
+        <label class="form-field">Enlace del correo<input id="devices-token" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="https://…"></label>
         <div class="devices-actions">
           <button class="button primary" type="submit" ${busy ? 'disabled' : ''}>${icon('check')} Entrar</button>
           <button class="text-button" type="button" id="devices-back">Usar otro correo</button>
@@ -69,7 +69,7 @@ export function mountDevices(host, {
       <button class="text-button danger" id="devices-erase">${icon('trash')} Borrar mis datos de la nube</button>` : `
       <span class="backup-symbol">${icon('cloud')}</span>
       <h2>En todos tus dispositivos</h2>
-      <p>Entra con tu correo en el móvil y en el ordenador y verás lo mismo en los dos: tarjetas, repasos, mapas, postales y mesas. Sin contraseña: cada vez te llega un código.</p>
+      <p>Entra con tu correo en el móvil y en el ordenador y verás lo mismo en los dos: tarjetas, repasos, mapas, postales y mesas. Sin contraseña: cada vez te llega un enlace para entrar.</p>
       ${status.phase === 'signed-out' ? `<p class="devices-status" data-phase="signed-out" role="status">${escapeHTML(syncLabel(status))}</p>` : ''}
       ${signInForm()}
       <p class="tiny">Tu espacio se guarda en tu cuenta, en un servidor en Europa, y solo tu cuenta puede leerlo. Sin entrar, todo sigue solo en este dispositivo.</p>`;
@@ -81,7 +81,7 @@ export function mountDevices(host, {
       event.preventDefault();
       busy = true;
       try {
-        email = await cloud.sendCode(host.querySelector('#devices-address').value);
+        email = await cloud.sendCode(host.querySelector('#devices-address').value, location.origin + location.pathname);
         step = 'code';
       } catch (error) {
         toast(error.message);
@@ -95,7 +95,7 @@ export function mountDevices(host, {
       busy = true;
       host.querySelector('#devices-code button[type="submit"]').disabled = true;
       try {
-        await cloud.verifyCode(email, host.querySelector('#devices-token').value);
+        await cloud.verify(email, host.querySelector('#devices-token').value);
         step = 'email';
         busy = false;
         await render();
