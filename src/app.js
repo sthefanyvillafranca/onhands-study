@@ -55,6 +55,15 @@ import {
 import {
   watchInstall
 } from './views/install.js';
+import {
+  createCloud
+} from './core/cloud.js';
+import {
+  createSync
+} from './core/sync.js';
+import {
+  syncLabel
+} from './views/devices.js';
 
 watchInstall();
 
@@ -87,20 +96,36 @@ const cursors = [...document.querySelectorAll('#hand-cursors i')];
 let route = 'home',
   dispose = () => {},
   saveGeneration = 0,
-  unsaved = false;
+  // Cuenta los cambios hechos en este dispositivo, para que la sincronización sepa si llegó alguno
+  // mientras combinaba.
+  localVersion = 0,
+  unsaved = false,
+  savePhase = 'saved',
+  sync = null;
+
+// La línea bajo «Tu espacio personal»: el guardado local y, con cuenta, la sincronización.
+function showSaveStatus() {
+  const cloudPhase = sync?.status().phase ?? 'off';
+  document.querySelector('#save-status').textContent = savePhase === 'saved' && cloudPhase !== 'off' ? cloudPhase ===
+    'synced' ? 'Guardado y sincronizado' : syncLabel(sync.status()) : {
+      saving: 'Guardando…',
+      saved: 'Guardado en este dispositivo',
+      error: 'Hay cambios sin guardar'
+    } [savePhase];
+}
 
 function saveStatus(phase, detail = '') {
-  document.querySelector('#save-status').textContent = {
-    saving: 'Guardando…',
-    saved: 'Guardado en este dispositivo',
-    error: 'Hay cambios sin guardar'
-  } [phase];
+  savePhase = phase;
+  showSaveStatus();
   document.querySelector('#storage-warning').hidden = phase !== 'error';
   document.querySelector('#storage-warning-text').textContent = detail;
 }
 
-async function writeSnapshot(next) {
+async function writeSnapshot(next, {
+  fromCloud = false
+} = {}) {
   const generation = ++saveGeneration;
+  if (!fromCloud) localVersion++;
   unsaved = true;
   saveStatus('saving');
   try {
@@ -112,6 +137,7 @@ async function writeSnapshot(next) {
       unsaved = false;
       saveStatus('saved');
     }
+    if (!fromCloud) sync?.schedule();
     return true;
   } catch (error) {
     if (generation === saveGeneration) {
@@ -159,6 +185,45 @@ async function restoreWorkspace(value) {
   render();
   return true;
 }
+
+// La cuenta y la sincronización. La sesión y la base compartida se guardan junto al espacio.
+const cloud = createCloud({
+  loadSession: () => repository?.readMeta('session') ?? null,
+  saveSession: value => repository?.writeMeta('session', value)
+});
+let pendingRender = false;
+sync = repository ? createSync({
+  cloud,
+  readMeta: key => repository.readMeta(key),
+  writeMeta: (key, value) => repository.writeMeta(key, value),
+  getLocal: () => normalizeWorkspace(state),
+  getVersion: () => localVersion,
+  apply: async next => {
+    if (!await writeSnapshot(next, {
+        fromCloud: true
+      })) return false;
+    Object.assign(state, next);
+    applyPreferences(false);
+    // Un formulario abierto no se cierra por lo que llega de otro dispositivo: se redibuja al cerrarlo.
+    const open = document.querySelector('dialog[open]');
+    if (open && !pendingRender) {
+      pendingRender = true;
+      open.addEventListener('close', () => {
+        pendingRender = false;
+        render();
+      }, {
+        once: true
+      });
+    } else if (!open) render();
+    return true;
+  },
+  normalize: normalizeWorkspace,
+  fallback: createWorkspace(),
+  onStatus: status => {
+    showSaveStatus();
+    bus.emit('sync', status);
+  }
+}) : null;
 
 function navigate(next) {
   if (!routes[next]) next = 'home';
@@ -236,7 +301,10 @@ function render() {
   });
   else if (route === 'backup') dispose = mountBackup(main, {
     state,
-    restoreWorkspace
+    restoreWorkspace,
+    cloud,
+    sync,
+    bus
   });
   main.scrollTop = 0;
   window.scrollTo({
@@ -350,7 +418,11 @@ addEventListener('beforeunload', event => {
 addEventListener('pagehide', () => camera.stop());
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) rules.reset();
+  // Al dejar la app se sube lo pendiente; al volver, se trae lo de los otros dispositivos.
+  if (document.hidden) void sync?.flush();
+  else void sync?.sync();
 });
+addEventListener('online', () => void sync?.sync());
 applyPreferences(false);
 render();
 
@@ -384,5 +456,10 @@ offline();
 if (loadError) saveStatus('error',
   'No se pudo abrir tu guardado. Puedes estudiar en esta sesión y descargar una copia; recarga para volver a intentar abrirlo.'
   );
-else if (!loaded) void writeSnapshot(state);
-else saveStatus('saved');
+else if (!loaded) void writeSnapshot(state, {
+  fromCloud: true
+}).then(() => sync?.sync());
+else {
+  saveStatus('saved');
+  void sync?.sync();
+}

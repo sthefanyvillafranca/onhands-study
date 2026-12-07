@@ -119,9 +119,45 @@ export function createWorkspaceStore(factory = globalThis.indexedDB) {
     return attempt;
   }
 
+  // Otros datos del dispositivo junto al espacio (la sesión de la cuenta y el estado de la
+  // sincronización), cada uno con su clave. No forman parte del espacio ni de la copia.
+  async function readMeta(key) {
+    const db = await openDatabase(factory);
+    try {
+      return await new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE, 'readonly');
+        const request = transaction.objectStore(STORE).get(`meta:${key}`);
+        transaction.oncomplete = () => resolve(request.result ?? null);
+        transaction.onabort = () => reject(transaction.error ?? new Error('No se pudo leer el guardado.'));
+        transaction.onerror = () => {};
+      });
+    } finally {
+      db.close();
+    }
+  }
+
+  async function writeMeta(key, value) {
+    const db = await openDatabase(factory);
+    try {
+      await new Promise((resolve, reject) => {
+        const transaction = db.transaction(STORE, 'readwrite');
+        const store = transaction.objectStore(STORE);
+        if (value === null || value === undefined) store.delete(`meta:${key}`);
+        else store.put(value, `meta:${key}`);
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error ?? new Error('No se pudo guardar.'));
+        transaction.onerror = () => {};
+      });
+    } finally {
+      db.close();
+    }
+  }
+
   return {
     load,
-    save
+    save,
+    readMeta,
+    writeMeta
   };
 }
 

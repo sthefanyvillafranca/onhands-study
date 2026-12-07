@@ -4,7 +4,7 @@ Un espacio personal de estudio: conectar ideas con diagramas, practicar con flas
 
 [Abrir Onhands](https://sthefanyvillafranca.github.io/onhands-study/)
 
-> *Think with your hands: a personal study space with idea maps, spaced-repetition flashcards and optional hand-gesture control. Everything stays in your browser.*
+> *Think with your hands: a personal study space with idea maps, spaced-repetition flashcards and optional hand-gesture control. Everything stays in your browser unless you sign in to sync your devices.*
 
 <p align="center">
   <img src="docs/capturas/inicio.webp" width="100%" alt="Portada de Onhands: «8 ideas te esperan hoy. En tus manos.», con tarjetas de diagramas, flashcards, tu copia y Hope" />
@@ -40,7 +40,7 @@ La interfaz utiliza cristal esmerilado, un ambiente de atardecer y movimiento su
 | Repaso | Repetición espaciada: cada día aparecen los repasos pendientes y hasta 10 tarjetas nuevas (el cupo se cambia en **Hazlo tuyo**). |
 | Hope | Metas de estudio y de proyectos escritas como postales: destino, fecha, unas líneas para tu yo futuro y paradas del camino. Al cumplirlas quedan selladas. También se ven como una constelación que se recorre con gestos. |
 | Mesas | En la portada, junto a las cuatro herramientas (que guardan todo tu estudio), una tarjeta por mesa, una por materia. Dentro, arriba, **tu camino**: una caminante avanza por un paisaje según los pasos hechos de sus listas y las paradas de sus postales (cada nivel o postal es una etapa; se puede pausar y respeta el movimiento reducido). Debajo, la mesa es un escritorio: el cuaderno de sus listas con los siguientes pasos, cada tema como un mazo de tarjetas (con sus secciones), cada mapa como un plano con el dibujo de sus ideas y cada postal como una postal; **Repasar las N de hoy** repasa todos sus temas juntos, y en Flashcards se puede elegir la mesa en el selector de tema. Al crearla le pones nombre y eliges sus temas de tarjetas; los mapas de esos temas y las postales que los siguen entran solos, y puedes añadir otros. Cada objeto lleva a su sitio, y **Ver su cielo** abre el cielo de tarjetas con solo sus temas (también se elige en la pestaña Cielo). Cada mesa guarda también sus **listas** de pasos (por ejemplo, las mejoras de un proyecto): se pegan tal cual vienen de un chat o de tus apuntes, agrupadas por niveles (cada nivel es una hoja de cuaderno con su pestaña, lo hecho queda subrayado y una hoja completa lleva un sello), se marcan al hacerlas y cada paso puede volverse una tarjeta para repasar lo aprendido. Y un **moodboard** de inspiración: imágenes que añades, sueltas desde el ordenador o pegas con Ctrl+V, en una cuadrícula que encaja sola. Se arrastran para cambiarlas de sitio (en el móvil, manteniéndolas pulsadas; con el teclado, con las flechas), cada una puede ser cuadrada, ancha, alta o grande, y sus imágenes aparecen en el escritorio como fotos sueltas, detrás de los mazos y los planos (hasta seis; si hay más, la última lleva al moodboard). Al abrir una mesa, el saludo del día se aparta para que la mesa empiece arriba. Admite 30 imágenes por mesa, reducidas al guardarlas. Quitar una mesa no borra lo que reunía, pero sí sus listas y su moodboard. |
-| Tu copia | Descargar y restaurar materiales, progreso, postales, mesas y preferencias. |
+| Tu copia | Sincronizar el móvil y el ordenador con tu cuenta, y descargar y restaurar materiales, progreso, postales, mesas y preferencias. |
 | Gestos opcionales | Mover con un pinch, ampliar con dos manos y revelar con la palma. |
 
 El ratón y el teclado permiten usar las herramientas sin activar la cámara. Las imágenes se pueden mover y ampliar; los nodos interactivos pertenecen a los mapas JSON.
@@ -58,7 +58,7 @@ El ratón y el teclado permiten usar las herramientas sin activar la cámara. La
 
 ### Tu memoria: un modelo de machine learning
 
-En **Progreso**, **Tu memoria** es un modelo que aprende de tus repasos cuándo se te olvida cada tarjeta. Todo ocurre en tu navegador: no hay servidor ni se envía nada.
+En **Progreso**, **Tu memoria** es un modelo que aprende de tus repasos cuándo se te olvida cada tarjeta. Se entrena y calcula en tu navegador: ningún servidor lo hace por ti.
 
 - **Los datos.** Cada respuesta del repaso real guarda una fila: qué tarjeta, qué día, si la sabías, cuántos días pasaron desde la vez anterior y su estado justo antes (intervalo, aciertos seguidos, olvidos). La práctica libre no cuenta. Se guardan hasta 8000 filas; al borrar una tarjeta se borran las suyas y **Deshacer** quita la última. Van en la copia de seguridad.
 - **El modelo.** Una **regresión logística** con esas cifras (el tiempo en logaritmo y también comparado con el intervalo) y el tema de la tarjeta. Se entrena con **descenso de gradiente** (400 pasos, con regularización suave) en cuanto hay 40 repasos con al menos 5 aciertos y 5 olvidos.
@@ -136,11 +136,11 @@ Las reglas están en `src/core/study.js` y sus pruebas en `tests/study.test.js`.
 
 ## Dónde se guardan mis datos
 
-El espacio se guarda en **IndexedDB, dentro del navegador**. La aplicación no tiene cuentas ni un servidor que almacene los materiales de estudio.
+El espacio se guarda en **IndexedDB, dentro del navegador**. Sin cuenta, no sale de ahí.
 
 - Al volver a la misma dirección desde el mismo navegador y perfil, se recupera el espacio guardado.
 - Los materiales personales no se incorporan al repositorio ni se publican en GitHub Pages.
-- No hay sincronización automática entre dispositivos. Usa **Tu copia → Descargar copia** y **Restaurar copia** para trasladarlos.
+- Para tenerlo en varios dispositivos, entra en tu cuenta (ver abajo) o usa **Tu copia → Descargar copia** y **Restaurar copia**.
 - Borrar los datos del navegador, usar una sesión privada o perder el dispositivo puede borrar el guardado. Conserva una copia descargada.
 - La interfaz avisa si un guardado falla. Una pestaña desactualizada no sobrescribe los cambios guardados desde otra pestaña.
 - Restaurar sustituye el espacio actual después de validar la copia y confirmar la operación.
@@ -158,7 +158,17 @@ Una vez abierta, **funciona sin conexión**: un service worker guarda en el disp
 
 En los diagramas y en los cielos, **dos dedos** acercan, alejan y mueven la vista; con uno se arrastra, como con el ratón.
 
-Los datos de cada dispositivo son suyos: lo que estudies en el móvil no aparece en el ordenador. Para pasarlos, usa **Tu copia**.
+Para que lo que estudias en el móvil aparezca en el ordenador (y al revés), entra en tu cuenta en los dos.
+
+## En todos tus dispositivos
+
+En **Tu copia → En todos tus dispositivos** escribes tu correo y te llega un código de 6 cifras: sin contraseña, y funciona también dentro de la app instalada. Con la cuenta abierta en el móvil y en el ordenador, los dos ven lo mismo: tarjetas, calendario de repaso, historial, mapas, postales, mesas y preferencias. El tema o la mesa que estás estudiando es de cada dispositivo.
+
+- **Cuándo se sincroniza.** Al abrir la app, al volver a ella, al recuperar la conexión y unos segundos después de cada cambio. Sin conexión todo sigue funcionando y se sincroniza al volver.
+- **Si cambias cosas en los dos a la vez**, se combinan a partir de lo último que compartieron: lo que solo cambió en un lado se toma de ese lado; una tarjeta repasada en los dos conserva el repaso más reciente; el historial de un día suma las respuestas de los dos; y lo borrado en un lado se borra en el otro, salvo que allí lo hayas cambiado después. La combinación está en `src/core/merge.js` y la sincronización en `src/core/sync.js`.
+- **Las imágenes** viajan aparte, una sola vez cada una, identificadas por su huella SHA-256 (`src/core/blobs.js`). Las que ya no usa nada se borran de la nube pasado un día.
+- **Dónde se guarda.** En una base de datos de Supabase en Europa. Las reglas de la base de datos (seguridad por filas) hacen que cada cuenta solo pueda leer y escribir lo suyo; la clave pública que lleva la app no da acceso a ningún espacio. El cliente, sin bibliotecas, está en `src/core/cloud.js`.
+- **Salir de la cuenta** deja el espacio en el dispositivo. **Borrar mis datos de la nube** borra el espacio y las imágenes de la cuenta sin tocar lo del dispositivo.
 
 ## Cámara
 

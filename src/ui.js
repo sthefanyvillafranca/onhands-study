@@ -37,6 +37,7 @@ const paths = {
   "eye": "<path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>",
   "trash": "<path d=\"M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7\"/>",
   "leaf": "<path d=\"M20 3C10 2 3 6 3 13a7 7 0 0 0 14 0c0-4 1-7 3-10ZM4 21 14 10\"/>",
+  "cloud": "<path d=\"M7 19a5 5 0 0 1-.9-9.9A6.5 6.5 0 0 1 18.6 10 4.5 4.5 0 0 1 17.5 19Z\"/><path d=\"m9 15 3-3 3 3M12 12v6\"/>",
   "menu": "<path d=\"M4 6h16M4 12h16M4 18h16\"/>"
 };
 export const icon = (name, className = '') =>

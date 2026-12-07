@@ -688,3 +688,81 @@
     padding: 22px;
   }
 }
+
+/* En todos tus dispositivos: la cuenta y la sincronización, encima de las copias. */
+.devices-card {
+  margin-bottom: 22px;
+}
+
+.devices-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 14px;
+  max-width: 620px;
+  margin-bottom: 16px;
+}
+
+.devices-form .tiny {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.devices-form .form-field {
+  margin: 0;
+}
+
+.devices-card .devices-form .button {
+  margin: 0;
+}
+
+.devices-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+#devices-code .devices-actions {
+  grid-column: 2;
+}
+
+.devices-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #ffffff0d;
+  font-size: 14px;
+}
+
+.backup-card .devices-status {
+  line-height: 1.4;
+  margin-bottom: 20px;
+}
+
+.devices-status .icon {
+  width: 17px;
+  height: 17px;
+}
+
+.devices-status[data-phase="synced"] .icon {
+  color: var(--mint);
+}
+
+.devices-status[data-phase="error"],
+.devices-status[data-phase="signed-out"] {
+  color: #f2c4b7;
+}
+
+@media (max-width: 760px) {
+  .devices-form {
+    grid-template-columns: 1fr;
+  }
+
+  #devices-code .devices-actions {
+    grid-column: 1;
+  }
+}

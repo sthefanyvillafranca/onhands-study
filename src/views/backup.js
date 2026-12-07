@@ -15,10 +15,16 @@ import {
   localDay,
   summarize
 } from '../core/study.js';
+import {
+  mountDevices
+} from './devices.js';
 
 export function mountBackup(container, {
   state,
-  restoreWorkspace
+  restoreWorkspace,
+  cloud,
+  sync,
+  bus
 }) {
   const abort = new AbortController();
   let dialog;
@@ -33,10 +39,11 @@ export function mountBackup(container, {
     <div class="page-heading">
       <div><p class="eyebrow">LO QUE APRENDES, CONTIGO</p><h1>Tu espacio tiene memoria.</h1><p>Guarda una copia para cuidar lo que vas construyendo.</p></div>
     </div>
+    ${sync ? '<section class="glass backup-card devices-card" id="devices"></section>' : ''}
     <div class="backup-grid">
       <section class="glass backup-card">
         <span class="backup-symbol">${icon('lock')}</span>
-        <h2>Se queda en tu navegador</h2>
+        <h2>Guardado en este dispositivo</h2>
         <p>Las tarjetas, los diagramas, las postales y el progreso se guardan automáticamente en este dispositivo. Volver a abrir esta misma dirección y navegador recupera tu espacio.</p>
         <div class="backup-counts">
           <span><strong>${state.cards.length}</strong> tarjetas</span>
@@ -44,7 +51,7 @@ export function mountBackup(container, {
           <span><strong>${state.goals.length}</strong> postales</span>
           <span><strong>${summarize(state.cards, state.progress, localDay()).started}</strong> en tu calendario de repaso</span>
         </div>
-        <p class="tiny">El contenido no se sube a GitHub ni se comparte con otras personas.</p>
+        <p class="tiny">El contenido no se sube a GitHub ni se comparte con otras personas. Solo sale de este dispositivo si entras en tu cuenta para sincronizarlo.</p>
       </section>
       <section class="glass backup-card">
         <span class="backup-symbol">${icon('download')}</span>
@@ -56,8 +63,13 @@ export function mountBackup(container, {
     </div>
     <div class="glass backup-note">
       <h3>Antes de cambiar de dispositivo</h3>
-      <p>Descarga una copia. El guardado local no se sincroniza entre equipos; borrar los datos del navegador, usar una sesión privada o perder este dispositivo puede borrar tus materiales. Una copia descargada permite recuperarlos.</p>
+      <p>Entra en tu cuenta en los dos, o descarga una copia y restáuralo allí. Sin cuenta, borrar los datos del navegador, usar una sesión privada o perder este dispositivo puede borrar tus materiales; una copia descargada permite recuperarlos.</p>
     </div>`;
+  const devices = sync ? mountDevices(container.querySelector('#devices'), {
+    cloud,
+    sync,
+    bus
+  }) : () => {};
   container.querySelector('#download-backup').addEventListener('click', download, {
     signal: abort.signal
   });
@@ -128,6 +140,7 @@ export function mountBackup(container, {
   });
   return () => {
     abort.abort();
+    devices();
     if (dialog?.open) dialog.close();
   };
 }
